@@ -62,6 +62,31 @@ cd web && bun install && bun run dev       # the browser client; open it with a 
 cd web && bunx vitest run && bun run build && bunx eslint .
 ```
 
+### Android test app alongside the Play Store app
+
+Set `TETRAMOTE_ANDROID_TEST=1` when prebuilding and building to use the name **Tetramote Zoom Test**, package
+`com.tetramo.tetramote.zoomtest`, and scheme `tetramote-zoom-test`. The test app has its own settings and
+pairings, so the Play Store installation can stay installed. Without the variable, the normal app identity
+is unchanged.
+
+For a standalone arm64 test APK, first build the Android core with `scripts/build-core.sh android`, then:
+
+```sh
+cd mobile
+bun install --frozen-lockfile
+TETRAMOTE_ANDROID_TEST=1 bunx expo prebuild --platform android --clean --no-install
+cd android
+TETRAMOTE_ANDROID_TEST=1 ./gradlew :app:assembleRelease \
+  -PreactNativeArchitectures=arm64-v8a \
+  -Pandroid.enableMinifyInReleaseBuilds=false \
+  -Pandroid.enableShrinkResourcesInReleaseBuilds=false \
+  --max-workers=2
+```
+
+The APK is at `mobile/android/app/build/outputs/apk/release/app-release.apk`. It includes the JavaScript
+bundle and runs without Metro. The existing release-signing fallback uses the Android debug key when
+upload-signing credentials are absent. This test build disables code and resource shrinking.
+
 ## Releases and updates
 
 `scripts/release-desktop.sh <version>` publishes the desktop app as the GitHub release `v<version>` from any

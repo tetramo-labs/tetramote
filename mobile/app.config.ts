@@ -114,16 +114,17 @@ function buildNumber(): number {
 }
 
 const build = buildNumber()
+const androidTest = process.env.TETRAMOTE_ANDROID_TEST === "1"
 
 module.exports = ({config}: ConfigContext): ExpoConfig =>
   withHardwareInput(
     withOptionalFeatures(
       withReleaseSigning({
         ...config,
-        name: "Tetramote",
+        name: androidTest ? "Tetramote Zoom Test" : "Tetramote",
         slug: "tetramote",
         version,
-        scheme: "tetramote",
+        scheme: androidTest ? "tetramote-zoom-test" : "tetramote",
         orientation: "default",
         userInterfaceStyle: "automatic",
         icon: "./assets/app-icons/icon.png",
@@ -143,7 +144,7 @@ module.exports = ({config}: ConfigContext): ExpoConfig =>
           },
         },
         android: {
-          package: "com.tetramo.tetramote",
+          package: androidTest ? "com.tetramo.tetramote.zoomtest" : "com.tetramo.tetramote",
           versionCode: build,
           adaptiveIcon: {
             foregroundImage: "./assets/app-icons/icon-foreground.png",

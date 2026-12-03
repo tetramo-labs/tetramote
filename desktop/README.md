@@ -31,6 +31,24 @@ capture it won't allow. It logs its status to `/private/tmp/com.tetramo.tetramot
 the disk locked until someone types the password at the startup screen, so nothing runs before that; for planned
 restarts, `sudo fdesetup authrestart` skips it once.
 
+### Accessibility enabled in Settings but denied in the app
+
+After switching between development-signed and Developer ID builds, macOS can retain an Accessibility
+grant whose code requirement does not match the installed app. System Settings may show Tetramote enabled
+while the app still shows **Allow** and remote input fails. The `tccd` log can report
+`Failed to match existing code requirement` for `com.tetramo.tetramote.host` and `kTCCServiceAccessibility`.
+
+Remove Tetramote from System Settings → Privacy & Security → Accessibility, add the installed
+`/Applications/Tetramote.app` again, enable it, authenticate if prompted, then quit and reopen Tetramote.
+Alternatively, reset only this app's Accessibility grant before enabling it again:
+
+```sh
+tccutil reset Accessibility com.tetramo.tetramote.host
+```
+
+The reset revokes this app's existing grant and requires user approval again. It leaves Screen Recording
+and pairing data alone. There is no need to edit the TCC database or re-sign the app.
+
 ## Windows
 
 Requirements: Windows 10 or later, the MSVC Rust toolchain with the Visual Studio C++ build tools, and CMake.
