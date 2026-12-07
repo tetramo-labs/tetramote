@@ -1,5 +1,6 @@
-//! The link a computer shares, `https://remote.tetramote.com/#id=…&secret=…&name=…`. Everything after `#` stays
-//! in the browser, so the secret never reaches the web server; changing the format breaks every shared link.
+//! The link a computer shares, `https://remote.tetramote.com/#id=…&secret=…&name=…&machine=…`. Everything after
+//! `#` stays in the browser, so the secret never reaches the web server; changing the format breaks every shared
+//! link. Readers ignore parameters they don't know, so `machine` is optional both ways.
 
 pub const ORIGIN: &str = "https://remote.tetramote.com/";
 const HOST: &str = "remote.tetramote.com";
@@ -10,6 +11,7 @@ pub struct Link {
     pub endpoint_id: String,
     pub secret: String,
     pub name: String,
+    pub machine: Option<String>,
 }
 
 const UNRESERVED: &[u8] = b"-_.~";
@@ -54,11 +56,40 @@ fn hex_of_len(s: &str, len: usize) -> Option<String> {
     (s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit())).then(|| s.to_ascii_lowercase())
 }
 
-pub fn make(endpoint_id: &str, secret: &str, name: &str) -> String {
+/// `machine` is the computer's machine id (`sync::machine_id`), which tells a computer that got a new key apart
+/// from a different computer.
+pub fn make(endpoint_id: &str, secret: &str, name: &str, machine: Option<&str>) -> String {
+    let machine = machine.map_or(String::new(), |m| format!("&machine={m}"));
     format!(
-        "{ORIGIN}#id={endpoint_id}&secret={secret}&name={}",
+        "{ORIGIN}#id={endpoint_id}&secret={secret}&name={}{machine}",
         encode(name)
     )
+}
+
+/// The link that carries an account key, `https://remote.tetramote.com/#account=XXXX-…`.
+pub fn make_account(key: &str) -> String {
+    format!("{ORIGIN}#account={key}")
+}
+
+/// The key in an account link, or `text` itself when it isn't a link. Says nothing about whether it's a valid key.
+pub fn parse_account(text: &str) -> Option<String> {
+    let text = text.trim();
+    let rest = text
+        .strip_prefix("https://")
+        .or_else(|| text.strip_prefix("http://"))
+        .unwrap_or(text);
+    let Some((location, fragment)) = rest.split_once('#') else {
+        return (!text.is_empty()).then(|| text.to_string());
+    };
+    if !location.trim_end_matches('/').eq_ignore_ascii_case(HOST) {
+        return None;
+    }
+    fragment
+        .split('&')
+        .find_map(|part| part.strip_prefix("account="))
+        .and_then(decode)
+        .map(|k| k.trim().to_string())
+        .filter(|k| !k.is_empty())
 }
 
 /// Accepts the link with or without its scheme or trailing slash; anything else is `None`.
@@ -72,7 +103,7 @@ pub fn parse(text: &str) -> Option<Link> {
     if !location.trim_end_matches('/').eq_ignore_ascii_case(HOST) {
         return None;
     }
-    let (mut id, mut secret, mut name) = (None, None, None);
+    let (mut id, mut secret, mut name, mut machine) = (None, None, None, None);
     for part in fragment.split('&') {
         let (key, value) = part.split_once('=')?;
         let value = decode(value)?;
@@ -80,6 +111,7 @@ pub fn parse(text: &str) -> Option<Link> {
             "id" => id = hex_of_len(&value, 64),
             "secret" => secret = hex_of_len(&value, 32),
             "name" => name = Some(value),
+            "machine" => machine = hex_of_len(&value, 16),
             _ => {}
         }
     }
@@ -90,6 +122,7 @@ pub fn parse(text: &str) -> Option<Link> {
             .map(|n| n.trim().to_string())
             .filter(|n| !n.is_empty())
             .unwrap_or_else(|| DEFAULT_NAME.into()),
+        machine,
     })
 }
 
@@ -102,7 +135,7 @@ mod tests {
 
     #[test]
     fn makes_and_parses_a_link() {
-        let link = make(ID, SECRET, "Fosse’s Mac");
+        let link = make(ID, SECRET, "Fosse’s Mac", None);
         assert_eq!(
             link,
             "https://remote.tetramote.com/#id=20335dac186d6285c52b0dbe2f7b91a73dadbea6abe08d6e9aa777fe2bfe99e5&secret=0123456789abcdef0123456789abcdef&name=Fosse%E2%80%99s%20Mac"
@@ -113,8 +146,44 @@ mod tests {
                 endpoint_id: ID.into(),
                 secret: SECRET.into(),
                 name: "Fosse’s Mac".into(),
+                machine: None,
             })
         );
+    }
+
+    #[test]
+    fn carries_the_machine_id() {
+        let link = make(ID, SECRET, "Mac", Some("0f1e2d3c4b5a6978"));
+        assert_eq!(
+            link,
+            "https://remote.tetramote.com/#id=20335dac186d6285c52b0dbe2f7b91a73dadbea6abe08d6e9aa777fe2bfe99e5&secret=0123456789abcdef0123456789abcdef&name=Mac&machine=0f1e2d3c4b5a6978"
+        );
+        assert_eq!(
+            parse(&link).unwrap().machine.as_deref(),
+            Some("0f1e2d3c4b5a6978")
+        );
+        assert_eq!(
+            parse(&format!("{ORIGIN}#id={ID}&secret={SECRET}&machine=xyz"))
+                .unwrap()
+                .machine,
+            None
+        );
+    }
+
+    #[test]
+    fn makes_and_parses_account_links() {
+        let link = make_account("0012-4567-89AB-CDEF-GHJK-MNPQ");
+        assert_eq!(
+            link,
+            "https://remote.tetramote.com/#account=0012-4567-89AB-CDEF-GHJK-MNPQ"
+        );
+        assert_eq!(
+            parse_account(&link).as_deref(),
+            Some("0012-4567-89AB-CDEF-GHJK-MNPQ")
+        );
+        assert_eq!(parse_account(" 0012 4567 ").as_deref(), Some("0012 4567"));
+        assert_eq!(parse_account("https://example.com/#account=0012"), None);
+        assert_eq!(parse(&link), None);
     }
 
     #[test]

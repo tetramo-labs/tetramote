@@ -56,6 +56,11 @@ export class Session {
      * Binds an endpoint with a fresh key for this page; `on_event` receives one `Uint8Array` per event.
      */
     static start(on_event: Function): Promise<Session>;
+    /**
+     * One account sync round from `computers` (the synced list as JSON). Resolves to `{computers, reached, tried}`
+     * as JSON.
+     */
+    sync(account_key: string, computers: string): Promise<any>;
 }
 
 /**
@@ -67,6 +72,11 @@ export function enable_logs(level: string): void;
  * The macOS virtual key code the wire carries for a DOM `KeyboardEvent.code`, from the desktop app's key table.
  */
 export function mac_key_code(dom_code: string): number | undefined;
+
+/**
+ * The key in an account key or account link, written the standard way; undefined when it's neither.
+ */
+export function normalize_account_key(text: string): string | undefined;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -81,25 +91,27 @@ export interface InitOutput {
     readonly intounderlyingbytesource_cancel: (a: number) => void;
     readonly intounderlyingbytesource_pull: (a: number, b: any) => any;
     readonly intounderlyingbytesource_start: (a: number, b: any) => void;
-    readonly ring_core_0_17_14__bn_mul_mont: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly intounderlyingbytesource_type: (a: number) => number;
     readonly intounderlyingsink_abort: (a: number, b: any) => any;
+    readonly ring_core_0_17_14__bn_mul_mont: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly intounderlyingsink_close: (a: number) => any;
     readonly intounderlyingsink_write: (a: number, b: any) => any;
     readonly intounderlyingsource_cancel: (a: number) => void;
     readonly intounderlyingsource_pull: (a: number, b: any) => any;
     readonly mac_key_code: (a: number, b: number) => number;
+    readonly normalize_account_key: (a: number, b: number) => [number, number];
     readonly session_close: (a: number) => void;
     readonly session_connect: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
     readonly session_disconnect: (a: number) => void;
     readonly session_send_control: (a: number, b: number, c: number) => number;
     readonly session_send_input: (a: number, b: number, c: number) => number;
     readonly session_start: (a: any) => any;
+    readonly session_sync: (a: number, b: number, c: number, d: number, e: number) => any;
     readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke___js_sys_831ef079460fe45c___Function_fn_wasm_bindgen_c2505f8ef128481d___JsValue_____wasm_bindgen_c2505f8ef128481d___sys__Undefined___js_sys_831ef079460fe45c___Function_fn_wasm_bindgen_c2505f8ef128481d___JsValue_____wasm_bindgen_c2505f8ef128481d___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
     readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke___wasm_bindgen_c2505f8ef128481d___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_c2505f8ef128481d___JsError___true_: (a: number, b: number, c: any) => [number, number];
     readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke___wasm_bindgen_c2505f8ef128481d___JsValue______true_: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke___wasm_bindgen_c2505f8ef128481d___JsValue______true__21: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke___wasm_bindgen_c2505f8ef128481d___JsValue______true__22: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke___wasm_bindgen_c2505f8ef128481d___JsValue______true__23: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke___wasm_bindgen_c2505f8ef128481d___JsValue______true__24: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke_______true_: (a: number, b: number) => void;
     readonly wasm_bindgen_c2505f8ef128481d___convert__closures_____invoke_______true__1_: (a: number, b: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;

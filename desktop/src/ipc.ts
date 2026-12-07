@@ -79,6 +79,17 @@ export interface RemotePointer {
   hotY: number
 }
 
+export interface AccountState {
+  key: string | null
+  link: string | null
+  qrSvg: string | null
+  syncing: boolean
+  lastSyncAt: number | null
+  reached: string[]
+  tried: number
+  error: string | null
+}
+
 export interface SettingsView {
   relayUrl: string
   version: string
@@ -117,11 +128,20 @@ export const api = {
   setKeyboardMode: (mode: KeyboardMode) => invoke<void>("viewer_set_keyboard_mode", {mode}),
   setStreamQuality: (quality: StreamQuality) => invoke<void>("viewer_set_stream_quality", {quality}),
   keyframe: () => invoke<void>("viewer_keyframe"),
+  accountState: () => invoke<AccountState>("account_state"),
+  accountCreate: () => invoke<void>("account_create"),
+  accountJoin: (key: string) => invoke<void>("account_join", {key}),
+  accountLeave: () => invoke<void>("account_leave"),
+  accountSync: () => invoke<void>("account_sync"),
   quit: () => invoke<void>("app_quit"),
 }
 
 export function onHostState(cb: (s: HostState) => void): Promise<UnlistenFn> {
   return listen<HostState>("host-state", (e) => cb(e.payload))
+}
+
+export function onAccountState(cb: (s: AccountState) => void): Promise<UnlistenFn> {
+  return listen<AccountState>("account-state", (e) => cb(e.payload))
 }
 
 export function onClientState(cb: (s: ClientState) => void): Promise<UnlistenFn> {

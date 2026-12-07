@@ -10,6 +10,8 @@ use tetra_core::{Client, ConnectRequest, EndpointConfig, Events};
 use tetra_media::playback::AudioPlayer;
 use tetra_media::InputRecord;
 
+use tetra_core::sync::Computer;
+
 use crate::store::{now_ms, KeyboardMode, SavedHost, Store, StreamQuality};
 use crate::{clipboard, system};
 
@@ -126,6 +128,7 @@ struct Target {
     name: String,
     ticket: String,
     secret: Option<String>,
+    machine: Option<String>,
 }
 
 const RESIZE_SETTLE: Duration = Duration::from_millis(600);
@@ -154,11 +157,39 @@ struct Inner {
     audio: Option<AudioPlayer>,
 }
 
+pub type Recorder = Box<dyn Fn(Vec<Computer>) + Send + Sync>;
+
+fn entry(id: &str, name: &str, secret: Option<String>, machine: Option<String>) -> Computer {
+    Computer {
+        id: id.into(),
+        name: name.into(),
+        removed: secret.is_none(),
+        secret,
+        updated_at: now_ms(),
+        machine,
+    }
+}
+
+/// Drops saved computers on the same machine as `id` under an older key; returns their ids.
+fn drop_twins(hosts: &mut Vec<SavedHost>, id: &str, machine: Option<&str>) -> Vec<String> {
+    let Some(machine) = machine else {
+        return Vec::new();
+    };
+    let twins: Vec<String> = hosts
+        .iter()
+        .filter(|h| h.id != id && h.machine.as_deref() == Some(machine))
+        .map(|h| h.id.clone())
+        .collect();
+    hosts.retain(|h| !twins.contains(&h.id));
+    twins
+}
+
 /// Controls another computer from this one.
 pub struct ClientService {
     app: AppHandle,
     store: Arc<Store>,
     own_endpoint: Box<dyn Fn() -> Option<String> + Send + Sync>,
+    record: Mutex<Option<Recorder>>,
     inner: Mutex<Inner>,
     clipboard: Mutex<clipboard::Watcher>,
 }
@@ -173,6 +204,7 @@ impl ClientService {
             app,
             store,
             own_endpoint: Box::new(own_endpoint),
+            record: Mutex::new(None),
             inner: Mutex::new(Inner {
                 client: None,
                 status: ClientStatus::Idle,
@@ -218,8 +250,19 @@ impl ClientService {
         }
     }
 
-    fn emit(&self) {
+    pub fn emit(&self) {
         let _ = self.app.emit("client-state", self.state());
+    }
+
+    /// `record` receives every change to the saved computers made here, for the account's list.
+    pub fn on_change(&self, record: Recorder) {
+        *self.record.lock().unwrap() = Some(record);
+    }
+
+    fn changed(&self, changes: Vec<Computer>) {
+        if let Some(record) = self.record.lock().unwrap().as_ref() {
+            record(changes);
+        }
     }
 
     pub fn connect_link(self: &Arc<Self>, link: &str) -> Result<(), String> {
@@ -235,6 +278,7 @@ impl ClientService {
             name: link.name,
             ticket: String::new(),
             secret: Some(link.secret),
+            machine: link.machine,
         });
         Ok(())
     }
@@ -252,6 +296,7 @@ impl ClientService {
             name: host.name,
             ticket: host.ticket,
             secret: host.secret,
+            machine: host.machine,
         });
         Ok(())
     }
@@ -264,26 +309,46 @@ impl ClientService {
             .filter(|l| own.as_deref() != Some(l.endpoint_id.as_str()))
             .collect();
         let count = links.len();
+        let mut changes: Vec<Computer> = links
+            .iter()
+            .map(|l| {
+                entry(
+                    &l.endpoint_id,
+                    &l.name,
+                    Some(l.secret.clone()),
+                    l.machine.clone(),
+                )
+            })
+            .collect();
         self.store.update(|s| {
             for link in links {
+                for twin in drop_twins(&mut s.hosts, &link.endpoint_id, link.machine.as_deref()) {
+                    changes.push(entry(&twin, "", None, None));
+                }
                 match s.hosts.iter_mut().find(|h| h.id == link.endpoint_id) {
-                    Some(saved) => saved.secret = Some(link.secret),
+                    Some(saved) => {
+                        saved.secret = Some(link.secret);
+                        saved.machine = link.machine.or(saved.machine.take());
+                    }
                     None => s.hosts.push(SavedHost {
                         id: link.endpoint_id,
                         name: link.name,
                         ticket: String::new(),
                         last_connected_at: None,
                         secret: Some(link.secret),
+                        machine: link.machine,
                     }),
                 }
             }
         });
+        self.changed(changes);
         self.emit();
         count
     }
 
     pub fn forget(&self, id: &str) {
         self.store.update(|s| s.hosts.retain(|h| h.id != id));
+        self.changed(vec![entry(id, "", None, None)]);
         self.emit();
     }
 
@@ -592,12 +657,28 @@ impl ClientService {
                         let offered = target.secret.take();
                         target.name = host_name.clone();
                         let ticket = target.ticket.clone();
+                        let offered_machine = target.machine.clone();
+                        let mut changes = Vec::new();
                         self.store.update(|s| {
-                            let kept = s
-                                .hosts
-                                .iter()
-                                .find(|h| h.id == id)
-                                .and_then(|h| h.secret.clone());
+                            let before = s.hosts.iter().find(|h| h.id == id);
+                            let kept = before.and_then(|h| h.secret.clone());
+                            let kept_machine = before.and_then(|h| h.machine.clone());
+                            let renamed = before.is_none_or(|h| h.name != host_name);
+                            let secret = offered.clone().or(kept.clone());
+                            let machine = offered_machine.or(kept_machine.clone());
+                            if secret.is_some()
+                                && (renamed || secret != kept || machine != kept_machine)
+                            {
+                                changes.push(entry(
+                                    &id,
+                                    &host_name,
+                                    secret.clone(),
+                                    machine.clone(),
+                                ));
+                            }
+                            for twin in drop_twins(&mut s.hosts, &id, machine.as_deref()) {
+                                changes.push(entry(&twin, "", None, None));
+                            }
                             s.hosts.retain(|h| h.id != id);
                             s.hosts.insert(
                                 0,
@@ -606,10 +687,14 @@ impl ClientService {
                                     name: host_name.clone(),
                                     ticket,
                                     last_connected_at: Some(now_ms()),
-                                    secret: offered.or(kept),
+                                    secret,
+                                    machine,
                                 },
                             );
                         });
+                        if !changes.is_empty() {
+                            self.changed(changes);
+                        }
                     }
                     inner.status = ClientStatus::Connected {
                         name: host_name,
@@ -713,6 +798,31 @@ fn rejection(reason: Option<&str>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drops_only_older_keys_on_the_same_machine() {
+        let host = |id: &str, machine: Option<&str>| SavedHost {
+            id: id.into(),
+            name: "kevin".into(),
+            ticket: String::new(),
+            last_connected_at: None,
+            secret: None,
+            machine: machine.map(Into::into),
+        };
+        let mut hosts = vec![
+            host("old", Some("0f1e2d3c4b5a6978")),
+            host("other", Some("1111111111111111")),
+            host("unknown", None),
+            host("new", Some("0f1e2d3c4b5a6978")),
+        ];
+        assert_eq!(
+            drop_twins(&mut hosts, "new", Some("0f1e2d3c4b5a6978")),
+            vec!["old".to_string()]
+        );
+        let ids: Vec<_> = hosts.iter().map(|h| h.id.as_str()).collect();
+        assert_eq!(ids, vec!["other", "unknown", "new"]);
+        assert!(drop_twins(&mut hosts, "unknown", None).is_empty());
+    }
 
     #[test]
     fn restarts_the_stream_only_for_a_real_resize() {

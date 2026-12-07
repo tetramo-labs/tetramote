@@ -19,6 +19,12 @@ object TetraNative {
 
     @JvmStatic external fun endpointId(secretKey: String): String?
 
+    @JvmStatic external fun generateAccountKey(): String
+
+    @JvmStatic external fun normalizeAccountKey(text: String): String?
+
+    @JvmStatic external fun clientSync(handle: Long, requestJson: String): String
+
     @JvmStatic external fun clientStart(configJson: String): String
 
     @JvmStatic external fun clientConnect(handle: Long, requestJson: String): Int

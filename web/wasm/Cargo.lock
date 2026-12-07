@@ -2684,8 +2684,11 @@ dependencies = [
 name = "tetra_core"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "bytes",
+ "iroh",
  "jni 0.21.1",
+ "n0-future",
  "ndk-context",
  "serde",
  "serde_json",

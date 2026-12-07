@@ -43,6 +43,7 @@ async fn host(trusted: Vec<String>, secret: Option<&str>) -> (Host, Receiver<Vec
             host_name: "Studio Mac".into(),
             trusted,
             pairing_secret: secret.map(Into::into),
+            ..Default::default()
         },
         events,
     )

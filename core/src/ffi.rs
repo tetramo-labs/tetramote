@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use crate::client::{self, Client, ConnectRequest};
+use crate::client::{self, Client, ConnectRequest, SyncRequest};
 use crate::host::{Host, HostConfig};
 use crate::net::{self, runtime, EndpointConfig, Events};
 use crate::protocol::EVENT_CLOSED;
@@ -92,6 +92,39 @@ pub(crate) fn client_connect(id: u64, request_json: &str) -> i32 {
         c.connect(request);
         client::SEND_OK
     })
+}
+
+/// Blocks for one sync round: `{"computers", "reached", "tried"}`, or `{"error"}`.
+pub(crate) fn client_sync(id: u64, request_json: &str) -> String {
+    let not_running =
+        || "Tetramote's connection engine isn't running. Restart Tetramote.".to_string();
+    let result = serde_json::from_str::<SyncRequest>(request_json)
+        .map_err(|e| format!("sync request is invalid: {e}"))
+        .and_then(|request| {
+            let entry = entry(id).ok_or_else(not_running)?;
+            let Role::Client(client) = &entry.role else {
+                return Err(not_running());
+            };
+            runtime().block_on(client.sync(request))
+        });
+    match result {
+        Ok(round) => serde_json::to_string(&round).unwrap_or_default(),
+        Err(error) => serde_json::json!({ "error": error }).to_string(),
+    }
+}
+
+pub(crate) fn generate_account_key() -> String {
+    let bytes = iroh::SecretKey::generate().to_bytes();
+    let mut key = [0u8; crate::sync::KEY_BYTES];
+    key.copy_from_slice(&bytes[..crate::sync::KEY_BYTES]);
+    crate::sync::format_key(&key)
+}
+
+/// The key written the standard way, or `None` when `text` isn't a key or an account link.
+pub(crate) fn normalize_account_key(text: &str) -> Option<String> {
+    crate::link::parse_account(text)
+        .and_then(|k| crate::sync::parse_key(&k))
+        .map(|k| crate::sync::format_key(&k))
 }
 
 pub(crate) fn client_disconnect(id: u64) {
@@ -337,6 +370,37 @@ pub unsafe extern "C" fn tetra_client_send_control(id: u64, json: *const c_char)
 pub unsafe extern "C" fn tetra_client_send_input(id: u64, data: *const u8, len: usize) -> i32 {
     let data = slice(data, len);
     guard(ERR_INVALID, || client_send_input(id, data))
+}
+
+#[no_mangle]
+pub extern "C" fn tetra_generate_account_key() -> *mut c_char {
+    into_raw(generate_account_key())
+}
+
+/// The key from an account key or account link, written the standard way; null when it is neither.
+///
+/// # Safety
+/// `text` must be null or a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn tetra_normalize_account_key(text: *const c_char) -> *mut c_char {
+    match normalize_account_key(&read(text).unwrap_or_default()) {
+        Some(key) => into_raw(key),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Blocks for one sync round. `request_json` is `{"accountKey", "computers"}`; the result is JSON with
+/// `computers`, `reached` and `tried`, or `error`. Free it with `tetra_string_free`.
+///
+/// # Safety
+/// `request_json` must be null or a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn tetra_client_sync(id: u64, request_json: *const c_char) -> *mut c_char {
+    let request = read(request_json).unwrap_or_default();
+    into_raw(guard(
+        serde_json::json!({"error": "tetra core panicked"}).to_string(),
+        || client_sync(id, &request),
+    ))
 }
 
 /// Returns null on timeout. The buffer's first byte is the event kind.

@@ -15,6 +15,9 @@ type Events = {
 declare class TetraRemoteNative extends NativeModule<Events> {
   generateSecretKey(): string
   endpointId(secretKey: string): string | null
+  generateAccountKey(): string
+  normalizeAccountKey(text: string): string | null
+  sync(requestJson: string): Promise<string>
   start(config: StartConfig): Promise<void>
   stop(): Promise<void>
   connect(request: ConnectRequest): void

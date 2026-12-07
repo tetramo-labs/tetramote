@@ -11,7 +11,10 @@ const FORMAT = "tetramote-links"
 export function linksJson(hosts: PairedMac[], now = new Date()): {json: string; count: number} {
   const computers = hosts
     .filter((h) => h.secret)
-    .map((h) => ({name: h.name, link: makePairingUrl({endpointId: h.id, secret: h.secret!, name: h.name})}))
+    .map((h) => ({
+      name: h.name,
+      link: makePairingUrl({endpointId: h.id, secret: h.secret!, name: h.name, machine: h.machine}),
+    }))
   const json = JSON.stringify({format: FORMAT, version: 1, exportedAt: now.toISOString(), computers}, null, 2)
   return {json, count: computers.length}
 }

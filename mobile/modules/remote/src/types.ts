@@ -93,3 +93,19 @@ export type HardwareMouseEvent =
   | {type: "move"; dx: number; dy: number}
   | {type: "button"; button: 0 | 1 | 2; down: boolean}
   | {type: "scroll"; dx: number; dy: number}
+
+/** One saved computer in an account's synced list, as `core/src/sync.rs` defines it. */
+export interface SyncComputer {
+  id: string
+  name: string
+  secret?: string
+  updatedAt: number
+  removed?: boolean
+  machine?: string
+}
+
+export interface SyncRound {
+  computers: SyncComputer[]
+  reached: string[]
+  tried: number
+}

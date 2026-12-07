@@ -38,6 +38,14 @@ pub struct ConnectRequest {
     pub timeout_ms: u64,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncRequest {
+    pub account_key: String,
+    #[serde(default)]
+    pub computers: Vec<crate::sync::Computer>,
+}
+
 fn default_timeout() -> u64 {
     15_000
 }
@@ -75,6 +83,15 @@ impl Client {
 
     pub fn endpoint(&self) -> &Endpoint {
         &self.shared.endpoint
+    }
+
+    /// One sync round for the account `request.account_key` names, from this device's list.
+    pub async fn sync(&self, request: SyncRequest) -> Result<crate::sync_net::Round, String> {
+        let keys = crate::sync::AccountKeys::from_text(&request.account_key).ok_or(
+            "That isn't an account key. Copy it again from a signed-in device.",
+        )?;
+        let local = crate::sync::merge(&request.computers, &[], crate::sync::now_ms());
+        Ok(crate::sync_net::round(&self.shared.endpoint, &keys, local, crate::sync::now_ms).await)
     }
 
     /// Replaces any current session. Progress arrives as `connecting`,

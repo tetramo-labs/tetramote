@@ -35,6 +35,10 @@ pub struct EndpointConfig {
 
 /// `local_only` turns off relays and address lookup; tests dial direct addresses.
 pub async fn bind(config: &EndpointConfig) -> Result<Endpoint, String> {
+    bind_with(config, vec![ALPN.to_vec()]).await
+}
+
+pub async fn bind_with(config: &EndpointConfig, alpns: Vec<Vec<u8>>) -> Result<Endpoint, String> {
     let key = hex_decode_32(&config.secret_key).ok_or("secret key must be 64 hex characters")?;
     let secret = SecretKey::from_bytes(&key);
     let builder = if config.local_only {
@@ -58,7 +62,7 @@ pub async fn bind(config: &EndpointConfig) -> Result<Endpoint, String> {
     };
     builder
         .secret_key(secret)
-        .alpns(vec![ALPN.to_vec()])
+        .alpns(alpns)
         .bind()
         .await
         .map_err(|e| format!("iroh endpoint bind failed: {e}"))

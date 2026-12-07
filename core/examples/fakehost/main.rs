@@ -185,6 +185,7 @@ fn main() {
                     host_name: args.name.clone(),
                     trusted: Vec::new(),
                     pairing_secret: Some(pairing_secret.clone()),
+                    ..Default::default()
                 },
                 events,
             ))
@@ -292,6 +293,7 @@ fn main() {
                             v["endpointId"].as_str().unwrap_or(""),
                             &pairing_secret,
                             &args.name,
+                            None,
                         );
                         eprintln!("ticket: {}", v["ticket"].as_str().unwrap_or(""));
                         eprintln!("pairing URL: {url}");

@@ -150,3 +150,38 @@ pub extern "system" fn Java_com_tetramote_remote_TetraNative_stop(
 ) {
     ffi::stop(handle as u64);
 }
+
+#[no_mangle]
+pub extern "system" fn Java_com_tetramote_remote_TetraNative_generateAccountKey(
+    mut env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    to_jstring(&mut env, ffi::generate_account_key())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_tetramote_remote_TetraNative_normalizeAccountKey(
+    mut env: JNIEnv,
+    _class: JClass,
+    text: JString,
+) -> jstring {
+    let text = from_jstring(&mut env, &text);
+    match ffi::normalize_account_key(&text) {
+        Some(key) => to_jstring(&mut env, key),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Blocks for one sync round; call it off the main thread.
+#[no_mangle]
+pub extern "system" fn Java_com_tetramote_remote_TetraNative_clientSync(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    request: JString,
+) -> jstring {
+    let request = from_jstring(&mut env, &request);
+    let result = std::panic::catch_unwind(|| ffi::client_sync(handle as u64, &request))
+        .unwrap_or_else(|_| serde_json::json!({"error": "tetra core panicked"}).to_string());
+    to_jstring(&mut env, result)
+}

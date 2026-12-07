@@ -17,7 +17,10 @@ import {translate} from "@/i18n"
 import {isRelayUrl} from "@/services/relay"
 import {pickLinks, shareLinks} from "@/services/linkTransfer"
 import {applyPointer, restart} from "@/services/remote"
+import {syncText} from "@/services/syncStatus"
+import {useAccountStore} from "@/stores/account"
 import {useHostsStore} from "@/stores/hosts"
+import {useNavigationStore} from "@/stores/navigation"
 import {useSetting} from "@/stores/settings"
 
 function FieldRow({
@@ -68,6 +71,8 @@ export default function SettingsScreen() {
   const [startFullScreen, setStartFullScreen] = useSetting("start_full_screen")
   const [connectionDetails, setConnectionDetails] = useSetting("show_connection_details")
   const [deviceName, setDeviceName] = useSetting("device_name")
+  const account = useAccountStore()
+  const push = useNavigationStore((s) => s.push)
   const forgetAll = useHostsStore((s) => s.forgetAll)
   const importCodes = useHostsStore((s) => s.importCodes)
 
@@ -121,6 +126,14 @@ export default function SettingsScreen() {
 
   return (
     <Screen preset="scroll" header={<Header titleTx="settings:title" back />}>
+      <Group>
+        <Row
+          labelTx="account:title"
+          subtitle={account.key ? syncText(account) : translate("account:settingsSignedOut")}
+          onPress={() => push("/account")}
+        />
+      </Group>
+
       <Group titleTx="settings:quality">{streamRows}</Group>
 
       <Group titleTx="settings:control">

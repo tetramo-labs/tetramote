@@ -4,8 +4,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bytes::Bytes;
+use std::str::FromStr;
+
+use iroh::address_lookup::{EndpointData, PkarrPublisher, UserData};
 use iroh::endpoint::{Connection, Incoming, SendStream, VarInt};
-use iroh::Endpoint;
+use iroh::{Endpoint, SecretKey};
 use n0_watcher::Watcher;
 use serde::Deserialize;
 use tokio::sync::{mpsc, watch};
@@ -13,8 +16,11 @@ use tokio::sync::{mpsc, watch};
 use crate::net::{self, EndpointConfig, Events};
 use crate::protocol::{
     self, authorize, encode_audio_datagram, read_input_record, read_message, write_message, Auth,
-    Hello, VideoHeader, EVENT_CONTROL, EVENT_INPUT, FLAG_KEYFRAME, STREAM_INPUT, STREAM_VIDEO,
+    Hello, VideoHeader, ALPN, EVENT_CONTROL, EVENT_INPUT, FLAG_KEYFRAME, STREAM_INPUT,
+    STREAM_VIDEO,
 };
+use crate::sync::{self, AccountKeys, Computer, SYNC_ALPN};
+use crate::sync_net::{self, Round};
 
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_QUEUED_FRAMES: u32 = 30;
@@ -33,6 +39,18 @@ pub struct HostConfig {
     pub trusted: Vec<String>,
     #[serde(default)]
     pub pairing_secret: Option<String>,
+    #[serde(default)]
+    pub account_key: Option<String>,
+    #[serde(default)]
+    pub computers: Vec<Computer>,
+}
+
+#[derive(Default)]
+struct SyncState {
+    keys: Option<AccountKeys>,
+    computers: Vec<Computer>,
+    reached: Vec<String>,
+    publisher: Option<PkarrPublisher>,
 }
 
 struct Frame {
@@ -62,6 +80,7 @@ struct Shared {
     in_flight: Arc<AtomicU32>,
     video_seq: AtomicU32,
     audio_seq: AtomicU32,
+    sync: Mutex<SyncState>,
 }
 
 pub struct Host {
@@ -70,7 +89,8 @@ pub struct Host {
 
 impl Host {
     pub async fn start(config: HostConfig, events: Events) -> Result<Self, String> {
-        let endpoint = net::bind(&config.endpoint).await?;
+        let endpoint =
+            net::bind_with(&config.endpoint, vec![ALPN.to_vec(), SYNC_ALPN.to_vec()]).await?;
         let shared = Arc::new(Shared {
             endpoint: endpoint.clone(),
             events,
@@ -82,10 +102,76 @@ impl Host {
             in_flight: Arc::new(AtomicU32::new(0)),
             video_seq: AtomicU32::new(0),
             audio_seq: AtomicU32::new(0),
+            sync: Mutex::new(SyncState::default()),
         });
-        tokio::spawn(accept_loop(shared.clone()));
-        tokio::spawn(publish_tickets(shared.clone()));
-        Ok(Self { shared })
+        let host = Self { shared };
+        host.set_account(config.account_key.as_deref(), &config.computers);
+        tokio::spawn(accept_loop(host.shared.clone()));
+        tokio::spawn(publish_tickets(host.shared.clone()));
+        Ok(host)
+    }
+
+    /// Joins the account `key` names with this computer's copy of its list, or leaves it with `None`. While in
+    /// one, this computer answers other devices' sync and keeps the account's discovery record listing it.
+    pub fn set_account(&self, key: Option<&str>, computers: &[Computer]) {
+        let keys = key.and_then(AccountKeys::from_text);
+        let _runtime = net::runtime().enter();
+        let mut state = self.shared.sync.lock().unwrap();
+        state.publisher = keys.as_ref().and_then(|k| self.publisher(k));
+        state.computers = match keys {
+            Some(_) => sync::merge(computers, &[], sync::now_ms()),
+            None => Vec::new(),
+        };
+        state.keys = keys;
+        state.reached.clear();
+        publish_discovery(&self.shared.endpoint, &state);
+    }
+
+    fn publisher(&self, keys: &AccountKeys) -> Option<PkarrPublisher> {
+        let endpoint = &self.shared.endpoint;
+        let resolver = endpoint.dns_resolver().ok()?.clone();
+        Some(PkarrPublisher::n0_dns().dns_resolver(resolver).build(
+            SecretKey::from_bytes(&keys.discovery),
+            endpoint.tls_config().clone(),
+        ))
+    }
+
+    pub fn computers(&self) -> Vec<Computer> {
+        self.shared.sync.lock().unwrap().computers.clone()
+    }
+
+    /// Folds this computer's own changes into the synced list and returns the result.
+    pub fn merge_computers(&self, changes: &[Computer]) -> Vec<Computer> {
+        let mut state = self.shared.sync.lock().unwrap();
+        state.computers = sync::merge(&state.computers, changes, sync::now_ms());
+        state.computers.clone()
+    }
+
+    /// Syncs with every computer it can reach and reports the result as a `sync` state event. `None` outside an
+    /// account.
+    pub async fn sync_round(&self) -> Option<Round> {
+        let (keys, local) = {
+            let state = self.shared.sync.lock().unwrap();
+            (state.keys.clone()?, state.computers.clone())
+        };
+        let round = sync_net::round(&self.shared.endpoint, &keys, local, sync::now_ms).await;
+        let computers = {
+            let mut state = self.shared.sync.lock().unwrap();
+            if state.keys.as_ref().map(|k| &k.account) != Some(&keys.account) {
+                return None;
+            }
+            state.computers = sync::merge(&state.computers, &round.computers, sync::now_ms());
+            state.reached = round.reached.clone();
+            publish_discovery(&self.shared.endpoint, &state);
+            state.computers.clone()
+        };
+        self.shared.events.json(serde_json::json!({
+            "type": "sync",
+            "computers": computers,
+            "reached": round.reached,
+            "tried": round.tried,
+        }));
+        Some(Round { computers, ..round })
     }
 
     pub fn ticket(&self) -> String {
@@ -189,6 +275,43 @@ impl Host {
     }
 }
 
+fn publish_discovery(endpoint: &Endpoint, state: &SyncState) {
+    let Some(publisher) = &state.publisher else {
+        return;
+    };
+    let data = sync::discovery_data(&endpoint.id().to_string(), &state.reached);
+    if let Ok(data) = UserData::from_str(&data) {
+        publisher.update_endpoint_data(&EndpointData::new(Vec::new()).with_user_data(data));
+    }
+}
+
+/// Answers a device syncing with this computer and keeps what it brought.
+async fn handle_sync(shared: Arc<Shared>, conn: Connection) {
+    let keys = shared.sync.lock().unwrap().keys.clone();
+    let own = shared.endpoint.id().to_string();
+    let current = || shared.sync.lock().unwrap().computers.clone();
+    let Ok(theirs) = sync_net::answer(&conn, &own, keys.as_ref(), current).await else {
+        return;
+    };
+    let changed = {
+        let mut state = shared.sync.lock().unwrap();
+        if state.keys.as_ref().map(|k| &k.account) != keys.as_ref().map(|k| &k.account) {
+            return;
+        }
+        let merged = sync::merge(&state.computers, &theirs, sync::now_ms());
+        let changed = merged != state.computers;
+        state.computers = merged;
+        changed.then(|| state.computers.clone())
+    };
+    if let Some(computers) = changed {
+        shared.events.json(serde_json::json!({
+            "type": "sync",
+            "computers": computers,
+            "from": conn.remote_id().to_string(),
+        }));
+    }
+}
+
 async fn publish_tickets(shared: Arc<Shared>) {
     let mut watcher = shared.endpoint.watch_addr();
     loop {
@@ -224,6 +347,10 @@ async fn handle_incoming(shared: Arc<Shared>, incoming: Incoming) -> Result<(), 
     let conn = accepting
         .await
         .map_err(|e| format!("handshake failed: {e}"))?;
+    if conn.alpn() == SYNC_ALPN {
+        handle_sync(shared, conn).await;
+        return Ok(());
+    }
     let remote = conn.remote_id().to_string();
     let (mut send, mut recv) = tokio::time::timeout(HANDSHAKE_TIMEOUT, conn.accept_bi())
         .await

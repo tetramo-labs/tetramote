@@ -32,7 +32,16 @@ export default function HomeScreen() {
 
   useEffect(() => {
     const code = parsePairingUrl(remote.launchPairingUrl() ?? "")
-    if (code) push({pathname: "/pair", params: {id: code.endpointId, secret: code.secret, name: code.name}})
+    if (code)
+      push({
+        pathname: "/pair",
+        params: {
+          id: code.endpointId,
+          secret: code.secret,
+          name: code.name,
+          ...(code.machine ? {machine: code.machine} : {}),
+        },
+      })
   }, [push])
 
   const open = (host: PairedMac) => {

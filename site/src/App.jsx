@@ -85,7 +85,7 @@ export const faq = [
   },
   {
     q: "Do I need an account?",
-    a: "No. The computer shows a code, your phone scans it once, and from then on the two identify each other by their keys.",
+    a: "No. The computer shows a code, your phone scans it once, and from then on the two identify each other by their keys. To sync saved computers across devices, sign in with an account key: a random code, no email or password.",
   },
   {
     q: "Does it work away from home?",

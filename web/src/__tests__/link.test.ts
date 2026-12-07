@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 
-import {fragmentFor, parseFragment, parseLink} from "@/link"
+import {fragmentFor, parseAccountFragment, parseFragment, parseLink} from "@/link"
 
 const ID = "20335dac186d6285c52b0dbe2f7b91a73dadbea6abe08d6e9aa777fe2bfe99e5"
 const SECRET = "0123456789abcdef0123456789abcdef"
@@ -33,5 +33,22 @@ describe("links", () => {
     expect(fragmentFor({endpointId: ID, secret: SECRET, name: "Studio Mac"})).toBe(
       `#id=${ID}&secret=${SECRET}&name=Studio%20Mac`,
     )
+  })
+})
+
+describe("machine ids", () => {
+  it("keeps a well-formed machine id and drops anything else", () => {
+    const link = {endpointId: ID, secret: SECRET, name: "kevin", machine: "0f1e2d3c4b5a6978"}
+    expect(fragmentFor(link)).toBe(`#id=${ID}&secret=${SECRET}&name=kevin&machine=0f1e2d3c4b5a6978`)
+    expect(parseFragment(fragmentFor(link))).toEqual(link)
+    expect(parseFragment(`#id=${ID}&secret=${SECRET}&machine=xyz`)?.machine).toBeUndefined()
+  })
+})
+
+describe("parseAccountFragment", () => {
+  it("reads the key from an account link and nothing from a pairing link", () => {
+    expect(parseAccountFragment("#account=0012-4567-89AB-CDEF-GHJK-MNPQ")).toBe("0012-4567-89AB-CDEF-GHJK-MNPQ")
+    expect(parseAccountFragment(`#id=${ID}&secret=${SECRET}`)).toBeNull()
+    expect(parseAccountFragment("#account=")).toBeNull()
   })
 })

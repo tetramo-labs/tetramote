@@ -74,7 +74,7 @@
       <p>Last updated November 30, 2026. Tetramote is made by Tetramo, Inc.</p>
 
       <h2>What we collect</h2>
-      <p>Anonymous usage statistics, and nothing from your sessions. Tetramote has no accounts and no advertising, and Tetramo runs no server that sees your sessions.</p>
+      <p>Anonymous usage statistics, and nothing from your sessions. Tetramote has no sign-up and no advertising, and Tetramo runs no server that sees your sessions or stores your devices.</p>
       <p>The phone app counts which of its screens you open and how sessions go: when one connects, whether it went direct or through a relay, how long it lasted and why a connection failed. Each event carries a random ID made by the app, the app version, the phone model and the operating system. It never carries the names, addresses or keys of your devices, anything you type, your clipboard, or anything on the computer's screen.</p>
       <p>tetramote.com counts page visits and the links and buttons clicked on it, under a random ID kept in your browser's local storage.</p>
       <p>These statistics go to <a href="https://posthog.com">PostHog</a> in the United States, through z.tetramo.com. PostHog sees the IP address each event comes from and uses it to estimate the country and city. The statistics are only used to understand how Tetramote is used and to improve it. They are never sold or used for advertising.</p>
@@ -82,12 +82,16 @@
       <h2>How a session travels</h2>
       <p>Your phone, browser or computer connects straight to the computer you control with <a href="https://iroh.computer">iroh</a>. The screen, sound, clipboard and your input are end to end encrypted between the two devices. When a direct connection isn't possible, the encrypted traffic passes through a relay: n0's public relays by default, or one you set. A relay forwards the encrypted packets and sees the two devices' IP addresses, but it can't read the session.</p>
 
+      <h2>Syncing with an account key</h2>
+      <p>Devices signed in with the same account key share your saved computers and their links directly over iroh, end to end encrypted. Tetramo stores none of it. So they can be found, signed-in computers publish a small signed record to n0's public discovery service with up to three of their device IDs, at an address only the key can derive. It holds no names or links. Anyone with the key can reach your computers, so keep it to your own devices.</p>
+
       <h2>What stays on your devices</h2>
       <ul>
         <li>Each device's key and the list of devices it is paired with, kept in the system keychain or the app's settings</li>
+        <li>Your account key, if you use one, and the list of computers it syncs</li>
         <li>Your settings, such as the relay address and trackpad speed</li>
       </ul>
-      <p>Pairing links carry their secret after the #, which browsers never send to a web server. Remove a device on the computer and it can no longer connect.</p>
+      <p>Pairing links carry their secret after the #, which browsers never send to a web server. They also carry a one-way hash of the computer's hardware ID, so the apps can tell when a computer gets a new key. Remove a device on the computer and it can no longer connect.</p>
 
       <h2>Permissions</h2>
       <ul>

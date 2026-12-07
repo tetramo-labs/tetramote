@@ -10,6 +10,7 @@ export interface SessionTarget {
   name: string
   ticket: string
   pairingSecret: string | null
+  machine?: string
 }
 
 export interface VideoInfo {

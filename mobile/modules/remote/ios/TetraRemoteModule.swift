@@ -49,6 +49,20 @@ public class TetraRemoteModule: Module {
       TetraCore.endpointId(secretKey: secretKey)
     }
 
+    Function("generateAccountKey") { () -> String in
+      TetraCore.generateAccountKey()
+    }
+
+    Function("normalizeAccountKey") { (text: String) -> String? in
+      TetraCore.normalizeAccountKey(text)
+    }
+
+    AsyncFunction("sync") { (json: String, promise: Promise) in
+      DispatchQueue.global(qos: .utility).async {
+        promise.resolve(self.session.sync(json))
+      }
+    }
+
     AsyncFunction("start") { (config: StartConfig, promise: Promise) in
       DispatchQueue.global(qos: .userInitiated).async {
         do {

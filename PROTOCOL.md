@@ -11,8 +11,13 @@ implements the framing; a change to either changes both in the same commit.
 A computer shares one link, as a QR code and as text:
 
 ```
-https://remote.tetramote.com/#id=<endpoint id, 64 hex chars>&secret=<32 hex chars>&name=<url-encoded computer name>
+https://remote.tetramote.com/#id=<endpoint id, 64 hex chars>&secret=<32 hex chars>&name=<url-encoded computer name>&machine=<16 hex chars>
 ```
+
+`machine` is optional: the first 8 bytes, in hex, of BLAKE3 `derive_key("tetramote machine id v1", <the OS's id for
+the machine>)`, from IOPlatformUUID on macOS, MachineGuid on Windows and /etc/machine-id on Linux. It stays the same
+when the computer gets a new key, so an app that saves a computer drops any saved computer with the same `machine`
+and a different endpoint id. Readers ignore parameters they don't know.
 
 Browsers never send what follows `#` to a server, so the secret stays between the devices. `core/src/link.rs`
 writes and reads the link. The secret is reusable: it lasts until the computer makes a new link. Dialers find the
@@ -26,6 +31,40 @@ A `hello` with the current secret either pairs or joins as a guest:
 - A browser at remote.tetramote.com sends `guest: true`. The computer admits it for that connection only and
   closes the connection with code 4 (`linkChanged`) when it makes a new link. Browsers can't send UDP, so they
   always reach the computer through an iroh relay.
+
+## Account sync
+
+Devices can share one list of saved computers by holding the same account key: 15 random bytes written as 24
+Crockford base32 characters in groups of four (`K7QM-3HXA-…`), or as the link
+`https://remote.tetramote.com/#account=<key>`. Nothing is stored anywhere but on the devices; they exchange the
+list directly over iroh with ALPN `tetramote/sync/1`. `core/src/sync.rs` implements it.
+
+From the key (BLAKE3 `derive_key` with these contexts):
+
+- `tetramote account id v1`: its first 8 bytes in hex name the account in a hello.
+- `tetramote sync auth v1`: the key for proofs. A proof is the BLAKE3 keyed hash of `<role>\n<from id>\n<to id>`
+  in hex, where the ids are the two endpoint ids iroh authenticated, so it can't be replayed elsewhere.
+- `tetramote discovery v1`: an iroh secret key. Computers in the account publish a pkarr record under it to n0's
+  DNS server, with no addresses and user data listing up to three computers' endpoint ids (the publisher first,
+  comma-separated hex). A device with only the key finds the account's computers there.
+
+A computer in the account accepts `tetramote/sync/1` on its host endpoint and adds itself to the list with its
+current link. Phones and browsers only dial. One round dials every computer in the list and in the discovery
+record at once, then dials again any that answered with an older list. One bi-stream carries three
+length-prefixed JSON messages:
+
+| `t` | Direction | Fields |
+| --- | --- | --- |
+| `syncHello` | dialer → computer | `v` (1), `account`, `proof` (role `dial`, from the dialer to the computer) |
+| `syncList` | computer → dialer | `proof` (role `accept`, from the computer to the dialer), `computers` |
+| `syncRejected` | computer → dialer | `reason`: `account` (not in this account, or a bad proof) |
+| `syncList` | dialer → computer | `computers`: the dialer's list merged with the computer's |
+
+A computer is `{id, name, secret, updatedAt, removed, machine}`: its endpoint id, name, link secret (absent once
+removed), the time in milliseconds of the change that set it, whether it was removed, and its link's `machine` when
+known. Per id the newest `updatedAt` wins; ties go to `removed`, then the greater name and secret. Of computers
+that aren't removed and share a `machine`, the one with the newest `updatedAt` (then the greater id) stays and each
+other becomes a removal stamped with its `updatedAt`. Removals are kept for 90 days, then dropped.
 
 ## Connection layout
 

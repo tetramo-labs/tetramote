@@ -7,6 +7,7 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::account::{AccountService, AccountState};
 use crate::client::{ClientService, ClientState, ViewerInput};
 use crate::host::{HostService, HostState};
 use crate::store::{KeyboardMode, Store, StreamQuality};
@@ -14,6 +15,7 @@ use crate::store::{KeyboardMode, Store, StreamQuality};
 pub struct AppState {
     pub host: Arc<HostService>,
     pub client: Arc<ClientService>,
+    pub account: Arc<AccountService>,
     pub store: Arc<Store>,
     pub file_dialog: AtomicBool,
 }
@@ -238,6 +240,32 @@ pub fn viewer_set_stream_quality(state: State<AppState>, quality: StreamQuality)
 #[tauri::command]
 pub fn viewer_keyframe(state: State<AppState>) {
     state.client.send_control(&json!({"t": "keyframe"}));
+}
+
+#[tauri::command]
+pub fn account_state(state: State<AppState>) -> AccountState {
+    state.account.state()
+}
+
+#[tauri::command(async)]
+pub fn account_create(state: State<AppState>) -> Result<(), String> {
+    state.account.create()
+}
+
+#[tauri::command(async)]
+pub fn account_join(state: State<AppState>, key: String) -> Result<(), String> {
+    state.account.join(&key)
+}
+
+#[tauri::command(async)]
+pub fn account_leave(state: State<AppState>) {
+    state.account.leave();
+    state.client.emit();
+}
+
+#[tauri::command]
+pub fn account_sync(state: State<AppState>) {
+    state.account.sync_now();
 }
 
 #[tauri::command]

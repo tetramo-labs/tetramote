@@ -14,6 +14,19 @@ enum TetraCore {
     take(tetra_endpoint_id(secretKey))
   }
 
+  static func generateAccountKey() -> String {
+    take(tetra_generate_account_key()) ?? ""
+  }
+
+  static func normalizeAccountKey(_ text: String) -> String? {
+    take(tetra_normalize_account_key(text))
+  }
+
+  /// Blocks for one sync round; call it off the main thread.
+  static func sync(_ handle: UInt64, json: String) -> String {
+    take(tetra_client_sync(handle, json)) ?? #"{"error":"The sync engine returned nothing. Try again."}"#
+  }
+
   static func clientStart(configJSON: String) throws -> UInt64 {
     var error: UnsafeMutablePointer<CChar>?
     let handle = tetra_client_start(configJSON, &error)

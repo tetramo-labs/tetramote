@@ -2,6 +2,7 @@ import jsQR from "jsqr"
 import {QrCode, X} from "lucide-react"
 import {useEffect, useRef, useState, type FormEvent} from "react"
 
+import {AccountPanel} from "@/AccountPanel"
 import {fragmentFor, parseLink} from "@/link"
 
 const NOT_A_LINK = "That isn't a Tetramote link. Copy it again from Tetramote on the computer, then paste it here."
@@ -170,6 +171,7 @@ export function Landing() {
             </form>
           )}
         </div>
+        <AccountPanel />
       </main>
       <footer className="mx-auto w-full max-w-[560px] px-6 pb-10 text-[14px] text-muted">
         Your session is end to end encrypted.{" "}

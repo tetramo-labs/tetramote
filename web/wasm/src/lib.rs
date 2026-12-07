@@ -20,9 +20,11 @@ use tetra_core::protocol::{
     EVENT_CONTROL, EVENT_STATE, EVENT_VIDEO, MAX_VIDEO_FRAME, PROTOCOL_VERSION, STREAM_INPUT,
     STREAM_VIDEO, VIDEO_HEADER_LEN,
 };
+use tetra_core::sync::{self, AccountKeys, Computer};
+use tetra_core::sync_net;
 use tokio::sync::mpsc;
 use wasm_bindgen::prelude::*;
-use wasm_bindgen_futures::spawn_local;
+use wasm_bindgen_futures::{future_to_promise, spawn_local};
 use web_time::Instant;
 
 #[path = "../../../desktop/media/src/keymap.rs"]
@@ -83,6 +85,14 @@ impl<B: AddressLookupBuilder> AddressLookupBuilder for DotlessLookupBuilder<B> {
     ) -> Result<impl AddressLookup, AddressLookupBuilderError> {
         Ok(DotlessLookup(self.0.into_address_lookup(endpoint)?))
     }
+}
+
+/// The key in an account key or account link, written the standard way; undefined when it's neither.
+#[wasm_bindgen]
+pub fn normalize_account_key(text: &str) -> Option<String> {
+    tetra_core::link::parse_account(text)
+        .and_then(|k| sync::parse_key(&k))
+        .map(|k| sync::format_key(&k))
 }
 
 #[derive(Clone)]
@@ -201,6 +211,23 @@ impl Session {
             .borrow()
             .as_ref()
             .is_some_and(|l| l.input_tx.send(records.to_vec()).is_ok())
+    }
+
+    /// One account sync round from `computers` (the synced list as JSON). Resolves to `{computers, reached, tried}`
+    /// as JSON.
+    pub fn sync(&self, account_key: String, computers: String) -> js_sys::Promise {
+        let endpoint = self.inner.endpoint.clone();
+        future_to_promise(async move {
+            let keys = AccountKeys::from_text(&account_key).ok_or_else(|| {
+                JsValue::from_str("That isn't an account key. Copy it again from a signed-in device.")
+            })?;
+            let list: Vec<Computer> = serde_json::from_str(&computers).unwrap_or_default();
+            let local = sync::merge(&list, &[], sync::now_ms());
+            let round = sync_net::round(&endpoint, &keys, local, sync::now_ms).await;
+            serde_json::to_string(&round)
+                .map(|json| JsValue::from_str(&json))
+                .map_err(|e| JsValue::from_str(&e.to_string()))
+        })
     }
 
     /// Ends any session and shuts the endpoint down, closing its relay connections.

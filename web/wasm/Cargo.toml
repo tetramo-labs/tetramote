@@ -10,7 +10,7 @@ description = "The browser side of a Tetramote session: iroh over relays, with t
 crate-type = ["cdylib"]
 
 [dependencies]
-tetra_core = { path = "../../core", default-features = false }
+tetra_core = { path = "../../core", default-features = false, features = ["sync-iroh"] }
 iroh = { version = "1.4.1", default-features = false, features = ["tls-ring"] }
 getrandom = { version = "0.3", features = ["wasm_js"] }
 js-sys = "0.3"

@@ -65,6 +65,8 @@ pub struct SavedHost {
     pub last_connected_at: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
@@ -124,6 +126,10 @@ pub struct Settings {
     pub keyboard_mode: KeyboardMode,
     pub stream_quality: StreamQuality,
     pub reowned_secrets: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub account_key: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub computers: Vec<tetra_core::sync::Computer>,
 }
 
 impl Default for Settings {
@@ -137,6 +143,8 @@ impl Default for Settings {
             keyboard_mode: KeyboardMode::Translated,
             stream_quality: StreamQuality::default(),
             reowned_secrets: Vec::new(),
+            account_key: None,
+            computers: Vec::new(),
         }
     }
 }

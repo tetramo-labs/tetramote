@@ -1,6 +1,7 @@
 //! Tetramote for desktops: shares this computer with paired devices and controls
 //! other computers, from a menu bar (or tray) popover and a viewer window.
 
+mod account;
 mod bitrate;
 mod client;
 mod clipboard;
@@ -22,6 +23,7 @@ use std::sync::Arc;
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 
+use crate::account::AccountService;
 use crate::client::ClientService;
 use crate::commands::AppState;
 use crate::host::HostService;
@@ -95,10 +97,22 @@ pub fn run() {
             let client = ClientService::new(app.handle().clone(), store.clone(), move || {
                 own.endpoint_id()
             });
+            let account = AccountService::new(app.handle().clone(), store.clone(), host.clone());
+            let recorder = account.clone();
+            client.on_change(Box::new(move |changes| recorder.record(changes)));
+            let (listener, viewer) = (account.clone(), client.clone());
+            host.on_account(Box::new(move |change| match change {
+                host::AccountChange::Synced => {
+                    viewer.emit();
+                    listener.emit();
+                }
+                host::AccountChange::Own => listener.sync_now(),
+            }));
             host.start();
             app.manage(AppState {
                 host,
                 client,
+                account,
                 store,
                 file_dialog: AtomicBool::new(false),
             });
@@ -165,6 +179,11 @@ pub fn run() {
             commands::viewer_set_keyboard_mode,
             commands::viewer_set_stream_quality,
             commands::viewer_keyframe,
+            commands::account_state,
+            commands::account_create,
+            commands::account_join,
+            commands::account_leave,
+            commands::account_sync,
             commands::app_quit,
             commands::login_window_get,
             commands::login_window_set,

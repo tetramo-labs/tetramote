@@ -11,7 +11,8 @@ import {Text} from "@/components/ignite/Text"
 import {useSaferAreaInsets} from "@/contexts/SaferAreaContext"
 import {useLayout} from "@/hooks/useLayout"
 import {translate} from "@/i18n"
-import {pairingFromParams, parsePairingUrl, type PairingCode} from "@/services/pairingUrl"
+import {joinAccount} from "@/services/account"
+import {pairingFromParams, parseAccountUrl, parsePairingUrl, type PairingCode} from "@/services/pairingUrl"
 import {pair} from "@/services/remote"
 import {useNavigationStore} from "@/stores/navigation"
 import {useRailActions} from "@/stores/railToolbar"
@@ -20,7 +21,7 @@ const FRAME = 260
 const CLOSE_BAR = 56
 
 export default function PairScreen() {
-  const params = useLocalSearchParams<{id?: string; secret?: string; name?: string}>()
+  const params = useLocalSearchParams<{id?: string; secret?: string; name?: string; machine?: string}>()
   const [permission, requestPermission] = useCameraPermissions()
   const insets = useSaferAreaInsets()
   const {replace, goBack} = useNavigationStore.getState()
@@ -44,8 +45,21 @@ export default function PairScreen() {
   const onScan = ({data}: BarcodeScanningResult) => {
     if (handled.current) return
     const code = parsePairingUrl(data)
-    if (code) start(code)
-    else Toast.show({type: "error", text1: translate("pair:notACode"), visibilityTime: 1500})
+    if (code) return start(code)
+    const account = parseAccountUrl(data)
+    if (account) {
+      handled.current = true
+      void joinAccount(account).then((joined) => {
+        Toast.show(
+          joined
+            ? {type: "success", text1: translate("account:joined")}
+            : {type: "error", text1: translate("account:notAKey")},
+        )
+        replace("/account")
+      })
+      return
+    }
+    Toast.show({type: "error", text1: translate("pair:notACode"), visibilityTime: 1500})
   }
 
   const granted = permission?.granted === true

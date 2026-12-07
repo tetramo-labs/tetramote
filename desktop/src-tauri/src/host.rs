@@ -7,6 +7,8 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tetra_core::host::SEND_DROPPED;
 use tetra_core::protocol::{EVENT_CONTROL, EVENT_INPUT, EVENT_STATE, FLAG_KEYFRAME};
+use tetra_core::sync::{self, Computer};
+use tetra_core::sync_net::Round;
 use tetra_core::{EndpointConfig, Events, Host, HostConfig};
 use tetra_media::{
     AudioPacket, DisplayInfo, EncodedFrame, InputInjector, InputRecord, MediaError, PointerShape,
@@ -144,6 +146,16 @@ struct Inner {
 
 pub type Notify = Box<dyn Fn(HostState) + Send + Sync>;
 
+/// What changed in the account's list: `Synced` when another device's changes arrived, `Own` when this computer's
+/// own entry (its name or link) changed and should reach the others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccountChange {
+    Synced,
+    Own,
+}
+
+pub type AccountListener = Box<dyn Fn(AccountChange) + Send + Sync>;
+
 /// Shares this computer: one iroh host, one connected device at a time. `notify` receives every state change (the
 /// popover listens; the login-window host only logs).
 pub struct HostService {
@@ -152,6 +164,7 @@ pub struct HostService {
     inner: Mutex<Inner>,
     stream: Arc<Mutex<Option<Box<dyn ScreenStream>>>>,
     clipboard: Mutex<clipboard::Watcher>,
+    account_listener: Mutex<Option<AccountListener>>,
 }
 
 impl HostService {
@@ -178,7 +191,92 @@ impl HostService {
             }),
             stream: Arc::new(Mutex::new(None)),
             clipboard: Mutex::new(clipboard::Watcher::new()),
+            account_listener: Mutex::new(None),
         })
+    }
+
+    pub fn on_account(&self, listener: AccountListener) {
+        *self.account_listener.lock().unwrap() = Some(listener);
+    }
+
+    fn account_changed(&self, change: AccountChange) {
+        if let Some(listener) = self.account_listener.lock().unwrap().as_ref() {
+            listener(change);
+        }
+    }
+
+    fn running(&self) -> Option<Arc<Host>> {
+        self.inner.lock().unwrap().host.clone()
+    }
+
+    /// Joins (or with `None` leaves) the account on the running host, then adds this computer to the list.
+    pub fn join_account(&self, key: Option<&str>, computers: &[Computer]) {
+        if let Some(host) = self.running() {
+            host.set_account(key, computers);
+        }
+        self.record_own();
+    }
+
+    /// `None` while sharing isn't running; the changes are in settings and reach the host when it starts.
+    pub fn merge_computers(&self, changes: &[Computer]) -> Option<Vec<Computer>> {
+        self.running().map(|h| h.merge_computers(changes))
+    }
+
+    pub fn sync_round(&self) -> Option<Round> {
+        let host = self.running()?;
+        tetra_core::net::runtime().block_on(host.sync_round())
+    }
+
+    /// Keeps this computer's own entry (its name and current link) in the account's list.
+    fn record_own(&self) {
+        let settings = self.store.get();
+        let (Some(_), Some(id)) = (&settings.account_key, self.endpoint_id()) else {
+            return;
+        };
+        let secret = self.inner.lock().unwrap().secret.clone();
+        let name = system::computer_name();
+        let machine = system::machine_id();
+        let current = settings.computers.iter().find(|c| c.id == id);
+        if current.is_some_and(|c| {
+            !c.removed
+                && c.name == name
+                && c.secret.as_deref() == Some(&secret)
+                && c.machine == machine
+        }) {
+            return;
+        }
+        let own = Computer {
+            id,
+            name,
+            secret: Some(secret),
+            updated_at: now_ms(),
+            removed: false,
+            machine,
+        };
+        let merged = self.merge_computers(std::slice::from_ref(&own));
+        self.store.update(|s| {
+            s.computers = sync::merge(
+                &s.computers,
+                merged.as_deref().unwrap_or(std::slice::from_ref(&own)),
+                now_ms(),
+            );
+        });
+        self.account_changed(AccountChange::Own);
+    }
+
+    fn on_sync(&self, v: &Value) {
+        let Ok(computers) = serde_json::from_value::<Vec<Computer>>(v["computers"].clone()) else {
+            return;
+        };
+        let own = self.endpoint_id();
+        self.store.update(|s| {
+            if s.account_key.is_none() {
+                return;
+            }
+            s.computers = sync::merge(&s.computers, &computers, now_ms());
+            crate::account::apply(s, own.as_deref());
+        });
+        self.account_changed(AccountChange::Synced);
     }
 
     pub fn start(self: &Arc<Self>) {
@@ -219,10 +317,14 @@ impl HostService {
 
     pub fn state(&self) -> HostState {
         let inner = self.inner.lock().unwrap();
-        let pairing_url = inner
-            .endpoint_id
-            .as_ref()
-            .map(|id| tetra_core::link::make(id, &inner.secret, &system::computer_name()));
+        let pairing_url = inner.endpoint_id.as_ref().map(|id| {
+            tetra_core::link::make(
+                id,
+                &inner.secret,
+                &system::computer_name(),
+                system::machine_id().as_deref(),
+            )
+        });
         HostState {
             status: inner.status.clone(),
             qr_svg: pairing_url.as_deref().map(qr_svg),
@@ -248,6 +350,7 @@ impl HostService {
         if let Some(host) = host {
             host.set_pairing_secret(Some(secret));
         }
+        self.record_own();
         self.emit();
         Ok(())
     }
@@ -300,6 +403,8 @@ impl HostService {
             host_name: system::computer_name(),
             trusted: settings.trusted.iter().map(|d| d.id.clone()).collect(),
             pairing_secret: Some(secret),
+            account_key: settings.account_key.clone(),
+            computers: settings.computers.clone(),
         };
         let host = match tetra_core::net::runtime().block_on(Host::start(config, events)) {
             Ok(h) => Arc::new(h),
@@ -322,6 +427,8 @@ impl HostService {
             inner.status = HostStatus::Waiting;
         }
         self.emit();
+        self.record_own();
+        self.account_changed(AccountChange::Own);
         self.pump(generation, &host, rx);
     }
 
@@ -366,6 +473,7 @@ impl HostService {
     fn on_state(self: &Arc<Self>, host: &Arc<Host>, v: &Value) {
         let id = v["id"].as_str().unwrap_or_default().to_string();
         match v["type"].as_str() {
+            Some("sync") => return self.on_sync(v),
             Some("paired") => {
                 let name = v["name"]
                     .as_str()
@@ -644,7 +752,7 @@ fn pointer_message(shape: &PointerShape) -> Value {
     })
 }
 
-fn qr_svg(url: &str) -> String {
+pub fn qr_svg(url: &str) -> String {
     match qrcode::QrCode::new(url.as_bytes()) {
         Ok(code) => code
             .render::<qrcode::render::svg::Color>()

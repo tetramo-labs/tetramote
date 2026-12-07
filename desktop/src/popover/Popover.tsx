@@ -1,6 +1,7 @@
 import {getCurrentWindow, LogicalSize} from "@tauri-apps/api/window"
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react"
 
+import {Account, AccountRow} from "@/popover/Account"
 import {Footer} from "@/popover/Footer"
 import {OtherComputers, OtherComputersRow} from "@/popover/OtherComputers"
 import {Pairing} from "@/popover/Pairing"
@@ -19,8 +20,9 @@ export function Popover() {
   const ref = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const controlRow = useRef<HTMLButtonElement>(null)
-  const returning = useRef(false)
-  const [page, setPage] = useState<"main" | "control">("main")
+  const accountRow = useRef<HTMLButtonElement>(null)
+  const returning = useRef<"control" | "account" | null>(null)
+  const [page, setPage] = useState<"main" | "control" | "account">("main")
   const load = useAppStore((s) => s.load)
 
   useEffect(() => {
@@ -46,13 +48,16 @@ export function Popover() {
 
   useLayoutEffect(() => {
     scroller.current?.scrollTo(0, 0)
-    if (page === "main" && returning.current) controlRow.current?.focus()
-    returning.current = false
+    const row = returning.current === "account" ? accountRow : controlRow
+    if (page === "main" && returning.current) row.current?.focus()
+    returning.current = null
   }, [page])
 
   const back = useCallback(() => {
-    returning.current = true
-    setPage("main")
+    setPage((from) => {
+      returning.current = from === "main" ? null : from
+      return "main"
+    })
   }, [])
 
   return (
@@ -60,6 +65,8 @@ export function Popover() {
       <div ref={ref} className="flex flex-col gap-3 p-4">
         {page === "control" ? (
           <OtherComputers onBack={back} />
+        ) : page === "account" ? (
+          <Account onBack={back} />
         ) : (
           <>
             <StatusHeader />
@@ -67,6 +74,7 @@ export function Popover() {
             <Permissions />
             <SharedDevices />
             <OtherComputersRow ref={controlRow} onOpen={() => setPage("control")} />
+            <AccountRow ref={accountRow} onOpen={() => setPage("account")} />
             <Settings />
             <Footer />
           </>

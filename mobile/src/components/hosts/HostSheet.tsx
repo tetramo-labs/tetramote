@@ -23,7 +23,9 @@ export function HostSheet({
 }) {
   const copyLink = async () => {
     if (!host?.secret) return
-    await Clipboard.setStringAsync(makePairingUrl({endpointId: host.id, secret: host.secret, name: host.name}))
+    await Clipboard.setStringAsync(
+      makePairingUrl({endpointId: host.id, secret: host.secret, name: host.name, machine: host.machine}),
+    )
     sheet.current?.dismiss()
     Toast.show({type: "success", text1: translate("host:linkCopied"), visibilityTime: 1500})
   }

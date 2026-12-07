@@ -29,6 +29,8 @@ class ConnectRequest : Record {
     @Field val stream: Map<String, Any?>? = null
 }
 
+private const val NOT_RUNNING = """{"error":"Tetramote's connection engine isn't running. Restart Tetramote."}"""
+
 class TetraRemoteModule : Module() {
     @Volatile private var handle = 0L
 
@@ -65,6 +67,25 @@ class TetraRemoteModule : Module() {
 
         Function("endpointId") { secretKey: String ->
             requireLoaded().endpointId(secretKey)
+        }
+
+        Function("generateAccountKey") {
+            requireLoaded().generateAccountKey()
+        }
+
+        Function("normalizeAccountKey") { text: String ->
+            requireLoaded().normalizeAccountKey(text)
+        }
+
+        AsyncFunction("sync") Coroutine { json: String ->
+            withContext(Dispatchers.IO) {
+                val current = handle
+                if (current == 0L) {
+                    NOT_RUNNING
+                } else {
+                    requireLoaded().clientSync(current, json)
+                }
+            }
         }
 
         AsyncFunction("start") Coroutine { config: StartConfig ->

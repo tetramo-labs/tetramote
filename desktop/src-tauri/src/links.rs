@@ -15,7 +15,7 @@ pub fn links_json(hosts: &[SavedHost], now_secs: u64) -> (String, usize) {
         .iter()
         .filter_map(|h| {
             let secret = h.secret.as_deref()?;
-            Some(json!({"name": h.name, "link": link::make(&h.id, secret, &h.name)}))
+            Some(json!({"name": h.name, "link": link::make(&h.id, secret, &h.name, h.machine.as_deref())}))
         })
         .collect();
     let count = computers.len();
@@ -82,6 +82,7 @@ mod tests {
             ticket: String::new(),
             last_connected_at: None,
             secret: secret.map(String::from),
+            machine: None,
         }
     }
 
@@ -98,7 +99,7 @@ mod tests {
 
     #[test]
     fn reads_plain_arrays_and_skips_junk() {
-        let url = link::make(ID, SECRET, "bob");
+        let url = link::make(ID, SECRET, "bob", None);
         let text = serde_json::to_string(&json!([url, {"link": url}, "nope", 3])).unwrap();
         assert_eq!(parse_links_json(&text).len(), 1);
         assert!(parse_links_json("not json").is_empty());

@@ -10,6 +10,7 @@ import {RailToolbarHost} from "@/components/ui/RailToolbar"
 import {SafeToast} from "@/components/ui/SafeToast"
 import {AllProviders} from "@/contexts/AllProviders"
 import {useAppTheme} from "@/contexts/ThemeContext"
+import {loadAccount} from "@/services/account"
 import {trackScreen} from "@/services/analytics"
 import {ensureStarted} from "@/services/remote"
 import {customFontsToLoad} from "@/theme/typography"
@@ -27,6 +28,7 @@ function AppStack() {
       }}>
       <Stack.Screen name="session" options={{animation: "fade", gestureEnabled: false}} />
       <Stack.Screen name="pair" options={{animation: "slide_from_bottom"}} />
+      <Stack.Screen name="account" />
     </Stack>
   )
 }
@@ -41,6 +43,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     ensureStarted().catch(() => undefined)
+    loadAccount().catch(() => undefined)
   }, [])
 
   useEffect(() => {

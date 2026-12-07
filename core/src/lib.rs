@@ -10,6 +10,9 @@ pub mod link;
 #[cfg(feature = "native")]
 pub mod net;
 pub mod protocol;
+pub mod sync;
+#[cfg(feature = "sync-iroh")]
+pub mod sync_net;
 
 #[cfg(feature = "native")]
 mod ffi;

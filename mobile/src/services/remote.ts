@@ -15,7 +15,7 @@ import {track} from "@/services/analytics"
 import {loadSecretKey} from "@/services/identity"
 import type {PairingCode} from "@/services/pairingUrl"
 import {useHostsStore, type PairedMac} from "@/stores/hosts"
-import {useSessionStore} from "@/stores/session"
+import {useSessionStore, type SessionTarget} from "@/stores/session"
 import {getSetting} from "@/stores/settings"
 
 const RECONNECT_DELAYS_MS = [500, 1000, 2000, 4000, 8000]
@@ -90,6 +90,7 @@ function handleState(state: RemoteState) {
           name: state.hostName,
           ticket: target.ticket,
           ...(target.pairingSecret ? {secret: target.pairingSecret} : {}),
+          ...(target.machine ? {machine: target.machine} : {}),
         })
         useHostsStore.getState().markConnected(state.endpointId, state.hostName)
         useSessionStore.setState({target: {...target, id: state.endpointId, name: state.hostName, pairingSecret: null}})
@@ -187,14 +188,26 @@ export async function restart(): Promise<void> {
 
 /** Offers the saved secret too, so an imported computer pairs on first connect; one that trusts this phone ignores it. */
 export async function connectTo(host: PairedMac): Promise<void> {
-  await startSession({id: host.id, name: host.name, ticket: host.ticket, pairingSecret: host.secret ?? null})
+  await startSession({
+    id: host.id,
+    name: host.name,
+    ticket: host.ticket,
+    pairingSecret: host.secret ?? null,
+    machine: host.machine,
+  })
 }
 
 export async function pair(code: PairingCode): Promise<void> {
-  await startSession({id: code.endpointId, name: code.name, ticket: "", pairingSecret: code.secret})
+  await startSession({
+    id: code.endpointId,
+    name: code.name,
+    ticket: "",
+    pairingSecret: code.secret,
+    machine: code.machine,
+  })
 }
 
-async function startSession(target: {id: string | null; name: string; ticket: string; pairingSecret: string | null}) {
+async function startSession(target: SessionTarget) {
   wantSession = true
   connectedOnce = false
   reconnectAttempt = 0
