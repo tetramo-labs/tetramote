@@ -1,4 +1,5 @@
 import * as Clipboard from "expo-clipboard"
+import {Monitor} from "lucide-react-native"
 import {useLocalSearchParams} from "expo-router"
 import {useEffect, useRef, useState} from "react"
 import {Alert, Share, TextInput, View} from "react-native"
@@ -6,6 +7,7 @@ import Toast from "react-native-toast-message"
 
 import {Button} from "@/components/ignite/Button"
 import {Header} from "@/components/ignite/Header"
+import {Icon} from "@/components/ignite/Icon"
 import {Screen} from "@/components/ignite/Screen"
 import {Text} from "@/components/ignite/Text"
 import {Group} from "@/components/ui/Group"
@@ -70,7 +72,7 @@ function SignedIn({accountKey}: {accountKey: string}) {
   }
 
   const confirmSignOut = () =>
-    Alert.alert(translate("account:signOut"), translate("account:signOutMessage"), [
+    Alert.alert(translate("account:signOutTitle"), translate("account:signOutMessage"), [
       {text: translate("common:cancel"), style: "cancel"},
       {text: translate("account:signOut"), style: "destructive", onPress: () => void leaveAccount()},
     ])
@@ -85,13 +87,14 @@ function SignedIn({accountKey}: {accountKey: string}) {
             style={{fontFamily: "Menlo", fontSize: 17, letterSpacing: 0.5, color: theme.colors.foreground}}
           />
           <View className="flex-row gap-2">
-            <Button tx="account:copyKey" preset="secondary" compact onPress={() => void copy()} />
+            <Button tx="account:copyKey" preset="outlined" compact onPress={() => void copy()} />
             <Button
               tx="account:shareKey"
-              preset="secondary"
+              preset="outlined"
               compact
               onPress={() => void Share.share({message: makeAccountUrl(accountKey)})}
             />
+            <Button tx="account:signOut" preset="destructive" compact onPress={confirmSignOut} />
           </View>
         </View>
       </Group>
@@ -103,17 +106,21 @@ function SignedIn({accountKey}: {accountKey: string}) {
           trailing={
             <Button
               tx="account:syncNow"
-              preset="secondary"
+              preset="outlined"
               compact
               disabled={account.syncing}
               onPress={() => void syncNow()}
             />
           }
         />
-      </Group>
-      <Text tx="account:syncsThrough" size="xs" className="text-muted-foreground px-1" />
-      <Group>
-        <Row labelTx="account:signOut" destructive onPress={confirmSignOut} />
+        {!account.syncing &&
+          account.reached.map((name, i) => (
+            <Row
+              key={`${i}-${name}`}
+              label={name}
+              trailing={<Icon icon={Monitor} size={18} color={theme.colors.muted_foreground} />}
+            />
+          ))}
       </Group>
     </>
   )

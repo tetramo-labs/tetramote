@@ -16,5 +16,5 @@ export function syncText(account: Pick<AccountState, "syncing" | "error" | "last
   if (account.lastSyncAt === null) return translate("account:notSynced")
   const when = ago(account.lastSyncAt)
   if (account.reached.length === 0) return translate("account:noneAnswered", {when})
-  return translate("account:syncedWith", {when, names: account.reached.join(", ")})
+  return translate("account:synced", {when})
 }

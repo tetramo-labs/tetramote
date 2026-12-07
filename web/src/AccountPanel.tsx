@@ -13,7 +13,7 @@ function status(account: SavedAccount, syncing: boolean, error: string | null) {
   if (account.reached.length === 0) {
     return `Checked ${ago(account.lastSyncAt)}, no computer answered`
   }
-  return `Synced ${ago(account.lastSyncAt)} with ${account.reached.join(", ")}`
+  return `Synced ${ago(account.lastSyncAt)}`
 }
 
 function SignIn({onSignedIn}: {onSignedIn: (account: SavedAccount) => void}) {

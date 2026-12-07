@@ -1,4 +1,4 @@
-import {ChevronLeft, ChevronRight} from "lucide-react"
+import {ChevronLeft, ChevronRight, Monitor} from "lucide-react"
 import {useEffect, useState, type Ref} from "react"
 
 import {api, type AccountState} from "@/ipc"
@@ -23,7 +23,7 @@ function syncText(account: AccountState) {
   if (account.reached.length === 0) {
     return `Checked ${ago(account.lastSyncAt)}, no computer answered`
   }
-  return `Synced ${ago(account.lastSyncAt)} with ${account.reached.join(", ")}`
+  return `Synced ${ago(account.lastSyncAt)}`
 }
 
 /** The popover's way into the Account page. */
@@ -148,6 +148,13 @@ function SignedIn({account}: {account: AccountState & {key: string}}) {
               Sync now
             </Button>
           </Row>
+          {!account.syncing &&
+            account.reached.map((name, i) => (
+              <Row key={`${i}-${name}`}>
+                <Monitor size={15} className="shrink-0 text-muted" />
+                <div className="min-w-0 flex-1 truncate text-[13px]">{name}</div>
+              </Row>
+            ))}
         </Group>
       </div>
       <div>
