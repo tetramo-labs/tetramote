@@ -96,6 +96,15 @@ Each runner is a LaunchAgent in `~/Library/LaunchAgents`; restart one with `./sv
 `./config.sh remove --token <token>` there, with a token from
 `gh api -X POST repos/tetramo-labs/tetramote/actions/runners/remove-token --jq .token`.
 
+## Signing lock
+
+Every self-hosted runner on a Mac, Tetramote's and Glassly's alike, gets job hooks from `install-signing-lock.sh`
+(`setup-runner.sh` runs it; re-run it by hand after adding a runner for another repository). A job whose `runs-on`
+includes `apple-signing` holds a machine-wide lock (`~/.ci-locks/apple-signing`) from setup to cleanup, so two
+repositories never stage or delete signing keychains at once. Waiting jobs log who holds it; a lock whose job has
+ended is cleared by the next job. The hooks read the job's labels with `gh`, so the runner user's `gh` must stay
+signed in.
+
 ## Cleanup
 
 `runner-cleanup.sh` (installed as `~/tetramote-runner/runner-cleanup.sh`) deletes only Tetramote's files: the

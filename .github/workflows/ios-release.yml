@@ -24,7 +24,7 @@ on:
 
 jobs:
   ios:
-    runs-on: [self-hosted, macOS, ARM64, tetramote]
+    runs-on: [self-hosted, macOS, ARM64, tetramote, apple-signing]
     timeout-minutes: 90
     concurrency:
       group: tetramote-mac-signing

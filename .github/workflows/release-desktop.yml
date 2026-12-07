@@ -60,7 +60,7 @@ jobs:
 
   macos:
     needs: draft
-    runs-on: [self-hosted, macOS, ARM64, tetramote]
+    runs-on: [self-hosted, macOS, ARM64, tetramote, apple-signing]
     timeout-minutes: 180
     concurrency:
       group: tetramote-mac-signing

@@ -344,6 +344,8 @@ for ((i = 1; i <= RUNNER_COUNT; i++)); do
 done
 [[ "$RUNNER_COUNT" -gt 0 ]] || info "Runner registration skipped (--runners 0)"
 
+"$SCRIPT_DIR/install-signing-lock.sh"
+
 cat <<EOF
 
 Host $HOST_NAME is set up. Once, by hand (scripts/runner/README.md has details):
