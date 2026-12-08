@@ -102,8 +102,9 @@ Every self-hosted runner on a Mac, Tetramote's and Glassly's alike, gets job hoo
 (`setup-runner.sh` runs it; re-run it by hand after adding a runner for another repository). A job whose `runs-on`
 includes `apple-signing` holds a machine-wide lock (`~/.ci-locks/apple-signing`) from setup to cleanup, so two
 repositories never stage or delete signing keychains at once. Waiting jobs log who holds it; a lock whose job has
-ended is cleared by the next job. The hooks read the job's labels with `gh`, so the runner user's `gh` must stay
-signed in.
+ended is cleared by the next job. The hooks read the job's labels from the GitHub API with a fine-grained
+token in `~/.ci/github-token` (mode 600, only Actions: read on the runners' repositories); without it, jobs run
+without the lock and say so in their setup log.
 
 ## Cleanup
 

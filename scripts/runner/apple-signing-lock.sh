@@ -3,7 +3,8 @@
 # lists the `apple-signing` label in `runs-on` holds one machine-wide lock from setup to cleanup, so two signing jobs
 # never stage or delete keychains at the same time (that left codesign failing with errSecInternalComponent).
 # Other jobs pass straight through. install-signing-lock.sh installs it; it runs as `apple-signing-lock.sh started`
-# or `completed`.
+# or `completed`. Runner services can't use gh's keychain login, so it reads jobs with the token in ~/.ci/github-token
+# (fine-grained, Actions: read on the runners' repositories).
 set -uo pipefail
 
 LOCK="$HOME/.ci-locks/apple-signing"
@@ -11,6 +12,10 @@ LABEL="apple-signing"
 MAX_WAIT=$((3 * 3600))
 MAX_AGE=$((6 * 3600))
 GH=/opt/homebrew/bin/gh
+TOKEN_FILE="$HOME/.ci/github-token"
+[[ -r "$TOKEN_FILE" ]] && GH_TOKEN="$(tr -d '[:space:]' <"$TOKEN_FILE")" && export GH_TOKEN
+ERRORS="$(mktemp -t apple-signing-lock)"
+trap 'rm -f "$ERRORS"' EXIT
 ME="${GITHUB_REPOSITORY:-} ${GITHUB_RUN_ID:-} ${GITHUB_RUN_ATTEMPT:-1} ${RUNNER_NAME:-}"
 
 log() { echo "[apple-signing-lock] $*"; }
@@ -18,7 +23,7 @@ log() { echo "[apple-signing-lock] $*"; }
 job_field() {
   local repo="$1" run="$2" attempt="$3" runner="$4" jq="$5"
   "$GH" api --paginate "repos/$repo/actions/runs/$run/attempts/$attempt/jobs" \
-    --jq ".jobs[] | select(.runner_name == \"$runner\") | $jq" 2>/dev/null
+    --jq ".jobs[] | select(.runner_name == \"$runner\") | $jq" 2>"$ERRORS"
 }
 
 wants_lock() {
@@ -31,7 +36,7 @@ wants_lock() {
     fi
     sleep "$tries"
   done
-  log "Couldn't read this job's labels from GitHub, so it runs without the signing lock."
+  log "Couldn't read this job's labels from GitHub ($(tr '\n' ' ' <"$ERRORS")), so it runs without the signing lock."
   return 1
 }
 

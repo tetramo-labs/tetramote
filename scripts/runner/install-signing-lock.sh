@@ -5,8 +5,9 @@
 #   scripts/runner/install-signing-lock.sh
 #
 # Re-run it after adding or re-configuring a runner. Needs gh signed in with admin rights on the runners'
-# repositories. Runners pick the hooks up when they restart, which this does for idle ones; busy ones are left
-# running and named at the end.
+# repositories, and a fine-grained token with only Actions: read on them in ~/.ci/github-token (mode 600) for the
+# hooks, which can't use gh's keychain login. Runners pick the hooks up when they restart, which this does for idle
+# ones; busy ones are left running and named at the end.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -54,6 +55,11 @@ while IFS= read -r registration; do
   fi
   echo "$name ($repo): hooks installed, labelled $LABEL"
 done < <(find "$HOME" -maxdepth 5 -name .runner -path '*actions-runner*' 2>/dev/null)
+
+if [[ ! -s "$CI_DIR/github-token" ]]; then
+  echo "No token in $CI_DIR/github-token yet, so jobs run without the lock. Create a fine-grained token with only"
+  echo "Actions: read on these runners' repositories, then: (umask 077; pbpaste > $CI_DIR/github-token)"
+fi
 
 if [[ ${#busy[@]} -gt 0 ]]; then
   echo "Busy now, so not restarted (they use the hooks from their next restart): ${busy[*]}"
