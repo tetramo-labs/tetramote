@@ -105,10 +105,12 @@ jobs:
           printf '%s' "$ASC_API_KEY_P8_B64" | tr -d '\r\n \t' | base64 -d > "$dir/AuthKey.p8"
           chmod 600 "$dir/AuthKey.p8"
           echo '{}' > "$dir/config.json"
+          chmod 600 "$dir/config.json"
           {
             echo "ASC_CONFIG_PATH=$dir/config.json"
             echo "ASC_PROFILE="
             echo "ASC_BYPASS_KEYCHAIN=1"
+            echo "ASC_TIMEOUT=120s"
             echo "ASC_KEY_ID=$ASC_API_KEY_ID"
             echo "ASC_ISSUER_ID=$ASC_API_ISSUER_ID"
             echo "ASC_PRIVATE_KEY_PATH=$dir/AuthKey.p8"
