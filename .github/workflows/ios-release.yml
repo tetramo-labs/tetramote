@@ -62,7 +62,7 @@ jobs:
           IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$IOS_DIST_P12_B64" || { echo "Set the IOS_DIST_P12_B64 secret to the base64 distribution .p12." >&2; exit 1; }
+          test -n "$IOS_DIST_P12_B64" || { echo "::error::Set IOS_DIST_P12_B64 and IOS_DIST_P12_PASSWORD (~/.tetramo/sync-ci-secrets on kevin)."; exit 1; }
           p12="$RUNNER_TEMP/tetramote-dist.p12"
           printf '%s' "$IOS_DIST_P12_B64" | tr -d '\r\n \t' | base64 -d > "$p12"
           keychain="tetramote-signing-${GITHUB_RUN_ID}.keychain-db"
@@ -92,6 +92,28 @@ jobs:
           echo "SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
           echo "SIGNING_KEYCHAIN_PASSWORD=$password" >> "$GITHUB_ENV"
 
+      - name: Stage the App Store Connect key
+        env:
+          ASC_API_KEY_P8_B64: ${{ secrets.ASC_API_KEY_P8_B64 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$ASC_API_KEY_P8_B64" || { echo "::error::Set ASC_API_KEY_P8_B64, ASC_API_KEY_ID and ASC_API_ISSUER_ID (~/.tetramo/sync-ci-secrets on kevin)."; exit 1; }
+          dir="$RUNNER_TEMP/asc"
+          mkdir -p "$dir"
+          printf '%s' "$ASC_API_KEY_P8_B64" | tr -d '\r\n \t' | base64 -d > "$dir/AuthKey.p8"
+          chmod 600 "$dir/AuthKey.p8"
+          echo '{}' > "$dir/config.json"
+          {
+            echo "ASC_CONFIG_PATH=$dir/config.json"
+            echo "ASC_PROFILE="
+            echo "ASC_BYPASS_KEYCHAIN=1"
+            echo "ASC_KEY_ID=$ASC_API_KEY_ID"
+            echo "ASC_ISSUER_ID=$ASC_API_ISSUER_ID"
+            echo "ASC_PRIVATE_KEY_PATH=$dir/AuthKey.p8"
+          } >> "$GITHUB_ENV"
+
       - name: Build and upload
         working-directory: mobile
         env:
@@ -105,11 +127,12 @@ jobs:
           security unlock-keychain -p "$SIGNING_KEYCHAIN_PASSWORD" "$SIGNING_KEYCHAIN"
           if [[ "$UPLOAD" == "true" ]]; then bun ios-release --upload; else bun ios-release; fi
 
-      - name: Remove the job keychain
+      - name: Remove the job keychain and the App Store Connect key
         if: always()
         env:
           SIGNING_KEYCHAIN: ${{ steps.keychain.outputs.name }}
         run: |
+          rm -rf "$RUNNER_TEMP/asc"
           if [[ -n "${SIGNING_KEYCHAIN:-}" ]]; then
             security delete-keychain "$SIGNING_KEYCHAIN" 2>/dev/null || true
           fi

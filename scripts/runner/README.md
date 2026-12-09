@@ -1,10 +1,10 @@
 # Self-hosted runner
 
 Tetramote's iOS jobs (the Rust core for iOS, the Expo app built with Xcode 27.1+ for the iPhone Duo, Maestro
-screenshots, App Store Connect uploads) run on a self-hosted Apple Silicon Mac. Workflows target it with
-`runs-on: [self-hosted, macOS, ARM64, tetramote]`. Pushes to `main` also run the macOS leg of `desktop.yml` and the
-`mobile.yml` check there, and `release-desktop.yml` builds and signs the macOS desktop app there. Pull requests and
-the Windows and Linux builds stay on GitHub-hosted runners.
+screenshots, App Store Connect uploads) and its Android release (`android-release.yml`, the signed Play bundle) run on
+a self-hosted Apple Silicon Mac. Workflows target it with `runs-on: [self-hosted, macOS, ARM64, tetramote]`. Pushes to
+`main` also run the macOS leg of `desktop.yml` and the `mobile.yml` check there, and `release-desktop.yml` builds and
+signs the macOS desktop app there. Pull requests and the Windows and Linux builds stay on GitHub-hosted runners.
 
 The runner shares a Mac and its macOS user with the Glassly runners (`bob`, `kevin`). The two setups stay apart:
 
@@ -15,7 +15,7 @@ The runner shares a Mac and its macOS user with the Glassly runners (`bob`, `kev
 | Runner services | `actions.runner.tetramo-labs-tetramote.*` | `actions.runner.tetramo-labs-glassly.*` |
 | Cleanup jobs | `com.tetramote.runner-cleanup`, `com.tetramote.runner-disk-guard` | `com.glassly.*` |
 | Xcode | newest `/Applications/Xcode*.app`, via `DEVELOPER_DIR` in the runner's `.env` | `xcode-select` |
-| asc profile | `tetramote-ci` (`ASC_PROFILE` in `.env`) | the default profile |
+| asc profile | `tetramote-ci` (`ASC_PROFILE` in `.env`), for asc run by hand; release jobs use the `ASC_API_*` secrets | the default profile |
 
 Runners are registered to this repository only, so Glassly jobs never land on them and Tetramote jobs never land on
 Glassly's.
@@ -79,6 +79,18 @@ runners switch to it. `scripts/runner/setup-runner.sh --help` lists the environm
    with `asc auth switch --name glassly-ci`.
 2. On a new Mac (bob and kevin already have it): System Settings > Users & Groups, log this user in automatically,
    and Lock Screen > Require password: Never, so the runners come back after a power cut.
+
+## Secrets
+
+The release jobs read only repository secrets, under the names every Tetramo app repo uses: `IOS_DIST_P12_B64`,
+`IOS_DIST_P12_PASSWORD`, `ASC_API_KEY_P8_B64`, `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`, `PLAY_SERVICE_ACCOUNT_JSON`,
+`ANDROID_UPLOAD_KEYSTORE_B64`, `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_PASSWORD` and
+`ANDROID_UPLOAD_KEY_ALIAS`, plus `APPLE_DEVELOPER_ID_P12_B64`, `APPLE_DEVELOPER_ID_P12_PASSWORD` and
+`TAURI_SIGNING_PRIVATE_KEY` for the desktop app. All but the Tauri key are copies of the files in
+`~/.tetramo/credentials` on kevin (the upload key is `android/tetramote-upload.jks`, its password the
+`tetramote-android-upload` keychain item); after changing one there, run `~/.tetramo/sync-ci-secrets tetramote`. The
+Android release also needs the `aarch64-linux-android` and `x86_64-linux-android` Rust targets and cargo-ndk, which
+the job adds when missing, and the Android SDK with an NDK in `~/Library/Android/sdk`.
 
 ## Verify
 

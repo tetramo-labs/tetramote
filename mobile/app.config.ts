@@ -6,9 +6,13 @@ import type {ConfigContext, ExpoConfig} from "expo/config"
 const SIGNING = `
         release {
             def keystorePath = project.findProperty("TETRAMOTE_UPLOAD_STORE_FILE")
-            def keystore = keystorePath ? new File(keystorePath) : new File(System.getProperty("user.home"), ".tetramote/credentials/upload-keystore.jks")
+            def home = System.getProperty("user.home")
+            def keystore = keystorePath ? new File(keystorePath) : [
+                new File(home, ".tetramo/credentials/android/tetramote-upload.jks"),
+                new File(home, ".tetramote/credentials/upload-keystore.jks"),
+            ].find { it.exists() }
             def password = project.findProperty("TETRAMOTE_UPLOAD_STORE_PASSWORD") ?: ""
-            if (keystore.exists() && password) {
+            if (keystore?.exists() && password) {
                 storeFile keystore
                 storePassword password
                 keyAlias "upload"
@@ -22,13 +26,14 @@ const SIGNING = `
         }`
 
 /**
- * Signs release builds with the Play upload key (~/.tetramote/credentials, or TETRAMOTE_UPLOAD_STORE_FILE in CI)
+ * Signs release builds with the Play upload key (~/.tetramo/credentials/android/tetramote-upload.jks, the older
+ * ~/.tetramote/credentials/upload-keystore.jks, or TETRAMOTE_UPLOAD_STORE_FILE in CI)
  * when TETRAMOTE_UPLOAD_STORE_PASSWORD is set (bun android-release does), else with the debug key.
  */
 const withReleaseSigning: ConfigPlugin = (config) =>
   withAppBuildGradle(config, (mod) => {
     let gradle = mod.modResults.contents
-    if (!gradle.includes(".tetramote/credentials/upload-keystore.jks")) {
+    if (!gradle.includes("TETRAMOTE_UPLOAD_STORE_FILE")) {
       gradle = gradle.replace(/(signingConfigs\s*\{\s*debug\s*\{[^}]*\})/, `$1${SIGNING}`)
       gradle = gradle.replace(
         /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig signingConfigs\.debug/,

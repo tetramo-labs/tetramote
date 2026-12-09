@@ -1,8 +1,8 @@
 name: Android release
 
-# Builds the Google Play bundle signed with the upload key and uploads it to Play's internal testing track.
-# Started by hand or by mobile-release.yml on a version bump pushed to main. It runs on a GitHub-hosted
-# runner so the upload key never touches a machine that outlives the job.
+# Builds the Google Play bundle signed with the upload key on the self-hosted Mac and uploads it to Play's internal
+# testing track. Started by hand or by mobile-release.yml on a version bump pushed to main; nothing a pull request
+# controls may reach this runner. The upload key lives in the job's temp folder only while the job runs.
 on:
   workflow_dispatch:
     inputs:
@@ -24,36 +24,36 @@ on:
 
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, tetramote]
     timeout-minutes: 60
+    env:
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
+      - name: Add runner tools to PATH
+        run: |
+          {
+            echo "/opt/homebrew/bin"
+            echo "$HOME/.cargo/bin"
+            echo "$HOME/.bun/bin"
+          } >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: oven-sh/setup-bun@v2
         with:
-          targets: aarch64-linux-android,x86_64-linux-android
+          bun-version: 1.4.4
 
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: core -> target
-
-      - name: cargo-ndk
-        run: cargo install cargo-ndk --locked
+      - name: Android Rust targets and cargo-ndk
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          command -v cargo-ndk >/dev/null || cargo install cargo-ndk --locked
 
       - name: Install
         working-directory: mobile
@@ -64,8 +64,9 @@ jobs:
           ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
         run: |
           set -euo pipefail
-          test -n "$ANDROID_UPLOAD_KEYSTORE_B64" || { echo "::error::Set the ANDROID_UPLOAD_KEYSTORE_B64 secret to the base64 upload keystore (upload-keystore.jks)."; exit 1; }
+          test -n "$ANDROID_UPLOAD_KEYSTORE_B64" || { echo "::error::Set ANDROID_UPLOAD_KEYSTORE_B64 and ANDROID_UPLOAD_STORE_PASSWORD (~/.tetramo/sync-ci-secrets on kevin)."; exit 1; }
           printf '%s' "$ANDROID_UPLOAD_KEYSTORE_B64" | tr -d '\r\n \t' | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          chmod 600 "$RUNNER_TEMP/upload-keystore.jks"
           echo "TETRAMOTE_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
 
       - name: Build the bundle

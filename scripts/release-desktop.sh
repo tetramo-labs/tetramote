@@ -7,7 +7,7 @@
 # 2. Runs .github/workflows/release-desktop.yml on that commit and waits for it:
 #    a draft release, the universal macOS app signed on the self-hosted Mac with
 #    the team's Developer ID certificate (APPLE_DEVELOPER_ID_P12_B64) and
-#    notarized (APPLE_API_KEY_P8), Windows and Linux on GitHub's runners, and the
+#    notarized (ASC_API_KEY_P8_B64), Windows and Linux on GitHub's runners, and the
 #    updater feed (latest.json, signed with the TAURI_SIGNING_PRIVATE_KEY
 #    secret). It publishes once latest.json lists every platform.
 #
