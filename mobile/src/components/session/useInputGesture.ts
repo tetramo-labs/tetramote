@@ -78,7 +78,7 @@ interface InputGestureOptions {
 /**
  * Touch to Mac input. On the screen, trackpad mode moves the pointer relatively
  * and touch mode puts it under the finger; two fingers scroll unless the gesture
- * starts as a pinch or the view is already zoomed in; then two fingers zoom and
+ * becomes a pinch or the view is already zoomed in; then two fingers zoom and
  * pan the view. A finger held still (within the distance that starts moving the
  * pointer) right-clicks: in touch mode after 350 ms, as a trackpad after
  * HOLD_DRAG_MS when it lifts, or it drags if it moves after the hold. The
@@ -251,6 +251,7 @@ export function useInputGesture({
     const scrollPan = Gesture.Pan()
       .minPointers(2)
       .maxPointers(2)
+      .averageTouches(true)
       .runOnJS(true)
       .onStart(() => {
         stopMomentum()
@@ -294,7 +295,10 @@ export function useInputGesture({
       })
       .onUpdate((e) => {
         const state = twoFinger.current
-        if (state.mode === "undecided" && Math.abs(e.scale - 1) >= ZOOM_DECIDE_SCALE) state.mode = "zoom"
+        if (state.mode !== "zoom" && Math.abs(e.scale - 1) >= ZOOM_DECIDE_SCALE) {
+          if (state.mode === "scroll") sendInput([{kind: "scroll", dx: 0, dy: 0, phase: SCROLL_ENDED}])
+          state.mode = "zoom"
+        }
         if (state.mode !== "zoom") return
         const before = zoom.value
         const z = Math.min(MAX_ZOOM, Math.max(1, pinchStart.current * e.scale))
