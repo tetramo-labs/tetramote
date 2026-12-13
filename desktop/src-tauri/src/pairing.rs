@@ -1,4 +1,3 @@
-/// 128 random bits as 32 hex characters: the secret in this computer's shared link.
 pub fn new_secret() -> String {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).expect("the OS random source failed");

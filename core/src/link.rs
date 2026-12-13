@@ -1,6 +1,5 @@
-//! The link a computer shares, `https://remote.tetramote.com/#id=…&secret=…&name=…&machine=…`. Everything after
-//! `#` stays in the browser, so the secret never reaches the web server; changing the format breaks every shared
-//! link. Readers ignore parameters they don't know, so `machine` is optional both ways.
+//! The shared link `https://remote.tetramote.com/#id=…&secret=…&name=…&machine=…`, secret after `#` so no server sees
+//! it. Changing the format breaks every shared link; readers ignore unknown parameters, so `machine` is optional.
 
 pub const ORIGIN: &str = "https://remote.tetramote.com/";
 const HOST: &str = "remote.tetramote.com";

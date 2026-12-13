@@ -22,8 +22,6 @@ use crate::{clipboard, pairing, system};
 
 const MAX_BACKLOG: u32 = 4;
 
-/// `TETRAMOTE_TEST_PATTERN=1` shares a synthetic display and writes input to
-/// `TETRAMOTE_INPUT_LOG` instead of the real screen, pointer and keyboard.
 fn test_pattern() -> bool {
     std::env::var("TETRAMOTE_TEST_PATTERN").is_ok_and(|v| v == "1")
 }
@@ -146,8 +144,6 @@ struct Inner {
 
 pub type Notify = Box<dyn Fn(HostState) + Send + Sync>;
 
-/// What changed in the account's list: `Synced` when another device's changes arrived, `Own` when this computer's
-/// own entry (its name or link) changed and should reach the others.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccountChange {
     Synced,
@@ -156,8 +152,6 @@ pub enum AccountChange {
 
 pub type AccountListener = Box<dyn Fn(AccountChange) + Send + Sync>;
 
-/// Shares this computer: one iroh host, one connected device at a time. `notify` receives every state change (the
-/// popover listens; the login-window host only logs).
 pub struct HostService {
     notify: Notify,
     store: Arc<Store>,
@@ -209,7 +203,6 @@ impl HostService {
         self.inner.lock().unwrap().host.clone()
     }
 
-    /// Joins (or with `None` leaves) the account on the running host, then adds this computer to the list.
     pub fn join_account(&self, key: Option<&str>, computers: &[Computer]) {
         if let Some(host) = self.running() {
             host.set_account(key, computers);
@@ -217,7 +210,6 @@ impl HostService {
         self.record_own();
     }
 
-    /// `None` while sharing isn't running; the changes are in settings and reach the host when it starts.
     pub fn merge_computers(&self, changes: &[Computer]) -> Option<Vec<Computer>> {
         self.running().map(|h| h.merge_computers(changes))
     }
@@ -227,7 +219,6 @@ impl HostService {
         tetra_core::net::runtime().block_on(host.sync_round())
     }
 
-    /// Keeps this computer's own entry (its name and current link) in the account's list.
     fn record_own(&self) {
         let settings = self.store.get();
         let (Some(_), Some(id)) = (&settings.account_key, self.endpoint_id()) else {
@@ -338,7 +329,6 @@ impl HostService {
         }
     }
 
-    /// Replaces the shared link: the old one stops working, and a browser that came in with it is disconnected.
     pub fn new_link(&self) -> Result<(), String> {
         let secret = pairing::new_secret();
         self.store.set_link_secret(&secret)?;
@@ -369,7 +359,6 @@ impl HostService {
         }
     }
 
-    /// `TETRAMOTE_PAIRING_FILE` receives the current pairing link, for tests that pair without a camera.
     fn emit(&self) {
         let state = self.state();
         if let (Ok(path), Some(url)) = (
@@ -764,9 +753,6 @@ pub fn qr_svg(url: &str) -> String {
     }
 }
 
-/// Bridges a capture to the iroh host: drops frames before encoding while the
-/// send backlog is high, adapts the bitrate, and forces a keyframe after the
-/// core had to drop one.
 struct Sink {
     host: Arc<Host>,
     stream: Arc<Mutex<Option<Box<dyn ScreenStream>>>>,

@@ -25,7 +25,6 @@ interface RemoteSurfaceProps {
   onThreeFingerTap: () => void
 }
 
-/** The Mac's screen, aspect-fit in its box, taking touches as Mac input and pinches as zoom. */
 export function RemoteSurface({zoomControls, onThreeFingerTap}: RemoteSurfaceProps) {
   const video = useSessionStore((s) => s.video)
   const inputMode = useSessionStore((s) => s.inputMode)

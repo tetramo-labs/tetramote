@@ -7,10 +7,6 @@ import {sendInput} from "@/services/remote"
 import {useSessionStore} from "@/stores/session"
 import {getSetting} from "@/stores/settings"
 
-/**
- * Sends a hardware mouse to the computer for the whole session, in either input mode. With an absolute pointer it
- * moves the phone's own pointer, like the trackpad does, so the two never disagree about where the pointer is.
- */
 export function useHardwareMouse(zoomControls: ZoomControls) {
   const controls = useRef(zoomControls)
   controls.current = zoomControls

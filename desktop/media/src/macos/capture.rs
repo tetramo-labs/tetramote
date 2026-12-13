@@ -1,6 +1,4 @@
-//! One ScreenCaptureKit stream per share: frames into the H.264 encoder, system
-//! audio into Opus. After the first error a stream's video (or audio) stays
-//! silent; the caller drops it and starts another.
+//! After its first error a stream's video (or audio) stays silent; the caller drops it and starts another.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -56,6 +54,7 @@ impl Shared {
 
 struct LastFrame(CFRetained<CVPixelBuffer>);
 
+// SAFETY: ScreenCaptureKit's delivered pixel buffers are only retained, released and read; CF retains are atomic.
 unsafe impl Send for LastFrame {}
 
 struct Video {
@@ -364,7 +363,6 @@ fn watch_pointer(shared: &Shared) {
     }
 }
 
-/// The frame's pixels, borrowed for as long as the sample buffer lives.
 fn pixel_buffer(sample: &CMSampleBuffer) -> Option<&CVPixelBuffer> {
     unsafe {
         sample

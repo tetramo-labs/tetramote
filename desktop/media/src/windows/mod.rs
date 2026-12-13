@@ -1,7 +1,3 @@
-//! Windows host: DXGI Desktop Duplication for capture, the Media Foundation
-//! hardware H.264 encoder with openh264 as the fallback, WASAPI loopback for
-//! system audio and SendInput for control.
-
 mod audio;
 mod capture;
 mod display;
@@ -49,9 +45,8 @@ pub fn request_screen_recording() {}
 
 pub fn request_accessibility() {}
 
-/// Duplication sizes, monitor rects and SendInput coordinates are physical
-/// pixels only once the process is per-monitor DPI aware; an app manifest
-/// that already set it makes this call fail harmlessly.
+/// Duplication sizes, monitor rects and SendInput coordinates are physical pixels only once the process is
+/// per-monitor DPI aware; an app manifest that already set it makes this call fail harmlessly.
 fn dpi_aware() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| unsafe {
@@ -59,7 +54,6 @@ fn dpi_aware() {
     });
 }
 
-/// COM for the current thread (multithreaded apartment), released on drop.
 struct Com(bool);
 
 impl Com {

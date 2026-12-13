@@ -1,8 +1,5 @@
 #!/usr/bin/env zx
 // zx scripts/frame-screenshots.mjs [--sets iphone-6.9,iphone-duo]
-// Composites screenshots/raw/ (from screenshots-ios.mjs) into store shots in screenshots/framed/<set>/ with
-// ImageMagick. A canvas is the raw capture's own size, which App Store Connect takes for that slot, unless the set
-// names one (Google Play takes at most 2:1, so the Android set is 1080x1920).
 import {$, argv, cd, chalk, fs, os, path} from "zx"
 
 $.verbose = false
@@ -19,7 +16,6 @@ const FONTS = [
   "/System/Library/Fonts/Helvetica.ttc",
 ]
 
-/** `radius` is the screen's corner radius as a fraction of the shot's shorter side; captions break at `\n` on portrait canvases. */
 const SETS = [
   {
     slug: "iphone-6.9",
@@ -87,7 +83,6 @@ async function imageSize(file) {
   return out.stdout.trim().split(" ").map(Number)
 }
 
-/** A brand-blue glow from above the top edge fading into the dark base. */
 function background(w, h) {
   return [
     "-size",

@@ -1,10 +1,7 @@
 name: Release desktop
 
-# Publishes the desktop app at the commit it runs on, as the release v<version>: a draft release, the universal
-# macOS build signed with Developer ID and notarized on the self-hosted Mac, Windows and Linux on GitHub's
-# runners, then publishes once latest.json lists every platform installed copies update from.
-# scripts/release-desktop.sh stamps the version and starts it. Manual only: the repo is public, so nothing a pull
-# request controls may reach the Mac.
+# Manual only: the repo is public, so nothing a pull request controls may reach the Mac. Linux builds on 24.04,
+# whose headers the pipewire crate needs, so released Linux builds need glibc 2.39+.
 on:
   workflow_dispatch:
     inputs:
@@ -178,8 +175,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 24.04 because the PipeWire crate needs newer headers than 22.04 ships
-        # (so the Linux builds need glibc 2.39+).
         platform: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.platform }}
     steps:

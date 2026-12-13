@@ -1,7 +1,5 @@
 name: Mobile release
 
-# A push to main that changes the phone app's version (mobile/package.json) uploads that version to
-# TestFlight and to Play's internal testing track. Other pushes only run mobile.yml's checks.
 on:
   push:
     branches: [main]

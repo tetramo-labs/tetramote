@@ -1,4 +1,4 @@
-//! Text-only clipboard sync. What the other side sent is never echoed back.
+//! What the other side sent is never echoed back.
 
 const MAX_BYTES: usize = 512 * 1024;
 
@@ -25,7 +25,6 @@ impl Watcher {
         Self::default()
     }
 
-    /// Forgets earlier text so only copies made from now on are sent.
     pub fn reset(&mut self) {
         self.seen = read();
     }
@@ -39,7 +38,6 @@ impl Watcher {
         }
     }
 
-    /// The clipboard's text when it changed since the last call and didn't come from the other side.
     pub fn changed(&mut self) -> Option<String> {
         let current = read()?;
         if self.seen.as_deref() == Some(current.as_str()) {

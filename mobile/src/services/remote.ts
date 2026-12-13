@@ -150,7 +150,6 @@ function dial(ticket: string, endpointId: string | null, pairingSecret: string |
   })
 }
 
-/** The host draws its own pointer unless the phone paints one: trackpad mode with an absolute, shown local pointer. */
 export function hostPointerShown(): boolean {
   const painted = getSetting("pointer_mode") === "absolute" && getSetting("show_local_pointer")
   return !(painted && useSessionStore.getState().inputMode === "trackpad")
@@ -164,7 +163,6 @@ export function applyStreamSettings() {
   if (useSessionStore.getState().phase === "connected") send({t: "stream", ...streamPrefs()})
 }
 
-/** Binds the phone's iroh endpoint once per launch (again after `restart`). */
 export function ensureStarted(): Promise<void> {
   subscribe()
   started ??= (async () => {
@@ -186,7 +184,6 @@ export async function restart(): Promise<void> {
   await ensureStarted()
 }
 
-/** Offers the saved secret too, so an imported computer pairs on first connect; one that trusts this phone ignores it. */
 export async function connectTo(host: PairedMac): Promise<void> {
   await startSession({
     id: host.id,

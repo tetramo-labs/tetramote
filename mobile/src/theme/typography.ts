@@ -13,7 +13,6 @@ export const customFontsToLoad = {
   redHatDisplayBold,
 }
 
-/** SF Pro Rounded on iOS, Red Hat Display on Android, as in the Glassly App. */
 export const typography = {
   primary: {
     normal: Platform.select({ios: "SF Pro Rounded", default: "redHatDisplayRegular"}),

@@ -10,13 +10,11 @@ interface Size {
   height: number
 }
 
-/** Mac points per phone point for a finger moving across the visible stream. */
 export function pointerGain(viewWidth: number, pointWidth: number, zoom: number, speed: TrackpadSpeed): number {
   if (viewWidth <= 0 || pointWidth <= 0) return SPEED[speed]
   return (pointWidth / viewWidth / Math.max(zoom, 1)) * SPEED[speed]
 }
 
-/** Faster swipes travel further, like a trackpad's pointer acceleration. */
 export function acceleration(velocity: number): number {
   return 1 + Math.min(Math.abs(velocity) / 2000, 1.5)
 }
@@ -27,12 +25,6 @@ export function clampOffset(offset: number, content: number, container: number, 
   return Math.min(max, Math.max(-max, offset))
 }
 
-/**
- * The view offset that keeps `pointer` (0..1 across `frame`) at least `margin`
- * points inside `container`, moved only by how far the pointer overshoots and
- * clamped like a pan. `frame` is drawn centered, translated by `offset`, then
- * scaled by `zoom` about its center. At zoom 1 the offset is returned as is.
- */
 export function followOffset(
   pointer: {x: number; y: number},
   frame: Size,
@@ -55,10 +47,6 @@ export function followOffset(
   }
 }
 
-/**
- * `pointer` (0..1 across a display `pointWidth` Mac points wide, drawn as `frame`) moved by `dx`, `dy` Mac points
- * and kept on the display, or null before the display's size is known.
- */
 export function nudgePointer(
   pointer: {x: number; y: number},
   dx: number,
@@ -78,7 +66,6 @@ export function normalize(x: number, y: number, width: number, height: number): 
   return {x: clamp(x / width), y: clamp(y / height)}
 }
 
-/** Counts consecutive taps the way macOS counts clicks (1, 2, 3). */
 export class ClickCounter {
   private last: {time: number; x: number; y: number; count: number} | null = null
 
@@ -94,7 +81,6 @@ export class ClickCounter {
 export const HOLD_DRAG_MS = 800
 export const DIRECT_RIGHT_CLICK_MS = 350
 
-/** Decays a scroll fling into momentum steps; returns deltas per 16 ms frame. */
 export function momentumSteps(vx: number, vy: number, decay = 0.92, minStep = 0.5): {dx: number; dy: number}[] {
   const steps: {dx: number; dy: number}[] = []
   let dx = (vx / 1000) * 16

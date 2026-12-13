@@ -1,5 +1,4 @@
-//! The browser end of a Tetramote session. It joins as a guest with the link's secret, through iroh relays only
-//! (browsers have no UDP), and hands JavaScript the same event buffers `tetra_next_event` gives the apps.
+//! Browsers have no UDP, so the browser end of a session joins through iroh relays only.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -56,7 +55,6 @@ fn dotless_info(info: &EndpointInfo) -> EndpointInfo {
         .with_user_data(info.user_data().cloned())
 }
 
-/// The computer's address from n0's DNS, with its relay URL made reachable from Safari.
 #[derive(Debug)]
 struct DotlessLookup<T>(T);
 
@@ -413,7 +411,6 @@ async fn watch_rtt(conn: Connection, events: Events) {
     }
 }
 
-/// Streams are read in the order the host opened them, which is frame order.
 async fn read_video(conn: Connection, events: Events, control_tx: mpsc::UnboundedSender<Vec<u8>>) {
     let mut gate = FrameGate::new(KEYFRAME_RETRY);
     let request_keyframe = || {

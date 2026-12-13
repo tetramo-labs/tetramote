@@ -1,6 +1,3 @@
-# Store screenshots, driven by scripts/screenshots-ios.mjs. It passes PAIR_URL, a pairing link to the fake host
-# that streams the mock desktop, PHONE_NAME for the settings shot, and serves CAPTURE_URL; the Duo is folded whenever
-# this flow runs.
 appId: ${MAESTRO_APP_ID}
 tags:
   - screenshots

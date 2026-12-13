@@ -33,19 +33,13 @@ const BAR_KEYS: BarKey[] = [
   {label: "⌦", keyCode: KEY.forwardDelete},
 ]
 
-/** On iOS, lifts its children into a window over the app, above the Duo's rail buttons. */
 function AboveRail({children}: {children: ReactNode}) {
   return Platform.OS === "ios" ? <FullWindowOverlay>{children}</FullWindowOverlay> : children
 }
 
 /**
- * A hidden text field drives the system keyboard: typed text goes to the Mac
- * as text records, and with a modifier held a character becomes a shortcut.
- * Modifiers are one-shot, like sticky keys, and also apply to the next hardware
- * key that goes by position; hiding the row drops them. With a hardware keyboard on iOS,
- * useHardwareKeyboard sends its delete and return keys (and, Raw, every key),
- * so the field leaves those alone. Only Android blurs the field when its keyboard
- * hides: iOS hides it the moment the field focuses with a hardware keyboard attached.
+ * iOS hides the system keyboard the moment the field focuses with a hardware keyboard attached, so only Android
+ * blurs the field when its keyboard hides.
  */
 export const KeyboardInput = forwardRef<KeyboardHandle, {dockTop?: number | null}>(function KeyboardInput(
   {dockTop},

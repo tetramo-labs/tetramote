@@ -68,9 +68,8 @@ pub async fn bind_with(config: &EndpointConfig, alpns: Vec<Vec<u8>>) -> Result<E
         .map_err(|e| format!("iroh endpoint bind failed: {e}"))
 }
 
-/// Public resolvers (plain DNS and DNS over HTTPS) raced together, rather than the system's nameservers, which
-/// can be stale or unreachable (a network's servers kept after moving to another) and then stall every lookup.
-/// Tetramote only looks up public names; a custom relay keeps the system's nameservers in case its name is private.
+/// Races public resolvers instead of the system's nameservers, which go stale after a network change and stall every
+/// lookup. A custom relay keeps the system's, since its name may be private.
 fn resolver(custom_relay: bool) -> DnsResolver {
     let builder = DnsResolver::builder().with_fallback_mode(FallbackMode::Eager);
     if custom_relay {

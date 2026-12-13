@@ -1,7 +1,3 @@
-//! A synthetic display for tests: a moving pattern through the software
-//! encoder and silent Opus audio, so a host runs end to end without screen
-//! recording permission and without showing anyone's real screen.
-
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -53,7 +49,6 @@ impl Drop for Pattern {
     }
 }
 
-/// Bands that scroll a pixel column per frame, plus a frame counter in binary.
 pub fn draw(frame: u64, bgra: &mut [u8]) {
     let (w, h) = (WIDTH as usize, HEIGHT as usize);
     for y in 0..h {

@@ -6,7 +6,6 @@ use crate::{MediaError, Result};
 
 pub const OPUS_SAMPLE_RATE: u32 = 48_000;
 pub const OPUS_CHANNELS: usize = 2;
-/// 20 ms per packet, the frame size every side of the protocol uses.
 pub const OPUS_FRAME_SAMPLES: usize = 960;
 
 const MAX_PACKET: usize = 4000;
@@ -15,7 +14,6 @@ fn failed(what: &str, e: audiopus::Error) -> MediaError {
     MediaError::Failed(format!("Opus {what} failed: {e}"))
 }
 
-/// Interleaved stereo f32 in, one packet per 20 ms frame out.
 pub struct OpusEncoder {
     encoder: Encoder,
     pending: Vec<f32>,
@@ -35,7 +33,6 @@ impl OpusEncoder {
         })
     }
 
-    /// Buffers `samples` and returns every whole packet they complete.
     pub fn push(&mut self, samples: &[f32]) -> Result<Vec<Vec<u8>>> {
         self.pending.extend_from_slice(samples);
         let frame = OPUS_FRAME_SAMPLES * OPUS_CHANNELS;

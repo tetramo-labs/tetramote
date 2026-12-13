@@ -10,7 +10,6 @@ jest.mock("react-native-mmkv", () => ({
   }),
 }))
 
-/** Starts the app over, reading whatever an earlier run saved. */
 function launch(): SettingsModule {
   let settings: SettingsModule | undefined
   jest.isolateModules(() => {

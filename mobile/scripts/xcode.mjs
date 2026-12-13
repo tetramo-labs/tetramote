@@ -13,10 +13,8 @@ function compareVersions(a, b) {
 }
 
 /**
- * Points DEVELOPER_DIR at the newest Xcode in /Applications unless it is already set.
- * iOS gives an app the iPhone Duo's full window, status rail included, only when it
- * was linked against the iOS 27.1 SDK or later; an older SDK leaves it in a
- * compatibility window beside the rail.
+ * iOS gives an app the iPhone Duo's full window, status rail included, only when it was linked against the iOS 27.1
+ * SDK or later; an older SDK leaves it in a compatibility window beside the rail.
  */
 export async function selectNewestXcode() {
   if (process.env.DEVELOPER_DIR) return process.env.DEVELOPER_DIR

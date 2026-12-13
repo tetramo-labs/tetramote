@@ -7,11 +7,6 @@ import {useSetting} from "@/stores/settings"
 
 const REFOCUS_MS = 300
 
-/**
- * On iOS with a hardware keyboard set to Translated, a hidden field that stays
- * focused so the phone's keyboard layout types the characters, which go to the
- * computer as text. Other fields (the on-screen keyboard's) take over while focused.
- */
 export function HardwareTextInput() {
   const connected = useHardwareKeyboardStore((s) => s.connected)
   const [mode] = useSetting("hardware_keyboard")

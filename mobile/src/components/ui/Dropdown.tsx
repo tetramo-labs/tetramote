@@ -13,7 +13,6 @@ export interface DropdownProps<T extends string> {
   onChange: (value: T) => void
 }
 
-/** A compact select field (glassly's settings dropdown) that opens a menu of options. */
 export function Dropdown<T extends string>({options, value, onChange}: DropdownProps<T>) {
   const {theme} = useAppTheme()
   const [open, setOpen] = useState(false)

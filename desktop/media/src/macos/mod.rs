@@ -1,6 +1,3 @@
-//! macOS: ScreenCaptureKit capture, VideoToolbox H.264 (openh264 when no
-//! hardware session starts), Opus system audio and CGEvent input.
-
 mod audio;
 mod capture;
 mod display;

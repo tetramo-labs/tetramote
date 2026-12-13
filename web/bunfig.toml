@@ -1,3 +1,2 @@
 [install]
-# A dependency version published less than 7 days ago is not installed.
 minimumReleaseAge = 604800

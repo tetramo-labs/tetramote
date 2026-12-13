@@ -1,18 +1,6 @@
 #!/usr/bin/env bash
-# Publishes a desktop release that every installed copy updates to:
-#
-#   scripts/release-desktop.sh 0.3.0
-#
-# 1. Stamps the version into the desktop app, commits and pushes it.
-# 2. Runs .github/workflows/release-desktop.yml on that commit and waits for it:
-#    a draft release, the universal macOS app signed on the self-hosted Mac with
-#    the team's Developer ID certificate (APPLE_DEVELOPER_ID_P12_B64) and
-#    notarized (ASC_API_KEY_P8_B64), Windows and Linux on GitHub's runners, and the
-#    updater feed (latest.json, signed with the TAURI_SIGNING_PRIVATE_KEY
-#    secret). It publishes once latest.json lists every platform.
-#
-# Needs a clean, pushed main and gh signed in with the workflow scope. Runs on
-# any machine; the keys live in GitHub secrets.
+# Publishes the desktop release every installed copy updates to, from any machine: scripts/release-desktop.sh 0.3.0
+# Needs gh signed in with the workflow scope; the signing keys live in GitHub secrets.
 set -euo pipefail
 
 VERSION="${1:?usage: scripts/release-desktop.sh <version, e.g. 0.3.0>}"

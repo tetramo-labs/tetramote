@@ -1,7 +1,5 @@
-//! One shared portal session for capture and input: absolute pointer motion
-//! names a screencast stream, so both must come from the same session. It
-//! stays open while a stream or an injector holds it. Portal calls run on a
-//! private tokio runtime because zbus needs one, whatever the caller runs on.
+//! Absolute pointer motion names a screencast stream, so capture and input must share one portal session.
+//! Portal calls run on a private tokio runtime because zbus needs one, whatever the caller runs on.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -37,8 +35,7 @@ static CURRENT: Mutex<Weak<Portal>> = Mutex::new(Weak::new());
 static OPENING: Mutex<()> = Mutex::new(());
 
 impl Portal {
-    /// The live session, or a new one; a new one shows the portal's dialog
-    /// and blocks until the user answers it.
+    /// A new session shows the portal's dialog and blocks until the user answers it.
     pub fn shared() -> Result<Arc<Portal>> {
         let _opening = OPENING.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(portal) = Self::current() {
@@ -57,8 +54,6 @@ impl Portal {
             .filter(|p| !p.closed.load(Ordering::Relaxed))
     }
 
-    /// Marks the session ended (the user stopped sharing), so the next
-    /// stream or injector asks for a new one.
     pub fn close(&self) {
         self.closed.store(true, Ordering::Relaxed);
     }

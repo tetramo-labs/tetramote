@@ -95,7 +95,6 @@ pub fn settings_get(app: AppHandle, state: State<AppState>) -> SettingsView {
     }
 }
 
-/// Empty means n0's public relays; anything else must be an http(s) URL with a host.
 pub fn valid_relay(url: &str) -> bool {
     let url = url.trim();
     if url.is_empty() {
@@ -137,7 +136,6 @@ pub fn client_connect_saved(state: State<AppState>, id: String) -> Result<(), St
     state.client.connect_saved(&id)
 }
 
-/// Saves the computers this one can pair again to a links file; None when cancelled, 0 when there was nothing to save.
 #[tauri::command]
 pub async fn client_export_links(
     app: AppHandle,
@@ -166,7 +164,6 @@ pub async fn client_export_links(
     Ok(Some(count))
 }
 
-/// Adds the computers in a links file the user picks; None when cancelled.
 #[tauri::command]
 pub async fn client_import_links(
     app: AppHandle,

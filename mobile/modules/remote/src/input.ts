@@ -41,7 +41,6 @@ function payloadSize(event: InputEvent, text?: Uint8Array): number {
 
 const TYPE = {move: 0x01, moveTo: 0x02, button: 0x03, scroll: 0x04, key: 0x05, text: 0x06} as const
 
-/** Frames input events as PROTOCOL.md's input records, ready for `remote.sendInput`. */
 export function encodeInput(events: InputEvent[]): Uint8Array {
   const encoder = new TextEncoder()
   const texts = events.map((e) =>

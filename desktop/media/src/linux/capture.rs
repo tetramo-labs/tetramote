@@ -1,8 +1,5 @@
-//! Screen capture from the portal's PipeWire stream. The PipeWire loop
-//! copies each frame out as BGRx and an encoder thread takes the newest one,
-//! so a slow encode drops frames instead of stalling PipeWire. Compositors
-//! send frames only when the screen changes, so a keyframe requested on a
-//! still screen re-encodes the last frame.
+//! Compositors send frames only when the screen changes, so a keyframe requested on a still screen re-encodes
+//! the last frame. The encoder takes the newest frame, so a slow encode drops frames instead of stalling PipeWire.
 
 use std::io::Cursor;
 use std::os::fd::OwnedFd;
@@ -57,8 +54,6 @@ pub fn start(config: StreamConfig, sink: Arc<dyn StreamSink>) -> Result<Box<dyn 
     Ok(Box::new(stream))
 }
 
-/// Streams one PipeWire video node reached through `fd`; `on_end` runs when
-/// the node goes away (the user stopped sharing).
 fn capture_node(
     fd: OwnedFd,
     node_id: u32,
@@ -233,7 +228,6 @@ impl Shared {
     }
 }
 
-/// Packs rows into `out` as BGRx, swapping red and blue for RGB layouts.
 fn copy_bgrx(
     src: &[u8],
     width: usize,

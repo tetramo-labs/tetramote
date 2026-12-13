@@ -1,13 +1,6 @@
 #!/bin/bash
-# Installs the machine-wide Apple signing lock (apple-signing-lock.sh) into every GitHub Actions runner on this Mac,
-# whatever repository it serves, and gives each one the `apple-signing` label so signing jobs can ask for it:
-#
-#   scripts/runner/install-signing-lock.sh
-#
-# Re-run it after adding or re-configuring a runner. Needs gh signed in with admin rights on the runners'
-# repositories, and a fine-grained token with only Actions: read on them in ~/.ci/github-token (mode 600) for the
-# hooks, which can't use gh's keychain login. Runners pick the hooks up when they restart, which this does for idle
-# ones; busy ones are left running and named at the end.
+# Installs apple-signing-lock.sh into every runner on this Mac, whatever repository it serves. Re-run it after adding
+# or re-configuring a runner; needs gh signed in with admin rights on the runners' repositories.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

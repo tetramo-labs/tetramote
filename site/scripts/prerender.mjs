@@ -1,7 +1,4 @@
-/**
- * Runs after `vite build`: renders the page into dist/index.html for crawlers (the browser hydrates it) and
- * writes its Markdown twin to dist/index.md. Components must render without `window` outside effects.
- */
+/** Renders in Node, so components must render without `window` outside effects. */
 import {readFile, writeFile} from "node:fs/promises"
 
 import {createElement, StrictMode} from "react"

@@ -37,7 +37,6 @@ pub enum ClientStatus {
     },
 }
 
-/// The other computer's pointer image from its `pointer` message: a base64 PNG, sizes in its display points.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RemotePointer {
@@ -64,7 +63,6 @@ pub struct ClientState {
     pub pointer: Option<RemotePointer>,
 }
 
-/// One input event from the viewer, in the viewer's terms.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ViewerInput {
@@ -133,7 +131,6 @@ struct Target {
 
 const RESIZE_SETTLE: Duration = Duration::from_millis(600);
 
-/// A stream restart is only worth it when the window's long edge moved by more than 5%.
 fn resized_enough(sent: Option<u32>, now: Option<u32>) -> bool {
     match (sent, now) {
         (Some(sent), Some(now)) => now.abs_diff(sent) * 20 > sent,
@@ -170,7 +167,6 @@ fn entry(id: &str, name: &str, secret: Option<String>, machine: Option<String>) 
     }
 }
 
-/// Drops saved computers on the same machine as `id` under an older key; returns their ids.
 fn drop_twins(hosts: &mut Vec<SavedHost>, id: &str, machine: Option<&str>) -> Vec<String> {
     let Some(machine) = machine else {
         return Vec::new();
@@ -184,7 +180,6 @@ fn drop_twins(hosts: &mut Vec<SavedHost>, id: &str, machine: Option<&str>) -> Ve
     twins
 }
 
-/// Controls another computer from this one.
 pub struct ClientService {
     app: AppHandle,
     store: Arc<Store>,
@@ -254,7 +249,6 @@ impl ClientService {
         let _ = self.app.emit("client-state", self.state());
     }
 
-    /// `record` receives every change to the saved computers made here, for the account's list.
     pub fn on_change(&self, record: Recorder) {
         *self.record.lock().unwrap() = Some(record);
     }
@@ -301,7 +295,6 @@ impl ClientService {
         Ok(())
     }
 
-    /// Adds computers from imported links, keeping any already saved and filling in their secrets.
     pub fn import(&self, links: Vec<tetra_core::link::Link>) -> usize {
         let own = (self.own_endpoint)();
         let links: Vec<_> = links
@@ -439,8 +432,6 @@ impl ClientService {
         self.emit();
     }
 
-    /// Once the viewer window has stopped resizing for a moment, asks for a stream that fits its new size, but
-    /// only with Auto resolution and only when the size changed enough to be worth restarting the stream.
     pub fn viewer_resized(self: &Arc<Self>) {
         let resize = {
             let mut inner = self.inner.lock().unwrap();
@@ -486,7 +477,6 @@ impl ClientService {
             .map(|size| size.width.max(size.height))
     }
 
-    /// Asks for a stream no larger than the viewer window in physical pixels, as the phone asks for its screen's.
     fn stream_prefs(&self) -> Value {
         let settings = self.store.get();
         let max_long_edge = self.viewer_long_edge();

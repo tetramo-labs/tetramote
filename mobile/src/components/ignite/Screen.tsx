@@ -16,10 +16,6 @@ interface ScreenProps {
   className?: string
 }
 
-/**
- * Page container: 24 pt side padding, content kept off the Duo's rail (backgrounds
- * run under it), and a centered column on wide windows.
- */
 export function Screen({
   children,
   preset = "fixed",

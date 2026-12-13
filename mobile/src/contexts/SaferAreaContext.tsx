@@ -3,11 +3,6 @@ import {createContext, useContext, useMemo, type ReactNode} from "react"
 import {I18nManager, Platform} from "react-native"
 import {useSafeAreaInsets, type EdgeInsets} from "react-native-safe-area-context"
 
-/**
- * A side inset this wide is the iPhone Duo's vertical status rail (84 pt: the
- * camera strip on the folded display, the status bar on the open display
- * sideways), not a notch. The system lays its toolbars out vertically under it.
- */
 export const RAIL_MIN_WIDTH = 60
 export const RAIL_WIDTH = 84
 

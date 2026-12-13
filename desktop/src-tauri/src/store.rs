@@ -8,8 +8,6 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
-/// Renaming these gives this computer a new iroh identity, and every device
-/// paired with it would have to pair again.
 const KEY_SERVICE: &str = "com.tetramo.tetramote.host";
 const HOST_KEY: Secret = Secret {
     account: "endpoint-secret-key",
@@ -77,7 +75,6 @@ pub enum KeyboardMode {
     Translated,
 }
 
-/// The phone's stream quality settings: `resolution` is a long edge in pixels, `None` for Auto.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct StreamQuality {
@@ -99,7 +96,6 @@ impl Default for StreamQuality {
 }
 
 impl StreamQuality {
-    /// `hello`'s `stream` object and the `stream` message's body.
     pub fn prefs(&self, max_long_edge: Option<u32>, cursor: bool) -> serde_json::Value {
         let mut prefs = serde_json::json!({"fps": self.fps, "cursor": cursor});
         if let Some(px) = max_long_edge {
@@ -164,8 +160,6 @@ pub struct Store {
 }
 
 impl Store {
-    /// `TETRAMOTE_PROFILE` gives test runs their own settings file and keys, so
-    /// they never touch (or prompt for) the real ones.
     pub fn open(dir: PathBuf) -> Self {
         let profile = std::env::var("TETRAMOTE_PROFILE")
             .ok()
@@ -181,8 +175,6 @@ impl Store {
         )
     }
 
-    /// The login-window host's store: this user's settings, with the key and link secret from the file the app
-    /// wrote. `None` when Open at boot is off.
     pub fn open_login_window(dir: PathBuf) -> Option<Self> {
         let secrets = fs::read(dir.join(LOGIN_WINDOW_FILE))
             .ok()
@@ -291,12 +283,10 @@ impl Store {
         self.secret(&CLIENT_KEY)
     }
 
-    /// The secret in this computer's shared link, created on first use and kept until "New link" replaces it.
     pub fn link_secret(&self) -> Result<String, String> {
         self.secret(&LINK_SECRET)
     }
 
-    /// A new link reaches the login-window host too, so the old link stops working there as well.
     pub fn set_link_secret(&self, secret: &str) -> Result<(), String> {
         let Some(keychain) = &self.keychain else {
             self.secrets

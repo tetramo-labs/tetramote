@@ -1,4 +1,3 @@
-/** "Safari on iPhone": the name the computer shows for this browser. */
 export function deviceName(userAgent: string): string {
   const browser = /Edg\//.test(userAgent)
     ? "Edge"
@@ -27,7 +26,6 @@ export function deviceName(userAgent: string): string {
   return os ? `${browser} on ${os}` : browser
 }
 
-/** What went wrong and what to do next, for a `rejected` reason or a `disconnected` close reason. */
 export function failureText(reason: string, name: string): string {
   if (reason === "badSecret" || reason === "notPaired" || reason.includes("linkChanged")) {
     return `This link no longer works because ${name} made a new one. Copy the current link from Tetramote on that computer.`

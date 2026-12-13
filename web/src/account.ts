@@ -3,7 +3,6 @@ import {loadCore} from "@/remote"
 
 const STORAGE_KEY = "tetramote.account"
 
-/** One computer in an account's synced list, as `core/src/sync.rs` defines it. */
 export interface SyncComputer {
   id: string
   name: string
@@ -26,7 +25,6 @@ interface Round {
   reached: string[]
 }
 
-/** The account kept in this browser: in localStorage when remembered, otherwise only for this tab. */
 export function loadAccount(): SavedAccount | null {
   for (const storage of [localStorage, sessionStorage]) {
     try {
@@ -57,7 +55,6 @@ export async function normalizeKey(text: string): Promise<string | null> {
 
 let session: Promise<Session> | null = null
 
-/** Syncs through the account's computers, over a page endpoint kept only for syncing. */
 export async function syncAccount(account: SavedAccount): Promise<SavedAccount> {
   await loadCore()
   session ??= Session.start(() => undefined).catch((error: unknown) => {
@@ -76,7 +73,6 @@ export async function syncAccount(account: SavedAccount): Promise<SavedAccount> 
   }
 }
 
-/** "just now", "5 min ago", "3 h ago", or a date once it's more than a day. */
 export function ago(at: number, now = Date.now()): string {
   const minutes = Math.floor((now - at) / 60_000)
   if (minutes < 1) return "just now"

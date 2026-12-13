@@ -18,7 +18,6 @@ export interface AccountState {
   setSynced: (reached: string[]) => void
 }
 
-/** The account this phone syncs with. The key itself lives in the keychain; `services/account` loads it. */
 export const useAccountStore = create<AccountState>()((set) => ({
   key: null,
   computers: load<SyncComputer[]>(COMPUTERS).value_or([]),

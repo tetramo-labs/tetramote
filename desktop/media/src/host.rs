@@ -1,7 +1,3 @@
-//! What the Windows and Linux hosts share: stream sizing, the capture clock,
-//! BGRA scaling, the wire's Mac key and click semantics turned into plain
-//! presses, and system audio cut into 20 ms Opus packets.
-
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -46,7 +42,6 @@ pub fn now_us() -> u64 {
     EPOCH.get_or_init(Instant::now).elapsed().as_micros() as u64
 }
 
-/// Bilinear resize of a BGRA frame into a tightly packed one.
 pub fn scale_bgra(
     src: &[u8],
     width: usize,
@@ -95,9 +90,8 @@ pub fn host_key(mac: u16) -> u16 {
     }
 }
 
-/// Wire key records carry their modifiers as CGEventFlags, which no other OS
-/// reads, so this presses the missing modifiers around the key and releases
-/// them after it. Steps are Mac key codes after `host_key`.
+/// Wire key records carry their modifiers as CGEventFlags, which no other OS reads, so this presses the
+/// missing modifiers around the key and releases them after it.
 #[derive(Default)]
 pub struct KeyPresser {
     held: Vec<u16>,
@@ -146,7 +140,6 @@ impl KeyPresser {
         steps
     }
 
-    /// Key ups for every modifier still down, so none stays stuck when input stops.
     pub fn release_all(&mut self) -> Vec<(u16, bool)> {
         let mut steps: Vec<(u16, bool)> =
             self.synthetic.drain(..).rev().map(|k| (k, false)).collect();
@@ -155,9 +148,8 @@ impl KeyPresser {
     }
 }
 
-/// Windows and Linux count double clicks from timing alone, so a wire click
-/// count the OS would miss (the taps crossed the network too far apart) needs
-/// extra clicks posted right before the press.
+/// Windows and Linux count double clicks from timing alone, so a wire click count the OS would miss (the
+/// taps crossed the network too far apart) needs extra clicks posted right before the press.
 pub struct ClickTimer {
     interval: Duration,
     last: Option<(u8, Instant, u8)>,
@@ -187,9 +179,7 @@ impl ClickTimer {
     }
 }
 
-/// System audio at any rate and channel count in, one 48 kHz stereo Opus
-/// packet per 20 ms out, stamped on `now_us`. A gap in the input (Windows
-/// loopback goes quiet when nothing plays) restarts the timeline.
+/// A gap in the input restarts the timeline, since Windows loopback goes quiet when nothing plays.
 pub struct AudioPacketizer {
     encoder: OpusEncoder,
     rate: u32,

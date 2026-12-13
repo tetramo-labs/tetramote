@@ -19,10 +19,7 @@ function pngWidth(base64: string): number | null {
 
 const clamp = (n: number, max: number) => Math.min(Math.max(0, n), max)
 
-/**
- * The CSS `cursor` that shows the other computer's pointer at its point size, one CSS pixel per point.
- * Chromium, WebView2 and WebKit (WKWebView, WebKitGTK) skip cursor images over 128×128 CSS px, so those get `default`.
- */
+/** Chromium, WebView2 and WebKit skip cursor images over 128×128 CSS px, so those get `default`. */
 export function pointerCursor(
   pointer: RemotePointer | null,
   hidden: boolean,

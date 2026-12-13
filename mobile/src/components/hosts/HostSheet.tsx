@@ -11,7 +11,6 @@ import {translate} from "@/i18n"
 import {makePairingUrl} from "@/services/pairingUrl"
 import type {PairedMac} from "@/stores/hosts"
 
-/** What a long press on a paired computer offers. The link needs the secret this phone paired with. */
 export function HostSheet({
   sheet,
   host,

@@ -14,11 +14,7 @@ import {contentRect, keyAction, normalized, protocolButton, scrollFromWheel} fro
 
 const BAR = "bg-[#1f1f1f] text-[#fafafa]"
 
-/**
- * Another computer's screen. Mouse and keyboard go to it while this window is
- * focused. Moves are batched per animation frame; clicks and drags go out at
- * once, at this computer's pointer, so they land where it shows.
- */
+/** Clicks and drags go out at once, at this computer's pointer, so they land where it shows. */
 export function Viewer() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const queue = useRef<ViewerInput[]>([])

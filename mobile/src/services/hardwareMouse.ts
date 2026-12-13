@@ -6,10 +6,6 @@ import type {TrackpadSpeed} from "@/stores/settings"
 const POINTS_PER_NOTCH = 48
 const TOUCH_AFTER_BUTTON_MS = 500
 
-/**
- * A hardware mouse as input records: a Mac point per count at the trackpad's speed, presses counted into double and
- * triple clicks by the motion between them. A press of a held button, or a release of one that isn't, is a repeat.
- */
 export class HardwareMouse {
   connected = false
   private clicks = new ClickCounter()
@@ -39,14 +35,12 @@ export class HardwareMouse {
     return {kind: "button", button, down, clicks}
   }
 
-  /** Releases for the buttons still held, for when the mouse goes away mid-press. */
   release(): InputEvent[] {
     const ups = [...this.held].map(([button, clicks]): InputEvent => ({kind: "button", button, down: false, clicks}))
     this.held.clear()
     return ups
   }
 
-  /** Whether a touch at `time` is this mouse's click: a pointer touch, or one while a button is held or just after. */
   ownsTouch(pointer: boolean, time: number): boolean {
     return this.connected && (pointer || this.held.size > 0 || time - this.changedAt < TOUCH_AFTER_BUTTON_MS)
   }
@@ -54,7 +48,6 @@ export class HardwareMouse {
 
 export const hardwareMouse = new HardwareMouse()
 
-/** Wheel notches toward the end of the page and the right, as the finger travel that scrolls that way. */
 export function mouseScroll(dx: number, dy: number): InputEvent {
   return {kind: "scroll", dx: -dx * POINTS_PER_NOTCH, dy: -dy * POINTS_PER_NOTCH, phase: SCROLL_NONE}
 }

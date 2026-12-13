@@ -6,7 +6,6 @@ import {Slider} from "@/components/ui/Slider"
 import {applyStreamSettings} from "@/services/remote"
 import {useSetting} from "@/stores/settings"
 
-/** The resolution, frame rate and bitrate rows, as Group children, applied to a live session as they change. */
 export function useStreamRows(): ReactElement[] {
   const [resolution, setResolution] = useSetting("stream_resolution")
   const [fps, setFps] = useSetting("stream_fps")

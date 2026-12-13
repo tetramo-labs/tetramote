@@ -19,7 +19,6 @@ interface HeaderProps {
   right?: ReactNode
 }
 
-/** Title row; on an iPhone Duo its back and action buttons move into the rail, back first. */
 export function Header({titleTx, title, back, rightIcon, rightLabel, onRightPress, right}: HeaderProps) {
   const goBack = useNavigationStore((s) => s.goBack)
   const {rail} = useLayout()

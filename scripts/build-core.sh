@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Builds core/ for the phone app (the desktop app links it as a Rust crate):
-#   ios     -> mobile/modules/remote/ios/TetraCore.xcframework
-#   android -> mobile/modules/remote/android/src/main/jniLibs/<abi>/libtetra_core.so
-#
-# Needs rustup targets aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
-# aarch64-linux-android x86_64-linux-android,
-# cargo-ndk, and an Android NDK under $ANDROID_HOME/ndk.
+# Builds core/ into the phone app's native module (the desktop app links it as a crate). Needs the iOS and Android
+# rustup targets below, cargo-ndk, and an Android NDK under $ANDROID_HOME/ndk.
 set -euo pipefail
 
 # More parallel rustc jobs than this corrupt freshly built proc-macro dylibs

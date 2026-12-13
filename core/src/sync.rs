@@ -1,6 +1,5 @@
-//! Account sync: devices holding the same account key keep one list of computers, exchanged directly between
-//! them over iroh with ALPN `tetramote/sync/1`. `PROTOCOL.md` describes the exchange; nothing is stored anywhere
-//! but on the devices.
+//! Account sync: devices holding one account key keep one list of computers, exchanged directly over iroh with ALPN
+//! `tetramote/sync/1` as `PROTOCOL.md` describes; nothing is stored anywhere but on the devices.
 
 use std::collections::BTreeMap;
 
@@ -61,9 +60,8 @@ fn is_hex(s: &str, len: usize) -> bool {
     s.len() == len && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
-/// Per computer, the newest change wins; equal times resolve the same way on every device. Of two computers with
-/// the same machine id (one computer that got a new key), only the newest stays; the other is removed. Invalid
-/// entries and removals older than 90 days are dropped. The result is sorted by id.
+/// Per computer the newest change wins, ties resolving the same on every device; of two sharing a machine id only the
+/// newest stays. Drops invalid entries and removals older than 90 days; sorted by id.
 pub fn merge(local: &[Computer], incoming: &[Computer], now_ms: u64) -> Vec<Computer> {
     let mut by_id: BTreeMap<&str, &Computer> = BTreeMap::new();
     for c in local.iter().chain(incoming).filter(|c| c.valid()) {

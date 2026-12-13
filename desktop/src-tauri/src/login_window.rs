@@ -1,7 +1,5 @@
-//! Open at boot on macOS. A launch agent limited to the LoginWindow session runs this binary as a headless
-//! host (`--login-window <config dir>`) whenever the login window shows, so paired devices can log in after a
-//! restart. launchd stops it when someone logs in, and the app takes over. Installing or removing the agent needs an
-//! administrator password; the key it uses is in the app's config dir, readable only by this user and root.
+//! A launch agent limited to the LoginWindow session runs this binary as a headless host at the login window;
+//! the key it uses sits in the app's config dir, readable only by this user and root.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -98,7 +96,6 @@ fn exe() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| format!("Tetramote couldn't find its own app ({e})."))
 }
 
-/// On only while the installed agent starts this copy of the app with this store's key.
 pub fn enabled(store: &Store) -> bool {
     let Ok(exe) = exe() else { return false };
     store.login_window_enabled()
@@ -130,7 +127,7 @@ pub fn disable(store: &Store) -> Result<(), String> {
     Ok(())
 }
 
-/// The headless host launchd starts at the login window. Logs its status (never the link) to `LOG`.
+/// Logs its status to `LOG`, never the link.
 pub fn run(config_dir: PathBuf) {
     let Some(store) = Store::open_login_window(config_dir) else {
         eprintln!("Open at boot is off; exiting.");

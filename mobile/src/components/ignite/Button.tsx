@@ -50,7 +50,6 @@ const texts: Record<Presets, ThemedStyle<TextStyle>> = {
   outlined: ({colors}) => ({color: colors.foreground}),
 }
 
-/** Pill button; the default preset is inverted (text color as the fill), as in the Glassly App. */
 export function Button({
   tx,
   text,

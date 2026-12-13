@@ -10,7 +10,6 @@ const ID = /^[0-9a-f]{64}$/
 const SECRET = /^[0-9a-f]{32}$/
 const MACHINE = /^[0-9a-f]{16}$/
 
-/** The `id`, `secret` and `name` after `#`, as `core/src/link.rs` writes them; null when either value is malformed. */
 export function parseFragment(fragment: string): Link | null {
   const params = new Map<string, string>()
   for (const part of fragment.replace(/^#/, "").split("&")) {
@@ -34,7 +33,6 @@ export function parseFragment(fragment: string): Link | null {
   }
 }
 
-/** A pasted or scanned link: `https://remote.tetramote.com/#…`, with or without its scheme or trailing slash. */
 export function parseLink(text: string): Link | null {
   const trimmed = text.trim()
   const hash = trimmed.indexOf("#")
@@ -52,7 +50,6 @@ export function fragmentFor(link: Link): string {
   return `#id=${link.endpointId}&secret=${link.secret}&name=${encodeURIComponent(link.name)}${machine}`
 }
 
-/** The key in an account link's fragment (`#account=…`), unchecked; null for any other fragment. */
 export function parseAccountFragment(fragment: string): string | null {
   for (const part of fragment.replace(/^#/, "").split("&")) {
     if (!part.startsWith("account=")) continue

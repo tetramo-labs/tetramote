@@ -2,8 +2,8 @@ import GameController
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
-/// A mouse or trackpad: motion and buttons from GameController, which an iPhone passes on only while AssistiveTouch is
-/// on, and scroll from UIKit, which reports every wheel notch where GameController drops repeats. Off until a session.
+/// GameController sees an iPhone's mouse only while AssistiveTouch is on and drops repeated wheel notches, so scroll
+/// comes from UIKit.
 final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
   static let shared = HardwareMouse()
 
@@ -142,9 +142,8 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
   }
 }
 
-/// Watches for AssistiveTouch's clicks: touches with no contact-size tolerance, which a finger always has (an iPhone 16
-/// Pro measured a click at 43.7±0 points and a finger at 12.1±6.1). Never recognizes, so every other gesture sees them,
-/// and fails once it holds no click: React Native's touch handler waits for every window gesture to fail.
+/// AssistiveTouch's clicks are touches with zero majorRadiusTolerance, which a finger never has. Fails once it holds
+/// no click, since React Native's touch handler waits for every window gesture to fail.
 private final class ClickTouches: UIGestureRecognizer {
   var claims: () -> Bool = { false }
   var press: (Bool) -> Void = { _ in }

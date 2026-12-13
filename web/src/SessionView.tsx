@@ -99,7 +99,6 @@ function BarButton({
   )
 }
 
-/** A computer's screen in the browser. Mouse, keyboard and touch go to it; input is batched per animation frame. */
 export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const typing = useRef<HTMLTextAreaElement>(null)

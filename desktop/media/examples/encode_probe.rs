@@ -1,12 +1,5 @@
-//! Drives the macOS encoders with synthetic input, so it needs no Screen
-//! Recording or Accessibility grant and shows no prompt:
-//!
-//!     cargo run -p tetra_media --example encode_probe -- /tmp/encode_probe
-//!
-//! Lists the displays, encodes 3 s of a moving bar at 1280x800 and 60 fps with
-//! VideoToolbox (and openh264 once it exists) into `<dir>/<encoder>.h264`, and
-//! encodes a 1 s tone to Opus. Check the video with
-//! `ffprobe -v error -count_frames -show_entries stream=codec_name,width,height,nb_read_frames <file>`.
+//! Synthetic input only, so it never needs a Screen Recording or Accessibility grant or shows a prompt:
+//! `cargo run -p tetra_media --example encode_probe -- <dir>`, then check `<dir>/*.h264` with ffprobe.
 
 #[cfg(target_os = "macos")]
 #[allow(dead_code)]

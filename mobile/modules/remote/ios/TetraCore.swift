@@ -52,7 +52,6 @@ enum TetraCore {
     tetra_client_send_input(handle, bytes.assumingMemoryBound(to: UInt8.self), count)
   }
 
-  /// The returned Data owns the core's buffer and frees it when released.
   static func nextEvent(_ handle: UInt64, timeoutMs: UInt32) -> Data? {
     var length = 0
     guard let pointer = tetra_next_event(handle, timeoutMs, &length) else { return nil }

@@ -46,7 +46,6 @@ interface Size {
   height: number
 }
 
-/** Moves the phone's own pointer by Mac points, pans a zoomed view to keep it in sight, and puts the Mac's there. */
 export function moveOwnedPointer(
   {zoom, offsetX, offsetY, view, pointer}: ZoomControls,
   pointWidth: number,
@@ -111,20 +110,6 @@ interface InputGestureOptions {
   onThreeFingerTap: () => void
 }
 
-/**
- * Touch to Mac input. On the screen, trackpad mode moves the pointer relatively
- * and touch mode puts it under the finger; two fingers scroll unless the gesture
- * starts as a pinch or the view is already zoomed in; then two fingers zoom and
- * pan the view. A finger held still (within the distance that starts moving the
- * pointer) right-clicks: in touch mode after 350 ms, as a trackpad after
- * HOLD_DRAG_MS when it lifts, or it drags if it moves after the hold. The
- * trackpad panel always behaves as a trackpad, and its pinches zoom the screen
- * view about its center. Three fingers toggle the controls. With `absolute`,
- * the trackpad moves the phone's own pointer (zoomControls.pointer) and sends
- * where it is, and every click, drag and scroll starts by putting the Mac's
- * pointer there, so they land where the painted pointer is. Touches a connected
- * hardware mouse makes (AssistiveTouch's copies of its clicks) are left to it.
- */
 export function useInputGesture({
   surface,
   inputMode,

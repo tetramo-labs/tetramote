@@ -1,6 +1,5 @@
-//! One table for every key the desktop app sends or posts: the DOM
-//! `KeyboardEvent.code` the viewer sees, the macOS virtual key code the wire
-//! carries, and what a Windows (virtual-key) or Linux (evdev) host posts.
+//! The one key table: the viewer's DOM `KeyboardEvent.code`, the wire's macOS virtual key code whatever the
+//! host OS, and the Windows virtual key or Linux evdev code a host posts. Map keys nowhere else.
 
 struct Key {
     dom: &'static str,
@@ -147,7 +146,6 @@ pub fn linux_evdev(mac: u16) -> Option<u16> {
     KEYS.iter().find(|k| k.mac == mac).map(|k| k.linux)
 }
 
-/// Keys the Windows SendInput API needs flagged as extended.
 pub fn windows_extended(mac: u16) -> bool {
     matches!(
         mac,

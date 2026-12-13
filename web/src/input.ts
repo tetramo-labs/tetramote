@@ -32,7 +32,6 @@ export type InputEvent =
 
 const utf8 = new TextEncoder()
 
-/** At most `max` bytes of UTF-8, cut on a character boundary. */
 function textBytes(text: string, max: number): Uint8Array {
   const bytes = utf8.encode(text)
   if (bytes.length <= max) return bytes
@@ -41,7 +40,6 @@ function textBytes(text: string, max: number): Uint8Array {
   return bytes.subarray(0, end)
 }
 
-/** Input records as PROTOCOL.md lays them out: `u16 length`, `u8 type`, big-endian payload. */
 export function encodeRecords(events: InputEvent[]): Uint8Array {
   const chunks: Uint8Array[] = []
   for (const e of events) {
@@ -105,7 +103,6 @@ export interface Rect {
   height: number
 }
 
-/** Where an aspect-fit picture of `aspect` sits inside `box`. */
 export function contentRect(box: Rect, aspect: number): Rect {
   if (box.width <= 0 || box.height <= 0 || aspect <= 0) return box
   const width = Math.min(box.width, box.height * aspect)
@@ -118,7 +115,6 @@ export function normalized(clientX: number, clientY: number, content: Rect): {x:
   return {x: clamp((clientX - content.left) / content.width), y: clamp((clientY - content.top) / content.height)}
 }
 
-/** DOM mouse buttons (0 left, 1 middle, 2 right) to the protocol's (0 left, 1 right, 2 middle). */
 export function protocolButton(domButton: number): number | null {
   return domButton === 0 ? MOUSE_LEFT : domButton === 2 ? MOUSE_RIGHT : domButton === 1 ? MOUSE_MIDDLE : null
 }
@@ -135,13 +131,11 @@ export function modifierFlags(e: {shiftKey: boolean; ctrlKey: boolean; altKey: b
 const LINE_PIXELS = 16
 const PAGE_PIXELS = 400
 
-/** A wheel event as a protocol scroll: positive `dy` drags content down, the opposite sign of the DOM's `deltaY`. */
 export function scrollFromWheel(e: {deltaX: number; deltaY: number; deltaMode: number}): InputEvent {
   const scale = e.deltaMode === 1 ? LINE_PIXELS : e.deltaMode === 2 ? PAGE_PIXELS : 1
   return {kind: "scroll", dx: -e.deltaX * scale, dy: -e.deltaY * scale, phase: 0}
 }
 
-/** The DOM `code` for a typed character that needs a key press (a shortcut with a modifier held), or null. */
 export function codeForCharacter(ch: string): string | null {
   if (/^[a-z]$/i.test(ch)) return `Key${ch.toUpperCase()}`
   if (/^[0-9]$/.test(ch)) return `Digit${ch}`

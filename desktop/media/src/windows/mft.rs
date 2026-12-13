@@ -1,7 +1,5 @@
-//! The Media Foundation hardware H.264 encoder. Hardware MFTs are
-//! asynchronous: a frame goes in only after a METransformNeedInput event and
-//! output comes out after METransformHaveOutput, so the capture loop calls
-//! `poll` between frames. Input is NV12 in system memory.
+//! Hardware MFTs are asynchronous: a frame goes in only after METransformNeedInput and output comes out after
+//! METransformHaveOutput, so the capture loop calls `poll` between frames.
 
 use std::mem::ManuallyDrop;
 use std::ops::Range;
@@ -203,7 +201,6 @@ impl HardwareEncoder {
         Ok(())
     }
 
-    /// Takes the encoder's pending events: input requests and finished frames.
     pub fn poll(&mut self) -> windows::core::Result<Vec<EncodedFrame>> {
         let mut frames = Vec::new();
         loop {
@@ -448,7 +445,6 @@ fn read_sample(sample: &IMFSample) -> windows::core::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// Each NAL unit in an Annex B stream, start code included, with its type.
 fn nal_units(data: &[u8]) -> Vec<(Range<usize>, u8)> {
     let mut starts = Vec::new();
     let mut i = 0;
@@ -471,7 +467,6 @@ fn nal_units(data: &[u8]) -> Vec<(Range<usize>, u8)> {
     units
 }
 
-/// The SPS and PPS units of `data`, when it has both.
 fn parameter_sets(data: &[u8]) -> Option<Vec<u8>> {
     let units = nal_units(data);
     let types: Vec<u8> = units.iter().map(|(_, t)| *t).collect();
@@ -493,9 +488,6 @@ struct AccessUnit {
     keyframe: bool,
 }
 
-/// The access unit with the parameter sets a keyframe needs put in front
-/// (`None` for output that holds no picture), and any parameter sets the
-/// output carried, for later keyframes.
 fn with_parameter_sets(data: Vec<u8>, known: &[u8]) -> (Option<AccessUnit>, Option<Vec<u8>>) {
     let types: Vec<u8> = nal_units(&data).into_iter().map(|(_, t)| t).collect();
     let carried = parameter_sets(&data);

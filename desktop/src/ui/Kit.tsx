@@ -8,7 +8,6 @@ const kinds: Record<Kind, string> = {
   destructive: "bg-destructive text-white",
 }
 
-/** Pill button; the default is inverted (text color as the fill), as in the Glassly App. */
 export function Button({
   kind = "default",
   className = "",
@@ -26,7 +25,6 @@ export function GroupTitle({children}: {children: ReactNode}) {
   return <div className="mt-1 mb-1.5 px-1 text-[13px] text-muted">{children}</div>
 }
 
-/** iOS-style grouped stack: 16 px outer corners, 4 px where rows meet. */
 export function Group({children}: {children: ReactNode}) {
   return (
     <div className="flex flex-col gap-1 [&>*:first-child]:rounded-t-2xl [&>*:last-child]:rounded-b-2xl">{children}</div>

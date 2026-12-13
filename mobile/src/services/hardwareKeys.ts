@@ -9,7 +9,6 @@ import {
 
 import type {HardwareKeyboardMode} from "@/stores/settings"
 
-/** HID keyboard usages to macOS virtual key codes, by key position (an ANSI keyboard, plus ISO's extra key). */
 const HID_TO_MAC: Record<number, number> = {
   0x04: 0x00,
   0x05: 0x0b,
@@ -124,7 +123,6 @@ const HID_TO_MAC: Record<number, number> = {
   0xe7: 0x36,
 }
 
-/** Android key codes to HID usages, for the keys a physical keyboard has. */
 const ANDROID_TO_HID: Record<number, number> = {
   ...Object.fromEntries(Array.from({length: 26}, (_, i) => [29 + i, 0x04 + i])),
   ...Object.fromEntries(Array.from({length: 9}, (_, i) => [8 + i, 0x1e + i])),
@@ -188,7 +186,6 @@ const MODIFIER_FLAG: Record<number, number> = {
   0xe7: FLAG_COMMAND,
 }
 
-/** Keys that type a character: letters, digits, space, punctuation and the keypad's. */
 function typesText(usage: number): boolean {
   return (
     (usage >= 0x04 && usage <= 0x27) ||
@@ -202,13 +199,6 @@ function typesText(usage: number): boolean {
 
 export type KeyAction = {send: InputEvent[]; repeat: boolean} | {type: string} | {ignore: true}
 
-/**
- * Turns a hardware keyboard's keys into what goes to the computer. Raw sends every key by position, modifiers
- * included, so the computer's own layout makes the characters. Translated lets the phone's layout make them:
- * keys that type go as text (on iOS the phone's text field types them, so they are ignored here), and the rest,
- * or anything held with ⌘ or ⌃, still go by position. `sticky` flags (the key row's) join any key that goes by
- * position, but never turn a Translated text key into a shortcut: the text field applies them to those.
- */
 export class HardwareKeys {
   private held = new Set<number>()
   private byPosition = new Set<number>()

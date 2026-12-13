@@ -7,7 +7,6 @@ export interface Frame {
   data: Uint8Array
 }
 
-/** A video event from the backend: the 13-byte frame header, then an Annex B access unit. */
 export function parseFrame(buffer: ArrayBuffer): Frame | null {
   if (buffer.byteLength <= HEADER_BYTES) return null
   const view = new DataView(buffer)
@@ -19,7 +18,6 @@ export function parseFrame(buffer: ArrayBuffer): Frame | null {
   }
 }
 
-/** NAL unit payloads (start codes removed) in an Annex B buffer. */
 export function nalUnits(data: Uint8Array): Uint8Array[] {
   const units: Uint8Array[] = []
   let start = -1
@@ -43,7 +41,6 @@ export function nalUnits(data: Uint8Array): Uint8Array[] {
 
 const hex = (n: number) => n.toString(16).padStart(2, "0")
 
-/** The WebCodecs codec string (`avc1.PPCCLL`) for the SPS in a keyframe, or null without one. */
 export function codecString(keyframe: Uint8Array): string | null {
   const sps = nalUnits(keyframe).find((n) => (n[0] & 0x1f) === 7 && n.length >= 4)
   return sps ? `avc1.${hex(sps[1])}${hex(sps[2])}${hex(sps[3])}` : null

@@ -10,13 +10,6 @@ const PATH_TIP = 1.5
 /** The drawn arrow, outline included, is about 17.5 Mac points tall at 100%, like the Mac's own pointer. */
 const MAC_POINTS_PER_PATH_UNIT = 0.78
 
-/**
- * The phone's own pointer painted over the Mac's screen at `pointer` (0..1
- * across `frame`): the Mac's current pointer image when the host sent one as
- * `shape`, else a drawn macOS arrow. It sits inside the zoomed view at the size
- * the Mac's pointer would have on that screen (`frame` shows `pointWidth` Mac
- * points), times `scale`, so it grows and shrinks with zoom like the real one.
- */
 export function LocalPointer({
   pointer,
   shape,

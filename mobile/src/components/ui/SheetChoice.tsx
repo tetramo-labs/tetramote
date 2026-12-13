@@ -6,7 +6,6 @@ import {Text} from "@/components/ignite/Text"
 import {useAppTheme} from "@/contexts/ThemeContext"
 import type {TxKeyPath} from "@/i18n"
 
-/** One option in a sheet: an icon, a label and a line that says what happens. */
 export function SheetChoice({
   icon,
   labelTx,

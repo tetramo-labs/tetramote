@@ -7,7 +7,6 @@ import type {PairedMac} from "@/stores/hosts"
 
 const FORMAT = "tetramote-links"
 
-/** Only computers paired with a secret this phone still has can be paired again from a link. */
 export function linksJson(hosts: PairedMac[], now = new Date()): {json: string; count: number} {
   const computers = hosts
     .filter((h) => h.secret)
@@ -19,7 +18,6 @@ export function linksJson(hosts: PairedMac[], now = new Date()): {json: string; 
   return {json, count: computers.length}
 }
 
-/** Reads an export, or any JSON array of links or `{link}` objects, keeping each computer once. */
 export function parseLinksJson(text: string): PairingCode[] {
   let data: unknown
   try {
@@ -41,7 +39,6 @@ export function parseLinksJson(text: string): PairingCode[] {
   return [...codes.values()]
 }
 
-/** Writes the links to a file in the cache and opens the share sheet on it; false when there was nothing to share. */
 export async function shareLinks(hosts: PairedMac[], dialogTitle: string): Promise<boolean> {
   const {json, count} = linksJson(hosts)
   if (count === 0) return false
@@ -52,7 +49,6 @@ export async function shareLinks(hosts: PairedMac[], dialogTitle: string): Promi
   return true
 }
 
-/** Lets the user pick a links file; null when they cancel. */
 export async function pickLinks(): Promise<PairingCode[] | null> {
   const result = await DocumentPicker.getDocumentAsync({
     type: ["application/json", "public.json", "text/plain"],

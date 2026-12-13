@@ -24,15 +24,6 @@ interface TrackpadPanelProps {
 
 const ICON_RETURNS_AFTER_MS = 15_000
 
-/**
- * The laptop half of the session: a trackpad under the Mac's screen. A swipe
- * across it moves the pointer about as far as a swipe across the screen would.
- * A bare panel is only the trackpad, filling its parent edge to edge. With an
- * aspect, the trackpad is the largest such box centred above the footer that
- * leaves headerSpace above it, where the header is centred (reaching headerLift
- * further up, over the gap above the panel). The pointer icon
- * fades while the trackpad is in use and returns after ICON_RETURNS_AFTER_MS.
- */
 export function TrackpadPanel({
   screenWidth,
   zoomControls,

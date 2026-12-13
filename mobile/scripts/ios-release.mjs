@@ -1,6 +1,5 @@
 #!/usr/bin/env zx
 // bun ios-release [--upload] [--archive-only] [--skip-build] [--skip-core]
-// Archives the App Store build and exports a signed IPA under build/; --upload sends it to App Store Connect.
 // Signing comes from asc (`asc doctor`), not an Xcode account: the distribution key must be in a keychain.
 import {existsSync} from "node:fs"
 
@@ -37,7 +36,6 @@ async function json(command) {
   return JSON.parse((await command.quiet()).stdout)
 }
 
-/** The commit count unless TETRAMOTE_BUILD_NUMBER pins it, the same rule app.config.ts uses. */
 async function buildNumber() {
   const pinned = process.env.TETRAMOTE_BUILD_NUMBER?.trim()
   if (pinned) {
@@ -52,10 +50,6 @@ async function plistValue(plist, key) {
   return (await $`plutil -extract ${key} raw ${plist}`.quiet()).stdout.trim()
 }
 
-/**
- * Downloads and installs an active, manually managed App Store profile for the app, creating
- * "Tetramote App Store" from every distribution certificate when the account has none. Returns its name.
- */
 async function installAppStoreProfile() {
   const signingDir = path.join(buildDir, "signing")
   await fs.emptyDir(signingDir)
@@ -86,7 +80,7 @@ async function installAppStoreProfile() {
   )
 }
 
-/** Installs a profile where Xcode looks for it, keyed by UUID; returns null for Xcode-managed ones, which manual signing rejects. */
+/** Manual signing rejects Xcode-managed profiles, so those return null. */
 async function installProfile(id, signingDir) {
   const file = path.join(signingDir, `${id}.mobileprovision`)
   await $`asc profiles download --id ${id} --output ${file}`.quiet()
@@ -110,8 +104,8 @@ async function rubyEnv() {
 }
 
 /**
- * Sets manual distribution signing on the app target's Release configuration only: Pods targets
- * reject a provisioning profile, so it cannot go on the xcodebuild command line. Restore the project afterwards.
+ * Pods targets reject a provisioning profile, so it goes on the app target's Release configuration instead of the
+ * xcodebuild command line.
  */
 async function applyAppTargetSigning(profileName) {
   const ruby = `

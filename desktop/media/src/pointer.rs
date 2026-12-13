@@ -1,4 +1,3 @@
-/// The pointer's image as the OS draws it, sized in display points.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PointerShape {
     pub png: Vec<u8>,

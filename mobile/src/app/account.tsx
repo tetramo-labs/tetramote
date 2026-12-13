@@ -126,7 +126,6 @@ function SignedIn({accountKey}: {accountKey: string}) {
   )
 }
 
-/** Signs this phone in to an account so its saved computers sync with the account's other devices. */
 export default function AccountScreen() {
   const key = useAccountStore((s) => s.key)
   const params = useLocalSearchParams<{join?: string}>()

@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# Builds web/wasm (the browser's iroh session) into web/src/core/. The output is committed, because Cloudflare
-# Pages only runs the Vite build; rerun this after changing core/ or web/wasm/.
-#
-# Needs the wasm32-unknown-unknown target and llvm-tools rustup components, and wasm-bindgen-cli at the version in
-# web/wasm/Cargo.lock. ring's C code is archived with llvm-ar, since Apple's ar drops wasm objects; ring is rebuilt
-# every time because cc-rs doesn't notice a changed archiver.
+# Builds web/wasm into the committed web/src/core/, since Cloudflare Pages only runs Vite. ring is archived with
+# llvm-ar because Apple's ar drops wasm objects, and rebuilt every run because cc-rs misses a changed archiver.
 set -euo pipefail
 
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"

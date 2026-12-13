@@ -9,7 +9,6 @@ function pathText(path: string | null, rttMs: number | null) {
   return rttMs === null ? kind : `${kind} · ${rttMs} ms`
 }
 
-/** The QR code and link that open this computer in a phone app, another computer or a browser, or the live session. */
 export function Pairing() {
   const host = useAppStore((s) => s.host)
   const [copied, setCopied] = useState(false)

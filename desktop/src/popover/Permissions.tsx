@@ -2,7 +2,6 @@ import {api} from "@/ipc"
 import {useAppStore} from "@/store"
 import {Button, Group, GroupTitle, Row} from "@/ui/Kit"
 
-/** Shown only until both grants are in place; there's nothing to do once they are. */
 export function Permissions() {
   const host = useAppStore((s) => s.host)
   if (!host || (host.screenRecording && host.accessibility)) return null

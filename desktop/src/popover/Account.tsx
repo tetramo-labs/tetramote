@@ -7,7 +7,6 @@ import {Button, Group, GroupTitle, Row} from "@/ui/Kit"
 
 const TITLE = "Account"
 
-/** "just now", "5 min ago", "3 h ago", or a date for anything older than a day. */
 export function ago(at: number, now = Date.now()) {
   const minutes = Math.floor((now - at) / 60_000)
   if (minutes < 1) return "just now"
@@ -26,7 +25,6 @@ function syncText(account: AccountState) {
   return `Synced ${ago(account.lastSyncAt)}`
 }
 
-/** The popover's way into the Account page. */
 export function AccountRow({onOpen, ref}: {onOpen: () => void; ref: Ref<HTMLButtonElement>}) {
   const account = useAppStore((s) => s.account)
   if (!account) return null
@@ -180,7 +178,6 @@ function SignedIn({account}: {account: AccountState & {key: string}}) {
   )
 }
 
-/** Sign in with an account key to sync saved devices with the account's other devices. */
 export function Account({onBack}: {onBack: () => void}) {
   const account = useAppStore((s) => s.account)
 

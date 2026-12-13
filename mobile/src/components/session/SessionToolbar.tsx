@@ -37,7 +37,6 @@ interface SessionActionHandlers {
   onSettings: () => void
 }
 
-/** The session's controls in the order a Duo rail lists them: Close, then the main actions, then the rest, with full screen last. */
 export function useSessionActions({
   zoomed,
   onUse,

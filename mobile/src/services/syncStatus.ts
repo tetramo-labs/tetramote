@@ -1,7 +1,6 @@
 import {translate} from "@/i18n"
 import type {AccountState} from "@/stores/account"
 
-/** "just now", "5 min ago", "3 h ago", or a date once it's more than a day. */
 export function ago(at: number, now = Date.now()): string {
   const minutes = Math.floor((now - at) / 60_000)
   if (minutes < 1) return translate("account:justNow")

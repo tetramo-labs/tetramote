@@ -38,7 +38,6 @@ const config: ToastConfig = {
   info: (props) => <ThemedToast {...props} icon={Info} tint="primary" />,
 }
 
-/** Toasts as pills in the app's colors, kept clear of the safe area and the Duo's rail. */
 export function SafeToast() {
   const {top, bottom} = useSaferAreaInsets()
   const {insetLeft, insetRight} = useLayout()

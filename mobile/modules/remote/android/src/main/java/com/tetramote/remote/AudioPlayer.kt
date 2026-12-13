@@ -9,10 +9,6 @@ import java.nio.ByteBuffer
 import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
 
-/**
- * Plays the Mac's 20 ms Opus packets. The queue is capped at 200 ms and drops its
- * oldest packets beyond that, so playback latency can never build up.
- */
 class AudioPlayer {
     private var configured = false
     private var pipeline: Pipeline? = null

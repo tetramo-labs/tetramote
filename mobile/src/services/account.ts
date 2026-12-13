@@ -17,7 +17,6 @@ let running: Promise<void> | null = null
 let again = false
 let watching = false
 
-/** The computers saved on this phone as list entries, dated by their last use so newer changes elsewhere win. */
 export function seed(hosts: PairedMac[]): SyncComputer[] {
   return hosts
     .filter((h) => h.secret)
@@ -30,7 +29,6 @@ export function seed(hosts: PairedMac[]): SyncComputer[] {
     }))
 }
 
-/** What changed between two versions of the saved computers, as list entries stamped `now`. */
 export function changesBetween(before: PairedMac[], after: PairedMac[], now: number): SyncComputer[] {
   const old = new Map(before.map((h) => [h.id, h]))
   const kept = new Set(after.map((h) => h.id))
@@ -53,7 +51,6 @@ export function changesBetween(before: PairedMac[], after: PairedMac[], now: num
   return changes
 }
 
-/** Local changes replace their entries outright; the core merges with other devices when it syncs. */
 export function withChanges(computers: SyncComputer[], changes: SyncComputer[]): SyncComputer[] {
   const changed = new Set(changes.map((c) => c.id))
   return [...computers.filter((c) => !changed.has(c.id)), ...changes]
@@ -87,7 +84,6 @@ function watch() {
   }, EVERY_MS)
 }
 
-/** Reads the saved key and syncs once; call at launch. */
 export async function loadAccount(): Promise<void> {
   watch()
   const key = await SecureStore.getItemAsync(KEY)
@@ -95,7 +91,6 @@ export async function loadAccount(): Promise<void> {
   schedule(0)
 }
 
-/** Signs this phone in with a key or account link; false when the text is neither. */
 export async function joinAccount(text: string): Promise<boolean> {
   const key = remote.normalizeAccountKey(text)
   if (!key) return false
@@ -112,7 +107,6 @@ export async function createAccount(): Promise<void> {
   await joinAccount(remote.generateAccountKey())
 }
 
-/** Stops syncing on this phone. The saved computers stay. */
 export async function leaveAccount(): Promise<void> {
   await SecureStore.deleteItemAsync(KEY)
   const account = useAccountStore.getState()
@@ -121,7 +115,6 @@ export async function leaveAccount(): Promise<void> {
   useAccountStore.setState({reached: [], lastSyncAt: null, error: null, syncing: false})
 }
 
-/** Runs one round now, or right after the one in progress. */
 export function syncNow(): Promise<void> {
   if (running) {
     again = true

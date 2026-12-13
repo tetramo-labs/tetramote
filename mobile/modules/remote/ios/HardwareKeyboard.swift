@@ -1,7 +1,6 @@
 import GameController
 
-/// Physical keys from a hardware keyboard, as HID usages, from the GameController framework, which sees every key
-/// the app gets whatever has focus. Off until a session turns it on.
+/// GameController sees every key the app gets, whatever has focus.
 final class HardwareKeyboard {
   static let shared = HardwareKeyboard()
 

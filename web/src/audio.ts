@@ -4,10 +4,6 @@ const AUDIO_HEADER_BYTES = 12
 const LEAD_SECONDS = 0.06
 const MAX_AHEAD_SECONDS = 0.3
 
-/**
- * The computer's Opus audio (48 kHz stereo, one 20 ms packet per event) through WebCodecs, scheduled a little
- * ahead on an AudioContext. A late packet resets the schedule instead of piling up delay.
- */
 export class AudioPipe {
   private readonly context = new AudioContext({sampleRate: SAMPLE_RATE, latencyHint: "interactive"})
   private readonly decoder: AudioDecoder

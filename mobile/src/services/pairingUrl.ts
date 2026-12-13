@@ -32,7 +32,6 @@ function fragmentParams(raw: string): Map<string, string> | null {
   return params
 }
 
-/** Reads a `https://remote.tetramote.com/#id=…&secret=…&name=…` link as `core/src/link.rs` writes it; null otherwise. */
 export function parsePairingUrl(raw: string): PairingCode | null {
   const params = fragmentParams(raw)
   if (!params) return null
@@ -44,7 +43,6 @@ export function parsePairingUrl(raw: string): PairingCode | null {
   })
 }
 
-/** The key in a `https://remote.tetramote.com/#account=…` link, unchecked; null for any other text. */
 export function parseAccountUrl(raw: string): string | null {
   const key = fragmentParams(raw)?.get("account")?.trim()
   return key ? key : null
@@ -54,7 +52,6 @@ export function makeAccountUrl(key: string): string {
   return `https://${HOST}/#account=${key}`
 }
 
-/** `machine` is the computer's hashed machine id, which tells a computer that got a new key from a different one. */
 export function pairingFromParams(params: {
   id?: unknown
   secret?: unknown
@@ -69,7 +66,6 @@ export function pairingFromParams(params: {
   return {endpointId, secret, name, ...(MACHINE.test(machine) ? {machine} : {})}
 }
 
-/** The link `core/src/link.rs` writes, encoding the name the same way (only `-_.~` and letters and digits stay). */
 export function makePairingUrl(code: PairingCode): string {
   const name = encodeURIComponent(code.name).replace(
     /[!'()*]/g,

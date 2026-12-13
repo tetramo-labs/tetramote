@@ -1,6 +1,5 @@
 package com.tetramote.remote
 
-/** Splits an H.264 Annex B access unit into NAL units, each returned with a 4-byte start code. */
 object AnnexB {
     const val NAL_SPS = 7
     const val NAL_PPS = 8
@@ -28,7 +27,6 @@ object AnnexB {
 
     fun nalType(unit: ByteArray): Int = unit[START_CODE.size].toInt() and 0x1f
 
-    /** Returns the SPS and PPS of a keyframe, or null when it carries neither. */
     fun parameterSets(data: ByteArray, offset: Int, length: Int): Pair<ByteArray, ByteArray>? {
         val units = nalUnits(data, offset, length)
         val sps = units.firstOrNull { nalType(it) == NAL_SPS } ?: return null

@@ -21,12 +21,6 @@ const FADE_MS = 600
 const SLIDE_MS = 320
 const SNAP = {duration: 220, easing: Easing.out(Easing.cubic)}
 
-/**
- * Full screen's way back to the controls: the dots slide to their corner (see
- * cornerSpot) and fade out; each new `reveal` count (a touch outside the
- * screen) shows them again, and a tap on them opens the toolbar. Dragged
- * anywhere, they snap to the nearest corner, which is remembered.
- */
 export function CornerHandle({
   origin,
   reveal,

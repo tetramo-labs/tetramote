@@ -198,9 +198,8 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
     a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-/// Decides which received frames the decoder may see. H.264 P-frames reference
-/// the previous frame, so after any gap everything up to the next keyframe is
-/// dropped and a keyframe is requested, at most once per `retry`.
+/// Decides which received frames the decoder may see. H.264 P-frames reference the previous frame, so after any gap
+/// everything up to the next keyframe is dropped and a keyframe is requested, at most once per `retry`.
 #[derive(Debug)]
 pub struct FrameGate {
     expected: Option<u32>,

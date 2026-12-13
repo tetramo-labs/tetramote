@@ -15,7 +15,6 @@ import {scheduleUpdateChecks} from "@/updates"
 const WIDTH = 360
 const MAX_HEIGHT = 720
 
-/** The menu bar popover. The window follows the content's height up to a cap, then scrolls. */
 export function Popover() {
   const ref = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)

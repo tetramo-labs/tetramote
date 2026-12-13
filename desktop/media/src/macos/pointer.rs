@@ -1,5 +1,3 @@
-//! The system pointer's image, for viewers that draw their own pointer.
-
 use objc2::rc::autoreleasepool;
 use objc2_app_kit::{NSCursor, NSGraphicsContext};
 use objc2_core_graphics::{
@@ -12,8 +10,6 @@ use crate::PointerShape;
 const MAX_PIXELS_PER_POINT: f64 = 4.0;
 const MAX_LONG_EDGE_PX: f64 = 256.0;
 
-/// The pointer as straight RGBA at `scale` pixels per point, kept unencoded
-/// so a poll can compare it with the last one before building a PNG.
 #[derive(Debug, PartialEq)]
 pub struct Pointer {
     width: usize,

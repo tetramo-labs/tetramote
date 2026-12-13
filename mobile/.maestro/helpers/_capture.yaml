@@ -1,4 +1,4 @@
-# Captures the current screen through the driver's capture server. Usage:
+# Usage:
 #   - runFlow: {file: ../helpers/_capture.yaml, env: {SHOT: "01-session"}}
 appId: ${MAESTRO_APP_ID}
 ---

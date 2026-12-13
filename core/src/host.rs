@@ -285,7 +285,6 @@ fn publish_discovery(endpoint: &Endpoint, state: &SyncState) {
     }
 }
 
-/// Answers a device syncing with this computer and keeps what it brought.
 async fn handle_sync(shared: Arc<Shared>, conn: Connection) {
     let keys = shared.sync.lock().unwrap().keys.clone();
     let own = shared.endpoint.id().to_string();

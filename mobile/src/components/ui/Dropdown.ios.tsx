@@ -8,7 +8,6 @@ import type {DropdownProps} from "./Dropdown"
 
 const RADIUS = 10
 
-/** A compact select field (glassly's settings dropdown) that opens the system menu of options. */
 export function Dropdown<T extends string>({options, value, onChange}: DropdownProps<T>) {
   const {theme} = useAppTheme()
   const current = options.find((o) => o.value === value) ?? options[0]

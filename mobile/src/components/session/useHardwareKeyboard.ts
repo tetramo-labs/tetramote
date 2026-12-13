@@ -13,7 +13,6 @@ const REPEAT_EVERY_MS = 40
 /** True once a connected hardware keyboard has sent a key: iOS can report a keyboard that isn't being used. */
 export const useHardwareKeyboardStore = create<{connected: boolean}>()(() => ({connected: false}))
 
-/** The key row's one-shot modifiers, shared so a hardware key that goes by position takes them too. */
 export const useStickyModifiers = create<{
   modifiers: Modifier[]
   toggle: (modifier: Modifier) => void
@@ -33,10 +32,8 @@ export const useStickyModifiers = create<{
 }))
 
 /**
- * Sends a hardware keyboard's keys to the computer for the whole session, by position (Raw) or through the
- * phone's layout (Translated). The GameController keyboard on iOS reports only presses and releases, so held
- * keys repeat here, like a local keyboard; Android repeats on its own. A key that goes by position consumes the
- * key row's modifiers on its press and keeps them through its repeats and release.
+ * iOS's GameController keyboard reports only presses and releases, so held keys repeat here; Android repeats on its
+ * own.
  */
 export function useHardwareKeyboard() {
   const [mode] = useSetting("hardware_keyboard")

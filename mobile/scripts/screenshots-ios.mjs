@@ -1,8 +1,6 @@
 #!/usr/bin/env zx
 // zx scripts/screenshots-ios.mjs [--device iphone-6.9|iphone-duo|all] [--skip-build] [--app <path>] [--sim <udid>]
 //   [--keep-booted] [--port <n>]
-// Captures raw App Store screenshots into screenshots/raw/<slug>/ by running .maestro/flows/screenshots.yaml
-// against a fake host that streams site/scripts/screenshots/desktop.html. Frame them with frame-screenshots.mjs.
 import {createServer} from "node:http"
 import os from "node:os"
 
@@ -41,7 +39,6 @@ const STATUS_BAR = [
   "100",
 ]
 
-/** Each capture's `expect` is that display's native pixel size; a capture with `only` is taken for those shots alone. */
 const DEVICES = [
   {
     slug: "iphone-6.9",
@@ -92,7 +89,6 @@ async function newest(paths) {
   return stats.sort((a, b) => b.mtime - a.mtime)[0]?.p ?? null
 }
 
-/** Mirrors `bun ios --release --simulator` without installing; the Duo needs the iOS 27.1 SDK or later. */
 async function buildApp() {
   if (!(await fs.pathExists("modules/remote/ios/TetraCore.xcframework")))
     await $({stdio: "inherit"})`../scripts/build-core.sh ios`
@@ -124,7 +120,6 @@ async function browserPath() {
   throw new Error("No Chromium browser found: install Helium or Chrome, or set CHROME to a Chromium binary.")
 }
 
-/** Renders the mock desktop at 2048×1280 and loops it as the Annex B H.264 (with AUDs) the fake host streams. */
 async function makeDesktopStream(dir) {
   await fs.copy(DESKTOP_HTML, path.join(dir, "desktop.html"))
   const png = path.join(dir, "desktop.png")
@@ -179,7 +174,6 @@ const compareVersions = (a, b) => {
   return 0
 }
 
-/** The newest device type matching `pick` on the newest runtime that has one: the Duo needs 27.1, the phones 27.0. */
 function findDeviceType(device, runtimes) {
   for (const runtime of runtimes) {
     const match = runtime.supportedDeviceTypes
@@ -197,7 +191,6 @@ async function listDevices() {
   return Object.entries(json.devices).flatMap(([runtime, list]) => list.map((d) => ({...d, runtime})))
 }
 
-/** Reuses `tetramote-shots-<slug>`, recreating it when the newest Xcode would pick another device type or runtime. */
 async function ensureSimulator(device, runtimes) {
   if (argv.sim) {
     const found = (await listDevices()).find((d) => d.udid === argv.sim)

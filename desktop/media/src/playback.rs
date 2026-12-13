@@ -1,5 +1,4 @@
-//! Plays the far end's Opus audio on the default output device. The stream
-//! lives on its own thread because cpal streams are not `Send` everywhere.
+//! The stream lives on its own thread because cpal streams are not `Send` everywhere.
 
 use std::collections::VecDeque;
 use std::sync::mpsc;
@@ -10,7 +9,6 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use crate::opus::{OpusDecoder, OPUS_CHANNELS, OPUS_SAMPLE_RATE};
 use crate::{MediaError, Result};
 
-/// Beyond this much buffered audio the oldest is dropped, so latency can't grow.
 const MAX_BUFFERED_MS: usize = 200;
 
 enum Command {
@@ -135,7 +133,6 @@ fn sample_rate_hz<T: Into<u32>>(rate: T) -> u32 {
     rate.into()
 }
 
-/// Linear resampling of interleaved stereo; good enough for monitoring audio.
 fn resample(pcm: &[f32], from: u32, to: u32) -> Vec<f32> {
     if from == to {
         return pcm.to_vec();

@@ -19,11 +19,7 @@ interface UpdateStore {
 
 let pending: Update | null = null
 
-/**
- * Checks GitHub Releases for a newer signed build. With automatic updates on, the app checks every few hours and
- * installs and relaunches only while nothing is connected, so it never cuts a session off. Off, it checks only
- * when asked.
- */
+/** Installs and relaunches only while nothing is connected, so an automatic update never cuts a session off. */
 export const useUpdates = create<UpdateStore>()((set, get) => ({
   auto: localStorage.getItem(AUTO_KEY) !== "false",
   phase: "idle",

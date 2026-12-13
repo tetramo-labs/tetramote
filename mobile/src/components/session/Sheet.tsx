@@ -13,7 +13,6 @@ function Backdrop(props: BottomSheetBackdropProps) {
   return <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior="close" />
 }
 
-/** Runs under the Duo's rail, edge to edge, like every sheet in the app. */
 export const Sheet = forwardRef<BottomSheetModal, {children: ReactNode; onDismiss?: () => void}>(function Sheet(
   {children, onDismiss},
   ref,

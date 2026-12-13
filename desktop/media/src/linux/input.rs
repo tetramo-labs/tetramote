@@ -1,6 +1,5 @@
-//! Input through the RemoteDesktop portal. Every event is a D-Bus round
-//! trip, so one worker thread posts them in order while `handle` returns at
-//! once. Absolute motion is in the shared screen's logical pixels.
+//! Every portal event is a D-Bus round trip, so one worker thread posts them in order while `handle` returns
+//! at once. Absolute motion is in the shared screen's logical pixels.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
@@ -19,7 +18,6 @@ const BTN_LEFT: i32 = 0x110;
 const BTN_RIGHT: i32 = 0x111;
 const BTN_MIDDLE: i32 = 0x112;
 
-/// GTK's default; the portal doesn't say what the desktop uses.
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -256,8 +254,6 @@ async fn post(
     }
 }
 
-/// The X keysym for a typed character: named keys for line breaks and tabs,
-/// Latin-1 as itself, everything else in the Unicode keysym range.
 fn keysym(c: char) -> i32 {
     match c {
         '\n' | '\r' => 0xff0d,

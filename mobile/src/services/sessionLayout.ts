@@ -51,10 +51,6 @@ function fitInside(area: Rect, aspect: number): Rect {
   return {x: area.x + (area.width - width) / 2, y: area.y + (area.height - height) / 2, width, height}
 }
 
-/**
- * A 16:9 trackpad as wide as the panel allows, centred between the bottom of
- * the screen above it and the bottom of the window, never outside the panel.
- */
 function centredTrackpad(panel: Rect, screenBottom: number, windowHeight: number): Rect {
   const room: Rect = {
     x: panel.x + TRACKPAD_INSET,
@@ -68,7 +64,6 @@ function centredTrackpad(panel: Rect, screenBottom: number, windowHeight: number
   return {...fitted, y}
 }
 
-/** A fold that runs across the content, splitting it into a top and a bottom half. */
 function horizontalFold(fold: Rect | null, content: Rect): Rect | null {
   if (!fold) return null
   const spans = fold.width >= content.width * 0.8
@@ -77,7 +72,6 @@ function horizontalFold(fold: Rect | null, content: Rect): Rect | null {
   return spans && thin && inside ? fold : null
 }
 
-/** The room under an overlaid screen, down to `bottom`, short of a floating toolbar. */
 function overlayGap(video: Rect, bottom: number, toolbar: "rail" | "side" | "floating"): Rect | undefined {
   const top = video.y + video.height
   const height = bottom - top - (toolbar === "floating" ? FLOATING_TOOLBAR_SPACE : 0)
@@ -94,18 +88,6 @@ function splitAt(content: Rect, crease: Rect, aspect: number): {video: Rect; pan
   return {video, panel, gap}
 }
 
-/**
- * Where the Mac's screen, the trackpad panel and the controls go. Whenever the
- * window has room under the screen it becomes a laptop: screen on top, trackpad
- * below, split at a horizontal fold when there is one so nothing sits in it.
- * Otherwise the screen fills the window. Controls go in the iPhone Duo's rail
- * when there is one, and then a laptop with no fold to split at (the folded
- * Duo) gets a 16:9 trackpad centred under the screen; without a rail the
- * panel centres a 16:9 trackpad above its toolbar (trackpadAspect). Full screen fits the
- * screen to the whole window, edge to edge, with floating controls. Otherwise
- * `gap` is the room under the screen (to the window's edge when nothing sits
- * below it), where the connection details are centred when it is tall enough. Decided from sizes alone, never the device or orientation.
- */
 export function sessionLayout({
   width,
   height,

@@ -1,11 +1,5 @@
 import PostHog from "posthog-react-native"
 
-/**
- * Anonymous usage statistics: screen views and how sessions go, never names,
- * addresses, keys, typed text or anything on the computer's screen. No person
- * profiles, no session replay. On for everyone: optIn() also clears the
- * opt-out that the old "Share usage statistics" toggle saved.
- */
 const posthog = new PostHog("phc_CgPN6GEjcAmbeVNni29PgWcoRnSM3MUrCu8FTxRDtXCh", {
   host: "https://z.tetramo.com",
   personProfiles: "never",

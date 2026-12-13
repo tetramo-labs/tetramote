@@ -83,13 +83,6 @@ function Fade({visible, children, style}: {visible: boolean; children: ReactNode
   )
 }
 
-/**
- * The remote session. Built for the iPhone Duo first: a laptop layout (Mac
- * screen over a trackpad, split at the fold when open) whenever the window has
- * room, controls down the status rail when there is one, and the same design
- * widened rather than swapped when the Duo folds or opens. Full screen turns
- * the rail and status bar off, like a video player, and floats the controls.
- */
 function SessionBody() {
   const {themeContext} = useAppTheme()
   const [connectionDetails] = useSetting("show_connection_details")

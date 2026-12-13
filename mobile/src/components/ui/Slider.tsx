@@ -6,7 +6,6 @@ import {useAppTheme} from "@/contexts/ThemeContext"
 
 const THUMB = 24
 
-/** A horizontal slider that commits on release; vertical drags fall through so the page still scrolls. */
 export function Slider({
   value,
   min,

@@ -3,10 +3,6 @@ package com.tetramote.remote
 import android.os.SystemClock
 import org.json.JSONObject
 
-/**
- * Drains one core handle's events on a dedicated thread: video and audio go
- * straight to the decoders, state and control messages go to JS.
- */
 class RemoteSession(
     private val handle: Long,
     private val emit: (String, Map<String, Any?>) -> Unit,

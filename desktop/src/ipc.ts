@@ -62,7 +62,6 @@ export interface ClientState {
 
 export type KeyboardMode = "raw" | "translated"
 
-/** `resolution` is a long edge in pixels, null for Auto. */
 export interface StreamQuality {
   resolution: number | null
   fps: number
@@ -70,7 +69,6 @@ export interface StreamQuality {
   bitrateMbps: number
 }
 
-/** The other computer's pointer: a base64 PNG with straight alpha, sizes and hotspot in its display points. */
 export interface RemotePointer {
   png: string
   width: number

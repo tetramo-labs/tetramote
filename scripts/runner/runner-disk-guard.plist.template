@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
         "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!--
-  Runs runner-cleanup.sh --auto every 30 minutes, which picks a tier from free disk
-  space, so a busy week can't fill the disk between weekly cleanups. setup-runner.sh
-  installs it as ~/Library/LaunchAgents/com.tetramote.runner-disk-guard.plist with
-  @@RUNNER_BASE_DIR@@ filled in.
--->
 <plist version="1.0">
   <dict>
     <key>Label</key>

@@ -132,7 +132,6 @@ function Arrow() {
   )
 }
 
-/** Release links start at the release page so the prerendered HTML works without JavaScript. */
 function useRelease() {
   const [release, setRelease] = useState({version: null, links: fallbackLinks})
   const [platform, setPlatform] = useState(null)

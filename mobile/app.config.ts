@@ -25,11 +25,6 @@ const SIGNING = `
             }
         }`
 
-/**
- * Signs release builds with the Play upload key (~/.tetramo/credentials/android/tetramote-upload.jks, the older
- * ~/.tetramote/credentials/upload-keystore.jks, or TETRAMOTE_UPLOAD_STORE_FILE in CI)
- * when TETRAMOTE_UPLOAD_STORE_PASSWORD is set (bun android-release does), else with the debug key.
- */
 const withReleaseSigning: ConfigPlugin = (config) =>
   withAppBuildGradle(config, (mod) => {
     let gradle = mod.modResults.contents
@@ -88,10 +83,6 @@ const MOUSE_DISPATCH = `
 
 const INPUT_DISPATCH = {"HardwareKeyboard.handle": KEY_DISPATCH, "HardwareMouse.handle": MOUSE_DISPATCH}
 
-/**
- * Hands hardware keyboard, mouse and touchpad input to the remote module first, so a session can send it to the
- * computer. Each block goes in once, keyed by a call only it makes.
- */
 const withHardwareInput: ConfigPlugin = (config) =>
   withMainActivity(config, (mod) => {
     for (const [marker, members] of Object.entries(INPUT_DISPATCH)) {
@@ -106,10 +97,7 @@ const version = require("./package.json").version as string
 const {runtimeVersion} = require("./runtime-version.json") as {runtimeVersion: string}
 const updateServer = require("./updates.json") as {url: string; appId: string}
 
-/**
- * The commit count, so every build from a newer commit has a higher build number.
- * TETRAMOTE_BUILD_NUMBER overrides it and must still exceed every build already uploaded.
- */
+/** TETRAMOTE_BUILD_NUMBER replaces the commit count and must exceed every build the stores already have. */
 function buildNumber(): number {
   const pinned = Number(process.env.TETRAMOTE_BUILD_NUMBER)
   if (Number.isInteger(pinned) && pinned > 0) return pinned

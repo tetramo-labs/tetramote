@@ -24,7 +24,6 @@ android {
         versionCode 1
         versionName "0.1.0"
     }
-    // src/main/jniLibs holds the Rust core build (scripts/build-core.sh android).
 }
 
 dependencies {

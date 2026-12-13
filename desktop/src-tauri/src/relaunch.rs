@@ -12,15 +12,12 @@ use tetra_media::Permissions;
 
 const SETTLE: Duration = Duration::from_secs(2);
 
-/// True once a permission that was off at launch is on and nothing has changed for `SETTLE`.
 pub fn should_relaunch(at_launch: Permissions, now: Permissions, unchanged_for: Duration) -> bool {
     let granted = (now.screen_recording && !at_launch.screen_recording)
         || (now.accessibility && !at_launch.accessibility);
     granted && unchanged_for >= SETTLE
 }
 
-/// The marker left at `marker` hands the new process the permissions this one relaunched with, which count as on at
-/// its launch, so a grant it still can't see never relaunches it again.
 pub struct Relaunch {
     app: AppHandle,
     marker: PathBuf,

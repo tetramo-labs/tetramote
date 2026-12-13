@@ -8,7 +8,6 @@ function linkFromLocation(): Link | null {
   return parseFragment(window.location.hash)
 }
 
-/** The link's fragment picks the computer; without one, the page asks for a link. */
 export function App() {
   const [link, setLink] = useState<Link | null>(linkFromLocation)
 

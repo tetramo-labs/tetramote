@@ -1,6 +1,3 @@
-//! System audio to Opus: ScreenCaptureKit's float PCM made interleaved stereo,
-//! cut into 20 ms packets stamped with the capture time of their first sample.
-
 use crate::{
     AudioPacket, OpusEncoder, Result, OPUS_CHANNELS, OPUS_FRAME_SAMPLES, OPUS_SAMPLE_RATE,
 };

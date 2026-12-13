@@ -5,9 +5,6 @@ import QuartzCore
 private let headerLength = 13
 private let keyframeRetry: CFTimeInterval = 0.3
 
-/// Turns Annex B access units into AVCC sample buffers for an
-/// AVSampleBufferDisplayLayer, which decodes in hardware and shows each frame
-/// as soon as it is enqueued. All state lives on `queue`.
 final class VideoRenderer {
   var requestKeyframe: (() -> Void)?
   var onStats: (([String: Any]) -> Void)?
@@ -132,7 +129,6 @@ final class VideoRenderer {
 }
 
 enum AnnexB {
-  /// NAL units between start codes (`00 00 01` or `00 00 00 01`), start codes removed.
   static func nalUnits(_ data: Data) -> [Data] {
     var units: [Data] = []
     let base = data.startIndex

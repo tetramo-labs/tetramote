@@ -1,7 +1,3 @@
-//! The account this computer syncs saved computers with. The core host answers other devices and keeps the list;
-//! this service keeps it in settings, folds it into the saved computers and runs a round on changes and every
-//! few minutes.
-
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -91,7 +87,6 @@ impl AccountService {
         self.join(&sync::format_key(&bytes))
     }
 
-    /// Joins with a key or account link; the computers saved here join the account's list.
     pub fn join(&self, text: &str) -> Result<(), String> {
         let key = normalize(text).ok_or(
             "That isn't an account key. Copy it again from a signed-in device.",
@@ -107,7 +102,6 @@ impl AccountService {
         Ok(())
     }
 
-    /// Stops syncing here. The computers already saved stay.
     pub fn leave(&self) {
         self.store.update(|s| {
             s.account_key = None;
@@ -122,7 +116,6 @@ impl AccountService {
         let _ = self.kick.send(());
     }
 
-    /// Records changes made on this computer and syncs them soon.
     pub fn record(&self, changes: Vec<Computer>) {
         if changes.is_empty() || self.store.get().account_key.is_none() {
             return;
@@ -187,14 +180,13 @@ impl AccountService {
     }
 }
 
-/// The key from a key or account link, written the standard way.
 pub fn normalize(text: &str) -> Option<String> {
     tetra_core::link::parse_account(text)
         .and_then(|k| sync::parse_key(&k))
         .map(|k| sync::format_key(&k))
 }
 
-/// The computers saved here as list entries, dated by their last connection so newer changes elsewhere win.
+/// Dated by their last connection so newer changes elsewhere win.
 pub fn seed(hosts: &[SavedHost]) -> Vec<Computer> {
     hosts
         .iter()
@@ -211,7 +203,6 @@ pub fn seed(hosts: &[SavedHost]) -> Vec<Computer> {
         .collect()
 }
 
-/// Brings the saved computers in line with the synced list, leaving out this computer itself.
 pub fn apply(settings: &mut Settings, own_id: Option<&str>) {
     for c in &settings.computers {
         if own_id == Some(c.id.as_str()) {

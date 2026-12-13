@@ -23,7 +23,6 @@ function statusText(status: Exclude<ClientStatus, {kind: "idle"}>) {
   return status.kind === "connected" ? "Connected" : status.kind === "connecting" ? "Connecting…" : status.message
 }
 
-/** The popover's way into the Control page, with the live session's state while there is one. */
 export function OtherComputersRow({onOpen, ref}: {onOpen: () => void; ref: Ref<HTMLButtonElement>}) {
   const status = useAppStore((s) => s.client?.status)
   if (!status) return null
@@ -84,7 +83,6 @@ function Relay() {
   )
 }
 
-/** Computers this one controls: paste a pairing link once, then connect with a click. */
 export function OtherComputers({onBack}: {onBack: () => void}) {
   const client = useAppStore((s) => s.client)
   const [link, setLink] = useState("")

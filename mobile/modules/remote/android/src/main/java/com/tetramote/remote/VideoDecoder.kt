@@ -12,12 +12,6 @@ import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * One hardware H.264 decoder for the whole app, rendering into whichever
- * RemoteScreenView attached its surface last. Every codec call runs on its own
- * handler thread; frames with no surface are dropped and a keyframe is
- * requested once one arrives, since P-frames need the frames before them.
- */
 class VideoDecoder {
     private class Frame(val data: ByteArray, val offset: Int, val length: Int, val key: Boolean, val ptsUs: Long)
 

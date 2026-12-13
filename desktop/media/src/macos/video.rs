@@ -1,6 +1,3 @@
-//! H.264 for the stream: a VideoToolbox session, or openh264 when VideoToolbox
-//! can't start one. Every keyframe leaves as Annex B with its SPS and PPS.
-
 use std::ffi::{c_int, c_void};
 use std::ptr::{null, null_mut, NonNull};
 use std::sync::Arc;
@@ -31,8 +28,6 @@ use crate::{EncodedFrame, MediaError, Result};
 pub const NV12: u32 = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange;
 pub const BGRA: u32 = kCVPixelFormatType_32BGRA;
 
-/// Receives every encoded access unit, or the error that stopped one. Called
-/// from VideoToolbox's own threads.
 pub type FrameSink = Arc<dyn Fn(Result<EncodedFrame>) + Send + Sync>;
 
 pub enum VideoEncoder {
@@ -118,17 +113,17 @@ impl VideoEncoder {
     }
 }
 
-/// A low-latency VideoToolbox H.264 session: no B-frames, keyframes only on
-/// request. VideoToolbox sessions may be driven from any thread, one call at a
-/// time, which is what makes the `Send` below sound.
 pub struct VtEncoder {
     session: CFRetained<VTCompressionSession>,
     _output: Box<FrameSink>,
 }
 
+// SAFETY: VideoToolbox sessions may be driven from any thread, one call at a time.
 unsafe impl Send for VtEncoder {}
 
 impl VtEncoder {
+    /// Sound for `create_session`: its `refcon` points into `output`'s box, which `Self` drops after invalidating
+    /// the session.
     fn new(width: u32, height: u32, bitrate_bps: u32, fps: u32, output: FrameSink) -> Result<Self> {
         let output = Box::new(output);
         let refcon = std::ptr::from_ref::<FrameSink>(&*output)
@@ -234,6 +229,8 @@ impl Drop for VtEncoder {
     }
 }
 
+/// # Safety
+///
 /// `refcon` must point at a `FrameSink` that outlives the session.
 fn create_session(
     width: u32,
@@ -346,8 +343,6 @@ fn parameter_sets(format: &CMFormatDescription, count: usize) -> Option<Vec<Vec<
         .collect()
 }
 
-/// Splits length-prefixed (AVCC) NAL units; `None` when a length is zero or
-/// runs past the buffer, or the prefix isn't 1 to 4 bytes.
 pub fn nal_units(avcc: &[u8], length_size: usize) -> Option<Vec<&[u8]>> {
     if !(1..=4).contains(&length_size) {
         return None;
@@ -375,7 +370,6 @@ pub fn has_idr(units: &[&[u8]]) -> bool {
         .any(|unit| unit.first().is_some_and(|header| header & 0x1f == 5))
 }
 
-/// Start codes before `parameter_sets`, then before each unit.
 pub fn annex_b(parameter_sets: &[&[u8]], units: &[&[u8]]) -> Vec<u8> {
     let length = parameter_sets
         .iter()
@@ -390,7 +384,6 @@ pub fn annex_b(parameter_sets: &[&[u8]], units: &[&[u8]]) -> Vec<u8> {
     out
 }
 
-/// Runs `f` on the locked rows of a BGRA buffer (`stride` bytes per row).
 fn with_bgra<R>(pixels: &CVPixelBuffer, f: impl FnOnce(&[u8], usize) -> R) -> Result<R> {
     let format = CVPixelBufferGetPixelFormatType(pixels);
     if format != BGRA {

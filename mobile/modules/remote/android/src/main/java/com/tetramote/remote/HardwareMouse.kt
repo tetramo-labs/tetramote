@@ -12,10 +12,8 @@ import android.view.MotionEvent
 import java.lang.ref.WeakReference
 
 /**
- * A hardware mouse or touchpad, whose motion events and window focus MainActivity hands here first (an app config
- * plugin adds the calls). While a session has it on and one is connected, the focused window holds pointer
- * capture, so its events reach the activity as SOURCE_MOUSE_RELATIVE or SOURCE_TOUCHPAD and never as touches.
- * Main thread only.
+ * While the focused window holds pointer capture, Android delivers mouse and touchpad events as
+ * SOURCE_MOUSE_RELATIVE or SOURCE_TOUCHPAD, never as touches. Main thread only, as View's pointer capture is.
  */
 object HardwareMouse : InputManager.InputDeviceListener {
     private const val FLUSH_MILLIS = 8L

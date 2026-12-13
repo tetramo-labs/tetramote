@@ -94,7 +94,6 @@ pub(crate) fn client_connect(id: u64, request_json: &str) -> i32 {
     })
 }
 
-/// Blocks for one sync round: `{"computers", "reached", "tried"}`, or `{"error"}`.
 pub(crate) fn client_sync(id: u64, request_json: &str) -> String {
     let not_running =
         || "Tetramote's connection engine isn't running. Restart Tetramote.".to_string();
@@ -120,7 +119,6 @@ pub(crate) fn generate_account_key() -> String {
     crate::sync::format_key(&key)
 }
 
-/// The key written the standard way, or `None` when `text` isn't a key or an account link.
 pub(crate) fn normalize_account_key(text: &str) -> Option<String> {
     crate::link::parse_account(text)
         .and_then(|k| crate::sync::parse_key(&k))

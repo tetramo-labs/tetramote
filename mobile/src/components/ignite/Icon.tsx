@@ -23,7 +23,6 @@ interface PressableIconProps extends IconProps, Omit<PressableProps, "children" 
   style?: ViewStyle
 }
 
-/** A round icon button; `glass` puts it on a liquid-glass disc like the Glassly App's header actions. */
 export function PressableIcon({
   icon,
   size = 20,

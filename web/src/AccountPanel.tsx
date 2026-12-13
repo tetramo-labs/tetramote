@@ -130,7 +130,6 @@ function Computers({
   )
 }
 
-/** The computers in the account this browser is signed in to, or a way to sign in with an account key. */
 export function AccountPanel() {
   const [account, setAccount] = useState<SavedAccount | null>(loadAccount)
   const [syncing, setSyncing] = useState(() => account !== null)

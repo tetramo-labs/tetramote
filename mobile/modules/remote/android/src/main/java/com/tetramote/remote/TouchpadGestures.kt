@@ -4,7 +4,6 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/** What a hardware mouse does, in the units `onMouse` sends: pixels for moves, wheel lines for scrolls. */
 sealed interface MouseInput {
     data class Move(val dx: Double, val dy: Double) : MouseInput
 
@@ -15,11 +14,7 @@ sealed interface MouseInput {
 
 data class Point(val x: Double, val y: Double)
 
-/**
- * A captured touchpad reports raw fingers, so this does what the system would: one finger points with speed-based
- * gain, two fingers scroll the content along with them, a quick tap clicks (two fingers right-click, three
- * middle-click) and a physical click with two fingers down is a right click. Positions are in millimetres.
- */
+/** A captured touchpad reports raw fingers, so this redoes the system's pointing, scrolling and tap-to-click. */
 class TouchpadGestures {
     private class Gesture(val start: Long) {
         var mostFingers = 0

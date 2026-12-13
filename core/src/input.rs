@@ -1,6 +1,5 @@
-//! Input records as PROTOCOL.md lays them out. Key codes and modifier flags are
-//! macOS virtual key codes and CGEventFlags on the wire whatever the host OS;
-//! a host on another OS maps them to its own.
+//! Input records as PROTOCOL.md lays them out. Key codes and modifier flags are macOS virtual key codes and
+//! CGEventFlags on the wire whatever the host OS; a host on another OS maps them to its own.
 
 pub const FLAG_SHIFT: u32 = 0x20000;
 pub const FLAG_CONTROL: u32 = 0x40000;

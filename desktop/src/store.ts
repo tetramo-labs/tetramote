@@ -19,7 +19,6 @@ interface AppStore {
   load: () => Promise<void>
 }
 
-/** The services' state, kept current by the backend's events. */
 export const useAppStore = create<AppStore>()((set) => ({
   host: null,
   client: null,

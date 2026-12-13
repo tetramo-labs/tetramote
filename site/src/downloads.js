@@ -11,7 +11,6 @@ const PATTERNS = {
   deb: /\.deb$/,
 }
 
-/** The visitor's desktop platform from a user agent, "phone" on iOS and Android, or null when unknown. */
 export function detectPlatform(userAgent = "") {
   if (/iPhone|iPad|iPod|Android/i.test(userAgent)) return "phone"
   if (/Mac OS X|Macintosh/i.test(userAgent)) return "mac"
@@ -20,7 +19,6 @@ export function detectPlatform(userAgent = "") {
   return null
 }
 
-/** Direct download links from a GitHub release's assets; a missing file falls back to the release page. */
 export function pickAssets(assets = []) {
   return Object.fromEntries(
     Object.entries(PATTERNS).map(([key, pattern]) => [
@@ -32,7 +30,6 @@ export function pickAssets(assets = []) {
 
 export const fallbackLinks = pickAssets([])
 
-/** The newest release's version and download links, or null when GitHub can't be reached. */
 export async function latestRelease(fetchImpl = fetch) {
   try {
     const response = await fetchImpl(API, {headers: {Accept: "application/vnd.github+json"}})

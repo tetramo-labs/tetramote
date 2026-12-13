@@ -4,8 +4,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * The audio format PROTOCOL.md fixes (Opus, 48 kHz stereo) and the csd-0..2 buffers MediaCodec's Opus
- * decoder needs: an RFC 7845 OpusHead, then pre-skip and seek pre-roll as little-endian nanoseconds.
+ * MediaCodec's Opus decoder needs csd-0..2: an RFC 7845 OpusHead, then pre-skip and seek pre-roll as little-endian
+ * nanoseconds.
  */
 object OpusFormat {
     const val SAMPLE_RATE = 48_000

@@ -1,8 +1,3 @@
-//! The desktop app's platform layer: list displays, capture one as H.264 with
-//! its system audio as Opus, and turn protocol input records into OS input.
-//! Each OS implements the same functions in its own module; `openh264` is the
-//! software encoder any of them falls back to.
-
 use std::sync::Arc;
 
 pub use tetra_core::input::InputRecord;
@@ -101,7 +96,6 @@ pub struct AudioPacket {
     pub pts_us: u64,
 }
 
-/// Where a stream delivers its output. Called from capture threads.
 pub trait StreamSink: Send + Sync {
     /// False drops the captured frame before it is encoded, which keeps the
     /// reference chain intact while the network catches up.
@@ -114,7 +108,7 @@ pub trait StreamSink: Send + Sync {
     fn on_pointer(&self, _shape: PointerShape) {}
 }
 
-/// A running capture. Dropping it stops capture and encoding.
+/// Dropping it stops capture and encoding.
 pub trait ScreenStream: Send {
     fn info(&self) -> &StreamInfo;
     fn request_keyframe(&self);
@@ -135,7 +129,6 @@ pub fn start_stream(
     platform::start_stream(config, sink)
 }
 
-/// Posts protocol input records as OS input on the streamed display.
 pub trait InputInjector: Send {
     fn set_display(&mut self, display: &DisplayInfo);
     fn handle(&mut self, record: &InputRecord) -> Result<()>;
@@ -145,8 +138,7 @@ pub fn input_injector() -> Result<Box<dyn InputInjector>> {
     platform::input_injector()
 }
 
-/// What the OS must allow before this computer can be shared. Platforms
-/// without such gates report everything granted.
+/// Platforms without these gates report everything granted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Permissions {
     pub screen_recording: bool,
@@ -165,7 +157,6 @@ pub fn request_accessibility() {
     platform::request_accessibility()
 }
 
-/// macOS virtual key code for a DOM `KeyboardEvent.code`, the wire's key code.
 pub fn mac_key_code(dom_code: &str) -> Option<u16> {
     keymap::mac_key_code(dom_code)
 }

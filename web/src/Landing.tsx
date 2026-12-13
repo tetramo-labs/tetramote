@@ -29,7 +29,6 @@ function Mark() {
   )
 }
 
-/** Reads QR codes from the camera until one holds a Tetramote link. */
 function Scanner({onClose}: {onClose: () => void}) {
   const video = useRef<HTMLVideoElement>(null)
   const [message, setMessage] = useState(() =>

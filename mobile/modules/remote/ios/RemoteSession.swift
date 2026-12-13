@@ -9,8 +9,6 @@ private enum EventKind: UInt8 {
   case audio = 5
 }
 
-/// One iroh client per app. Its event thread feeds video and audio straight to
-/// the decoders and forwards JSON to JS, so frames never cross the JS bridge.
 final class RemoteSession {
   static let shared = RemoteSession()
 

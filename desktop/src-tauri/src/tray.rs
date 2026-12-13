@@ -5,7 +5,6 @@ use tauri_plugin_positioner::{Position, WindowExt};
 
 pub const POPOVER: &str = "main";
 
-/// The menu bar (or system tray) icon: a click toggles the popover, the menu quits.
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit Tetramote", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&quit])?;

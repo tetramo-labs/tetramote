@@ -1,6 +1,4 @@
-//! Displays are the DXGI outputs attached to the desktop, named from the
-//! monitor's EDID through DisplayConfig. Ids come from the GDI device name
-//! (`\\.\DISPLAY2` is 2), which survives re-enumeration.
+//! Display ids come from the GDI device name (`\\.\DISPLAY2` is 2), which survives re-enumeration.
 
 use std::collections::HashMap;
 use std::mem::size_of;
@@ -98,7 +96,6 @@ fn wide(text: &[u16]) -> String {
     String::from_utf16_lossy(&text[..end])
 }
 
-/// GDI device name (`\\.\DISPLAY1`) to the monitor's own name ("DELL U2720Q").
 fn friendly_names() -> HashMap<String, String> {
     let mut names = HashMap::new();
     let (mut path_count, mut mode_count) = (0u32, 0u32);

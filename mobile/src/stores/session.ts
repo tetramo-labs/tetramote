@@ -21,7 +21,6 @@ export interface VideoInfo {
   displayId: number
 }
 
-/** The Mac pointer's current image as a data URI, with its size and hotspot in Mac display points. */
 export interface PointerShape {
   uri: string
   width: number

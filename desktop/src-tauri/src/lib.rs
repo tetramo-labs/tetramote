@@ -1,6 +1,3 @@
-//! Tetramote for desktops: shares this computer with paired devices and controls
-//! other computers, from a menu bar (or tray) popover and a viewer window.
-
 mod account;
 mod bitrate;
 mod client;
@@ -42,7 +39,6 @@ fn open_links(app: &tauri::AppHandle, urls: impl IntoIterator<Item = String>) {
     }
 }
 
-/// `--login-window <config dir>` is the headless host launchd starts at the macOS login window.
 pub fn run_from_args() {
     let args: Vec<String> = std::env::args().collect();
     #[cfg(target_os = "macos")]

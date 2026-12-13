@@ -38,7 +38,6 @@ export interface Handlers {
 
 let ready: Promise<unknown> | null = null
 
-/** Loads the wasm module once per page; `?debug` in the URL sends iroh's logs to the console. */
 export function loadCore(): Promise<unknown> {
   ready ??= init().then(() => {
     if (new URLSearchParams(window.location.search).has("debug")) enable_logs("debug")
@@ -53,7 +52,6 @@ export function macKeyCode(code: string): number | undefined {
 const decoder = new TextDecoder()
 const encoder = new TextEncoder()
 
-/** One browser endpoint for the page; `connect` dials the computer in a link as a guest. */
 export class Remote {
   private constructor(private readonly session: Session) {}
 
@@ -95,7 +93,6 @@ export class Remote {
     this.session.disconnect()
   }
 
-  /** Ends the session and frees this page's endpoint; the object can't be used afterwards. */
   close() {
     this.session.close()
     this.session.free()

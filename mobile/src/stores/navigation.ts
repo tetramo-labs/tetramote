@@ -1,10 +1,6 @@
 import {router, type Href} from "expo-router"
 import {create} from "zustand"
 
-/**
- * The only place that mutates expo-router's stack; screens and components
- * navigate through this store.
- */
 interface NavigationState {
   push: (path: Href) => void
   replace: (path: Href) => void

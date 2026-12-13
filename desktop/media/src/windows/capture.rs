@@ -1,7 +1,5 @@
-//! Desktop Duplication of one output on a capture thread that also runs the
-//! encoder. Duplication leaves the cursor out and hands rotated outputs over
-//! in scanout orientation, so frames are turned upright and the cursor is
-//! drawn in before encoding.
+//! Desktop Duplication leaves the cursor out and hands rotated outputs over in scanout orientation, so frames
+//! are turned upright and the cursor is drawn in before encoding.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{mpsc, Arc};
@@ -285,9 +283,6 @@ fn capture(
     Ok(())
 }
 
-/// The hardware encoder when one works, else openh264; a hardware encoder
-/// that fails mid-stream is swapped for openh264 and the next frame is a
-/// keyframe.
 struct VideoEncoder {
     width: u32,
     height: u32,
@@ -505,8 +500,6 @@ impl Duplicator {
         Ok(())
     }
 
-    /// Waits up to `timeout_ms` for the desktop or the pointer to change;
-    /// true when something did.
     fn next(&mut self, timeout_ms: u32) -> Result<bool> {
         let Some(duplication) = self.duplication.clone() else {
             if self
@@ -674,8 +667,6 @@ fn quarter_turns(rotation: DXGI_MODE_ROTATION) -> u8 {
     }
 }
 
-/// Copies a scanout-orientation image upright (`turns` quarter turns
-/// clockwise) into a tightly packed buffer and returns its size.
 fn turn(
     src: &[u8],
     width: usize,
@@ -760,8 +751,7 @@ fn draw_pointer(
     }
 }
 
-/// The pointer as straight RGBA for a viewer to draw. A pixel that inverts
-/// the screen has no colour of its own, so it comes out opaque black.
+/// A pixel that inverts the screen has no colour of its own, so it comes out opaque black.
 fn straight_rgba(shape: &DuplicatedShape) -> (usize, usize, Vec<u8>) {
     let monochrome = shape.kind == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MONOCHROME.0;
     let masked = shape.kind == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MASKED_COLOR.0;

@@ -10,9 +10,8 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 
 /**
- * A TextureView (not a SurfaceView) so React Native transforms such as pinch
- * zoom apply to the video. React Native never lays out natively added children,
- * so onLayout sizes the texture itself.
+ * A TextureView, not a SurfaceView, so React Native transforms such as pinch zoom apply to the video. React Native
+ * never lays out natively added children, so onLayout sizes the texture itself.
  */
 class RemoteScreenView(context: Context, appContext: AppContext) :
     ExpoView(context, appContext),

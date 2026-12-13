@@ -7,11 +7,6 @@ import android.os.Looper
 import android.view.InputDevice
 import android.view.KeyEvent
 
-/**
- * Keys from a hardware keyboard, which MainActivity hands here before anything else sees them (an app config
- * plugin adds the call). While a session has it on, every key from a physical alphabetic keyboard is taken and
- * sent on with its Android key code and the character the device's layout makes of it.
- */
 object HardwareKeyboard : InputManager.InputDeviceListener {
     @Volatile var emit: ((String, Map<String, Any>) -> Unit)? = null
     @Volatile private var enabled = false

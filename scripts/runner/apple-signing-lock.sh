@@ -1,10 +1,6 @@
 #!/bin/bash
-# The job-started and job-completed hook of every self-hosted Mac runner, whatever repository it serves. A job that
-# lists the `apple-signing` label in `runs-on` holds one machine-wide lock from setup to cleanup, so two signing jobs
-# never stage or delete keychains at the same time (that left codesign failing with errSecInternalComponent).
-# Other jobs pass straight through. install-signing-lock.sh installs it; it runs as `apple-signing-lock.sh started`
-# or `completed`. Runner services can't use gh's keychain login, so it reads jobs with the token in ~/.ci/github-token
-# (fine-grained, Actions: read on the runners' repositories).
+# Job hook of every self-hosted Mac runner: `apple-signing` jobs share one machine-wide lock, as codesign fails with
+# errSecInternalComponent when two jobs swap keychains at once. Services can't use gh's keychain, hence the token file.
 set -uo pipefail
 
 LOCK="$HOME/.ci-locks/apple-signing"

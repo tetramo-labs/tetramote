@@ -34,7 +34,6 @@ export function ThemeProvider({children}: {children: ReactNode}) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
-/** Current palette for `style` objects and non-style props such as icon colors. */
 export function useAppTheme() {
   const {theme, themeContext} = useContext(ThemeContext)
   const themed = <T,>(style: ThemedStyle<T> | StyleProp<T> | (ThemedStyle<T> | StyleProp<T>)[]): T => {

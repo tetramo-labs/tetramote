@@ -1,4 +1,4 @@
-//! The pairing-links file the phone app exports and imports, so computers move between apps in one file.
+//! The pairing-links file the phone app also exports and imports; each app must read the other's files.
 
 use std::collections::BTreeMap;
 
@@ -9,7 +9,6 @@ use crate::store::SavedHost;
 
 const FORMAT: &str = "tetramote-links";
 
-/// Only computers this one still has a link secret for can be paired again from a link.
 pub fn links_json(hosts: &[SavedHost], now_secs: u64) -> (String, usize) {
     let computers: Vec<Value> = hosts
         .iter()
@@ -28,7 +27,6 @@ pub fn links_json(hosts: &[SavedHost], now_secs: u64) -> (String, usize) {
     (serde_json::to_string_pretty(&file).unwrap_or_default(), count)
 }
 
-/// Reads an export, or any JSON array of links or `{link}` objects, keeping each computer once.
 pub fn parse_links_json(text: &str) -> Vec<Link> {
     let Ok(data) = serde_json::from_str::<Value>(text) else {
         return Vec::new();

@@ -1,8 +1,6 @@
 name: Runner diagnostics
 
-# Reports the Xcode, simulator, toolchain and disk state a job on a self-hosted
-# Tetramote runner would find (scripts/runner/README.md). Self-hosted workflows
-# in this public repo run on workflow_dispatch only, never on pull requests.
+# Self-hosted workflows in this public repo run on workflow_dispatch only, never on pull requests.
 on:
   workflow_dispatch:
     inputs:

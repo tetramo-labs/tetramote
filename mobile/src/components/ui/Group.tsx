@@ -18,7 +18,6 @@ export function groupRadius(index: number, count: number): ViewStyle {
   }
 }
 
-/** An iOS-style grouped stack: 16 pt outer corners, 4 pt between rows. */
 export function Group({titleTx, children}: {titleTx?: TxKeyPath; children: ReactNode}) {
   const items = Children.toArray(children).filter(isValidElement) as ReactElement<{style?: ViewStyle}>[]
   return (

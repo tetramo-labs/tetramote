@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
         "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!--
-  Weekly full cleanup of the Tetramote runner host, Sundays 04:00 (an hour after
-  Glassly's com.glassly.runner-cleanup). setup-runner.sh installs it as
-  ~/Library/LaunchAgents/com.tetramote.runner-cleanup.plist with @@RUNNER_BASE_DIR@@ filled in.
--->
+<!-- Sundays 04:00, an hour after Glassly's com.glassly.runner-cleanup on the same Mac. -->
 <plist version="1.0">
   <dict>
     <key>Label</key>

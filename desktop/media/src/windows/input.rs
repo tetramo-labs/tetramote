@@ -1,7 +1,3 @@
-//! SendInput on the streamed monitor. Absolute moves land inside the
-//! monitor's rect on the virtual desktop, and the wire's points become
-//! physical pixels by the monitor's DPI scale.
-
 use std::mem::size_of;
 use std::time::{Duration, Instant};
 
@@ -25,8 +21,6 @@ use crate::host::{ClickTimer, KeyPresser};
 use crate::keymap::{windows_extended, windows_virtual_key};
 use crate::{DisplayInfo, InputInjector, InputRecord, MediaError, Result};
 
-/// Wheel units (120 a notch) per point of finger travel: a notch scrolls
-/// about three 16-point lines.
 const WHEEL_UNITS_PER_POINT: f32 = 2.5;
 
 pub struct Injector {
@@ -195,9 +189,8 @@ fn scale_of(display: &DisplayInfo) -> f64 {
     }
 }
 
-/// Wheel units from finger travel, keeping the fraction for the next record.
-/// Positive wire `dy` drags content down, which is a positive Windows wheel;
-/// positive `dx` drags content right, which is a negative horizontal wheel.
+/// Positive wire `dy` drags content down, a positive Windows wheel; positive `dx` drags content right, a
+/// negative horizontal wheel.
 #[derive(Default)]
 struct Wheel {
     remainder: (f32, f32),

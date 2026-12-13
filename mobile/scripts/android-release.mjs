@@ -1,9 +1,5 @@
 #!/usr/bin/env zx
 // bun android-release [--skip-core]
-// Builds the Google Play bundle at build/android/Tetramote.aab, signed with the upload key in
-// ~/.tetramo/credentials/android/tetramote-upload.jks (or the older ~/.tetramote/credentials/upload-keystore.jks)
-// whose password the macOS keychain holds; Play re-signs it.
-// CI passes the key and its password as TETRAMOTE_UPLOAD_STORE_FILE and TETRAMOTE_UPLOAD_STORE_PASSWORD.
 import {existsSync} from "node:fs"
 
 import {$, argv, cd, fs, path} from "zx"

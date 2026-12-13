@@ -1,7 +1,3 @@
-//! openh264, the software H.264 encoder every platform falls back to. It
-//! writes Annex B with SPS and PPS ahead of every IDR, never B-frames, and
-//! keyframes only on request.
-
 use std::os::raw::{c_int, c_void};
 
 use openh264::encoder::{
@@ -64,8 +60,7 @@ impl SoftwareEncoder {
         })
     }
 
-    /// One BGRA frame (`stride` bytes per row) in, one Annex B access unit out;
-    /// `None` when the encoder skipped the frame to hold its bitrate.
+    /// `None` when openh264 skipped the frame to hold its bitrate.
     pub fn encode_bgra(
         &mut self,
         bgra: &[u8],
@@ -240,7 +235,6 @@ fn luma_of(r: i32, g: i32, b: i32) -> u8 {
     (((11966 * r + 40254 * g + 4064 * b + 32768) >> 16) + 16) as u8
 }
 
-/// Chroma from the sums of a 2x2 block's channels.
 fn chroma_of(r: i32, g: i32, b: i32) -> (u8, u8) {
     let bias = (128 << 18) + (1 << 17);
     let u = (-6596 * r - 22189 * g + 28785 * b + bias) >> 18;

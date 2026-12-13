@@ -1,6 +1,4 @@
-//! Protocol input records as CGEvents on the streamed display. Without
-//! Accessibility macOS silently drops posted events, so records are refused
-//! with an error instead.
+//! Without Accessibility macOS silently drops posted events, so records are refused with an error instead.
 
 use objc2_core_foundation::{CFRetained, CGPoint, CGRect};
 use objc2_core_graphics::{
@@ -61,7 +59,6 @@ impl InputState {
         self.bounds = bounds;
     }
 
-    /// `cursor` is asked for the pointer's location only when a record needs it.
     pub fn events(
         &mut self,
         record: &InputRecord,
@@ -214,9 +211,9 @@ pub struct MacInjector {
     source: EventSource,
 }
 
-/// CGEventSource is only used by the injector that owns it, one call at a time.
 struct EventSource(CFRetained<CGEventSource>);
 
+// SAFETY: CGEventSource is only used by the injector that owns it, one call at a time.
 unsafe impl Send for EventSource {}
 
 impl MacInjector {

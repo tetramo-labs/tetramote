@@ -15,17 +15,11 @@ interface Finger {
   startY: number
 }
 
-/** Where the picture is and how many of the computer's points one CSS pixel of it spans. */
 export interface Geometry {
   toScreen: (x: number, y: number) => {x: number; y: number}
   pointsPerPixel: number
 }
 
-/**
- * Touches on the picture as the phone app reads them. Trackpad: drag moves the pointer, tap clicks, a finger held
- * still for HOLD_DRAG_MS presses the button and drags until it lifts, two fingers tap to right-click or drag to scroll. Direct: the finger is the pointer, and a long press
- * right-clicks.
- */
 export class TouchGestures {
   mode: TouchMode = "trackpad"
   private fingers = new Map<number, Finger>()

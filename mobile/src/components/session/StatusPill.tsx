@@ -5,7 +5,6 @@ import GlassView from "@/components/ui/GlassView"
 import {translate} from "@/i18n"
 import {useSessionStore} from "@/stores/session"
 
-/** The connection at a glance; a tap opens the stream settings. */
 export function StatusPill({onPress}: {onPress: () => void}) {
   const path = useSessionStore((s) => s.path)
   const rttMs = useSessionStore((s) => s.rttMs)

@@ -85,7 +85,6 @@ impl Client {
         &self.shared.endpoint
     }
 
-    /// One sync round for the account `request.account_key` names, from this device's list.
     pub async fn sync(&self, request: SyncRequest) -> Result<crate::sync_net::Round, String> {
         let keys = crate::sync::AccountKeys::from_text(&request.account_key).ok_or(
             "That isn't an account key. Copy it again from a signed-in device.",

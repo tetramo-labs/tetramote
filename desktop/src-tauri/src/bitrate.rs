@@ -5,8 +5,6 @@ const SKIPS_TO_STEP_DOWN: u32 = 2;
 const SKIP_WINDOW: Duration = Duration::from_secs(1);
 const CLEAN_TO_STEP_UP: Duration = Duration::from_secs(3);
 
-/// Lowers the encoder bitrate when the send backlog makes the host skip frames,
-/// and raises it again after a stretch without skips.
 #[derive(Debug)]
 pub struct BitrateController {
     bitrate: u32,
@@ -36,7 +34,6 @@ impl BitrateController {
         self.bitrate
     }
 
-    /// Returns the new bitrate when it changed.
     pub fn on_skip(&mut self, now: Instant) -> Option<u32> {
         if now.duration_since(self.window_start) > SKIP_WINDOW {
             self.window_start = now;

@@ -17,7 +17,6 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
 
-  # TetraCore.xcframework and include/ come from scripts/build-core.sh ios.
   s.source_files = '*.swift'
   s.preserve_paths = 'include/**/*'
   s.vendored_frameworks = 'TetraCore.xcframework'

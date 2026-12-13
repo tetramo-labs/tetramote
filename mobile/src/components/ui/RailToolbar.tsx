@@ -87,11 +87,6 @@ function RailButtons({layout, bottomInset}: {layout: Layout; bottomInset: number
   )
 }
 
-/**
- * Draws the current screen's rail buttons down the iPhone Duo's status rail,
- * under what the system reserves there (status bar, Dynamic Island, a Live
- * Activity). Rendered once, above the navigation stack.
- */
 export function RailToolbarHost() {
   const layout = useLayout()
   const {bottom} = useSaferAreaInsets()

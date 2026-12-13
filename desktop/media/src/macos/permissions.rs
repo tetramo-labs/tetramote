@@ -1,6 +1,5 @@
-//! Screen Recording and Accessibility. The checks don't prompt before Tetramote has asked or tried to share; the
-//! `request_*` functions show macOS's prompts or open System Settings. Root (the login-window host) can't see a
-//! user's grants through these checks, so it reports both as on and lets macOS refuse the capture itself.
+//! The checks never prompt before Tetramote has asked or tried to share. Root (the login-window host) can't see a
+//! user's grants through them, so it reports both as on and lets macOS refuse the capture itself.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

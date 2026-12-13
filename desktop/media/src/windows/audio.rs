@@ -1,6 +1,5 @@
-//! System audio through WASAPI loopback: cpal opens the default output
-//! device as an input stream, which captures what it plays. cpal streams
-//! aren't `Send` everywhere, so the stream lives on its own thread.
+//! cpal opens the default output device as a WASAPI loopback input stream. cpal streams aren't `Send`
+//! everywhere, so the stream lives on its own thread.
 
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;

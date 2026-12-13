@@ -1,7 +1,5 @@
 use std::sync::OnceLock;
 
-/// The hashed machine id this computer puts in its link (`tetra_core::sync::machine_id`), from the OS's id for the
-/// machine: IOPlatformUUID on macOS, MachineGuid on Windows, /etc/machine-id on Linux. `None` when it can't be read.
 pub fn machine_id() -> Option<String> {
     static ID: OnceLock<Option<String>> = OnceLock::new();
     ID.get_or_init(|| os_machine_id().and_then(|id| tetra_core::sync::machine_id(&id)))
@@ -46,7 +44,6 @@ fn os_machine_id() -> Option<String> {
         .find_map(|p| std::fs::read_to_string(p).ok())
 }
 
-/// The name people know this computer by: the macOS Computer Name, else the host name.
 pub fn computer_name() -> String {
     static NAME: OnceLock<String> = OnceLock::new();
     NAME.get_or_init(|| {

@@ -26,7 +26,6 @@ export const MODIFIER_FLAGS: Record<Modifier, number> = {
   shift: FLAG_SHIFT,
 }
 
-/** macOS virtual key codes for an ANSI keyboard. */
 const ANSI: Record<string, number> = {
   "a": 0x00,
   "s": 0x01,
@@ -91,7 +90,6 @@ export function keyPress(keyCode: number, flags = 0): InputEvent[] {
   ]
 }
 
-/** A typed character as a shortcut (⌘C, ⌃A…) when modifiers are held; null when it has no ANSI key. */
 export function shortcutFor(char: string, modifiers: Iterable<Modifier>): InputEvent[] | null {
   const lower = char.toLowerCase()
   const code = ANSI[lower]

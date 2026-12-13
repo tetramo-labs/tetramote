@@ -4,12 +4,6 @@ import type {ControlsCorner} from "@/stores/settings"
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
-/**
- * Where a `size` square sits in a full-screen corner. With the system's
- * occlusions known (the iPhone Duo, whose hidden rail still claims a safe-area
- * inset) it hugs the screen's edges and steps clear of them; otherwise it keeps
- * to the safe area.
- */
 export function cornerSpot(
   corner: ControlsCorner,
   {

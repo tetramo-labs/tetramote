@@ -16,8 +16,6 @@ private let opusFormat = AudioStreamBasicDescription(
   mReserved: 0
 )
 
-/// Plays the Mac's Opus packets (20 ms, 48 kHz stereo) through an AudioQueue, which
-/// decodes them. Packets beyond ~250 ms of backlog are dropped so latency cannot build up.
 final class AudioPlayer {
   private let queue = DispatchQueue(label: "tetra.audio", qos: .userInitiated)
   private var audioQueue: AudioQueueRef?

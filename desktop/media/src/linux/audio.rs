@@ -1,6 +1,3 @@
-//! System audio from the default sink's monitor through PipeWire, which
-//! converts it to the 48 kHz stereo f32 the Opus packetizer wants.
-
 use std::io::Cursor;
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;

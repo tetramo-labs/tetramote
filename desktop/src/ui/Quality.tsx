@@ -29,7 +29,6 @@ function Select({children, ...props}: SelectHTMLAttributes<HTMLSelectElement>) {
   )
 }
 
-/** The phone's resolution, frame rate and bitrate rows, as Group children; a change reaches a live session at once. */
 export function QualityRows() {
   const quality = useAppStore((s) => s.client?.streamQuality) ?? PHONE_DEFAULTS
   const [drag, setDrag] = useState<{from: number; mbps: number} | null>(null)
