@@ -54,7 +54,8 @@ impl Shared {
 
 struct LastFrame(CFRetained<CVPixelBuffer>);
 
-// SAFETY: ScreenCaptureKit's delivered pixel buffers are only retained, released and read; CF retains are atomic.
+// SAFETY: ScreenCaptureKit never renders into a surface the app still holds (WWDC22 10155), so a held frame is only
+// read, and CF retain and release are atomic.
 unsafe impl Send for LastFrame {}
 
 struct Video {
