@@ -97,7 +97,7 @@ impl Default for StreamQuality {
 }
 
 impl StreamQuality {
-    pub fn prefs(&self, max_long_edge: Option<u32>, cursor: bool) -> serde_json::Value {
+    pub fn wire_stream_prefs(&self, max_long_edge: Option<u32>, cursor: bool) -> serde_json::Value {
         let mut prefs = serde_json::json!({"fps": self.fps, "cursor": cursor});
         if let Some(px) = max_long_edge {
             prefs["maxLongEdge"] = px.into();
@@ -821,7 +821,7 @@ mod tests {
             serde_json::json!({"resolution": null, "fps": 60, "bitrateAuto": true, "bitrateMbps": 8})
         );
         assert_eq!(
-            old.stream_quality.prefs(Some(2560), false),
+            old.stream_quality.wire_stream_prefs(Some(2560), false),
             serde_json::json!({"maxLongEdge": 2560, "fps": 60, "cursor": false})
         );
         let fixed = StreamQuality {
@@ -831,7 +831,7 @@ mod tests {
             bitrate_mbps: 12,
         };
         assert_eq!(
-            fixed.prefs(None, true),
+            fixed.wire_stream_prefs(None, true),
             serde_json::json!({"resolution": 1280, "fps": 30, "cursor": true, "bitrate": 12_000_000})
         );
     }

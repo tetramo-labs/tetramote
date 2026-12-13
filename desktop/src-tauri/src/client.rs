@@ -481,7 +481,7 @@ impl ClientService {
         self.inner.lock().unwrap().sent_long_edge = max_long_edge;
         settings
             .stream_quality
-            .prefs(max_long_edge, settings.hide_local_pointer)
+            .wire_stream_prefs(max_long_edge, settings.hide_local_pointer)
     }
 
     fn send_cursor(&self) {
