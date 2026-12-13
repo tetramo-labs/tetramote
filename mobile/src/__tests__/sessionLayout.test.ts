@@ -29,6 +29,42 @@ describe("sessionLayout", () => {
     })
   })
 
+  it("gives the keyboard trackpad the folded Duo's whole panel, with no trackpad fitted inside it", () => {
+    const layout = sessionLayout({
+      width: 466,
+      height: 678,
+      insets: {top: 0, bottom: 20, left: 0, right: 84},
+      rail: "right",
+      aspect: 1.6,
+      fold: null,
+      keyboard: true,
+    })
+    expect(layout).toEqual({
+      kind: "stacked",
+      video: {x: 0, y: 0, width: 382, height: 238.75},
+      panel: {x: 0, y: 250.75, width: 382, height: 407.25},
+      toolbar: "rail",
+    })
+  })
+
+  it("gives the keyboard trackpad a railless phone's whole panel", () => {
+    const layout = sessionLayout({
+      width: 393,
+      height: 852,
+      insets: none,
+      rail: null,
+      aspect: 1.6,
+      fold: null,
+      keyboard: true,
+    })
+    expect(layout).toEqual({
+      kind: "stacked",
+      video: {x: 0, y: 0, width: 393, height: 245.625},
+      panel: {x: 0, y: 257.625, width: 393, height: 594.375},
+      toolbar: "panel",
+    })
+  })
+
   it("keeps the folded Duo's 16:9 trackpad inside a short panel, sized by its height", () => {
     const layout = sessionLayout({
       width: 466,

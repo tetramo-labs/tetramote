@@ -65,6 +65,7 @@ export default function SettingsScreen() {
   const [showLocalPointer, setShowLocalPointer] = useSetting("show_local_pointer")
   const [pointerSize, setPointerSize] = useSetting("pointer_size")
   const [hardwareKeyboard, setHardwareKeyboard] = useSetting("hardware_keyboard")
+  const [keyboardTrackpad, setKeyboardTrackpad] = useSetting("keyboard_trackpad")
   const streamRows = useStreamRows()
   const [playAudio, setPlayAudio] = useSetting("play_audio")
   const [autoHide, setAutoHide] = useSetting("auto_hide_controls")
@@ -163,6 +164,12 @@ export default function SettingsScreen() {
               ]}
             />
           }
+        />
+        <ToggleRow
+          labelTx="settings:keyboardTrackpad"
+          subtitleTx="settings:keyboardTrackpadHint"
+          value={keyboardTrackpad}
+          onValueChange={setKeyboardTrackpad}
         />
         <ToggleRow labelTx="settings:startFullScreen" value={startFullScreen} onValueChange={setStartFullScreen} />
         <Row

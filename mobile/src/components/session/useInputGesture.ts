@@ -63,6 +63,42 @@ export function moveOwnedPointer(
   sendInput([{kind: "moveTo", x: next.x, y: next.y}])
 }
 
+export interface FingerChange {
+  changeX: number
+  changeY: number
+  velocityX: number
+  velocityY: number
+}
+
+export function movePointerBy(
+  zoomControls: ZoomControls,
+  {owned, pointWidth, gain}: {owned: boolean; pointWidth: number; gain: number},
+  e: FingerChange,
+) {
+  if (e.changeX === 0 && e.changeY === 0) return
+  const k = gain * acceleration(Math.hypot(e.velocityX, e.velocityY))
+  if (!owned) {
+    sendInput([{kind: "move", dx: e.changeX * k, dy: e.changeY * k}])
+    return
+  }
+  moveOwnedPointer(zoomControls, pointWidth, e.changeX * k, e.changeY * k)
+}
+
+export function playMomentum(velocityX: number, velocityY: number): () => void {
+  const steps = momentumSteps(velocityX, velocityY)
+  let i = 0
+  const timer = setInterval(() => {
+    const step = steps[i++]
+    if (!step) {
+      clearInterval(timer)
+      if (steps.length > 0) sendInput([{kind: "scroll", dx: 0, dy: 0, phase: SCROLL_ENDED}])
+      return
+    }
+    sendInput([{kind: "scroll", dx: step.dx, dy: step.dy, phase: SCROLL_MOMENTUM}])
+  }, 16)
+  return () => clearInterval(timer)
+}
+
 interface InputGestureOptions {
   surface: "screen" | "trackpad"
   inputMode: InputMode
@@ -108,7 +144,7 @@ export function useInputGesture({
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const twoFinger = useRef<{mode: "undecided" | "scroll" | "zoom"; travel: number}>({mode: "undecided", travel: 0})
   const pinchStart = useRef(1)
-  const momentum = useRef<ReturnType<typeof setInterval> | null>(null)
+  const momentum = useRef<(() => void) | null>(null)
   const {zoom, offsetX, offsetY, view, pointer} = zoomControls
   const direct = surface === "screen" && inputMode === "direct"
   const slop = direct ? 4 : 3
@@ -126,20 +162,13 @@ export function useInputGesture({
       offsetY.value = clampOffset(y, shown.height, box.height, z)
     }
     const stopMomentum = () => {
-      if (momentum.current) clearInterval(momentum.current)
+      momentum.current?.()
       momentum.current = null
     }
     const owned = absolute && !direct
     const place = (): InputEvent[] => (owned ? [{kind: "moveTo", x: pointer.value.x, y: pointer.value.y}] : [])
-    const moveBy = (e: {changeX: number; changeY: number; velocityX: number; velocityY: number}) => {
-      if (e.changeX === 0 && e.changeY === 0) return
-      const k = gain() * acceleration(Math.hypot(e.velocityX, e.velocityY))
-      if (!owned) {
-        sendInput([{kind: "move", dx: e.changeX * k, dy: e.changeY * k}])
-        return
-      }
-      moveOwnedPointer({zoom, offsetX, offsetY, view, pointer}, pointWidth, e.changeX * k, e.changeY * k)
-    }
+    const moveBy = (e: FingerChange) =>
+      movePointerBy({zoom, offsetX, offsetY, view, pointer}, {owned, pointWidth, gain: gain()}, e)
     const isMouse = (e: {pointerType: PointerType}) =>
       hardwareMouse.ownsTouch(e.pointerType === PointerType.MOUSE, Date.now())
     const fromMouse = (e: {pointerType: PointerType}) => (mouseTouch.current ||= isMouse(e))
@@ -270,18 +299,7 @@ export function useInputGesture({
       .onEnd((e) => {
         if (twoFinger.current.mode !== "scroll") return
         sendInput([{kind: "scroll", dx: 0, dy: 0, phase: SCROLL_ENDED}])
-        const steps = momentumSteps(e.velocityX, e.velocityY)
-        if (steps.length === 0) return
-        let i = 0
-        momentum.current = setInterval(() => {
-          const step = steps[i++]
-          if (!step) {
-            sendInput([{kind: "scroll", dx: 0, dy: 0, phase: SCROLL_ENDED}])
-            stopMomentum()
-            return
-          }
-          sendInput([{kind: "scroll", dx: step.dx, dy: step.dy, phase: SCROLL_MOMENTUM}])
-        }, 16)
+        momentum.current = playMomentum(e.velocityX, e.velocityY)
       })
 
     const taps = Gesture.Exclusive(threeFingerTap, twoFingerTap, tap)

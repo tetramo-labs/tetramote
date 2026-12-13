@@ -26,6 +26,10 @@ function saved(): Record<string, unknown> {
 describe("settings", () => {
   beforeEach(() => mockDisk.clear())
 
+  it("shows the keyboard trackpad on a fresh install", () => {
+    expect(launch().getSetting("keyboard_trackpad")).toBe(true)
+  })
+
   it("types a hardware keyboard through the phone's layout on a fresh install", () => {
     expect(launch().getSetting("hardware_keyboard")).toBe("translated")
   })

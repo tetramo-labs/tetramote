@@ -12,12 +12,19 @@ import {Text} from "@/components/ignite/Text"
 import {ClipboardSheet} from "@/components/session/ClipboardSheet"
 import {DisplaySheet} from "@/components/session/DisplaySheet"
 import {KeyboardInput, type KeyboardHandle} from "@/components/session/KeyboardInput"
+import {KeyboardTrackpad} from "@/components/session/KeyboardTrackpad"
 import {DEFAULT_ASPECT, RemoteSurface, useZoomControls} from "@/components/session/RemoteSurface"
 import {SessionOverlay} from "@/components/session/SessionOverlay"
 import {HardwareTextInput} from "@/components/session/HardwareTextInput"
 import {HingeObserver} from "@/components/session/HingeObserver"
 import {CornerHandle} from "@/components/session/CornerHandle"
-import {BottomRail, ControlsHandle, SessionToolbar, useSessionActions} from "@/components/session/SessionToolbar"
+import {
+  BottomRail,
+  ControlsHandle,
+  RowActions,
+  SessionToolbar,
+  useSessionActions,
+} from "@/components/session/SessionToolbar"
 import {StatusPill} from "@/components/session/StatusPill"
 import {StreamSheet} from "@/components/session/StreamSheet"
 import {TrackpadPanel} from "@/components/session/TrackpadPanel"
@@ -98,6 +105,7 @@ function SessionBody() {
   const [autoHide] = useSetting("auto_hide_controls")
   const [pointerMode] = useSetting("pointer_mode")
   const [showLocalPointer] = useSetting("show_local_pointer")
+  const [keyboardTrackpad] = useSetting("keyboard_trackpad")
   const inputMode = useSessionStore((s) => s.inputMode)
   const pointerPainted = pointerMode === "absolute" && showLocalPointer && inputMode === "trackpad"
   const zoomControls = useZoomControls()
@@ -161,6 +169,7 @@ function SessionBody() {
     fold,
     halfOpen,
     fullScreen,
+    keyboard: keyboardTrackpad,
   })
   const laptop = plan.toolbar === "bottomRail"
   const roomBelow = height - insets.bottom - (plan.video.y + plan.video.height)
@@ -217,7 +226,27 @@ function SessionBody() {
         <RemoteSurface zoomControls={zoomControls} onThreeFingerTap={controls.toggle} />
       </View>
 
-      {plan.kind === "stacked" && plan.trackpad ? (
+      {plan.kind === "stacked" && keyboardTrackpad ? (
+        <>
+          {!statusGap && plan.toolbar !== "rail" && (
+            <View
+              pointerEvents="box-none"
+              className="absolute"
+              style={{top: plan.video.y + 8, left: plan.video.x + 12}}>
+              {status(false)}
+            </View>
+          )}
+          <View className="px-2 pb-2" style={rectStyle(plan.panel)}>
+            <KeyboardTrackpad
+              screenWidth={plan.video.width}
+              zoomControls={zoomControls}
+              onThreeFingerTap={controls.toggle}
+              onPhoneKeyboard={() => keyboard.current?.toggle()}
+              leading={plan.toolbar !== "rail" ? <RowActions actions={actions} /> : statusGap ? null : status(false)}
+            />
+          </View>
+        </>
+      ) : plan.kind === "stacked" && plan.trackpad ? (
         <>
           {!statusGap && (
             <View pointerEvents="box-none" className="px-3" style={rectStyle(plan.panel)}>

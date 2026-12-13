@@ -145,6 +145,9 @@ const en = {
     localPointer: "Show local pointer",
     pointerSize: "Pointer size",
     hardwareKeyboard: "Hardware keyboard",
+    keyboardTrackpad: "Keyboard trackpad",
+    keyboardTrackpadHint:
+      "Show a keyboard under the computer's screen. Tap the keys to type, or slide across them to move the pointer",
     hardwareRaw: "Raw",
     hardwareTranslated: "Translated",
     pointerSize100: "100%",

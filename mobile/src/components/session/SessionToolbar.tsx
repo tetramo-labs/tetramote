@@ -13,7 +13,7 @@ import {
   X,
   ZoomOut,
 } from "lucide-react-native"
-import {View} from "react-native"
+import {ScrollView, View} from "react-native"
 
 import {PressableIcon} from "@/components/ignite/Icon"
 import GlassView from "@/components/ui/GlassView"
@@ -128,7 +128,23 @@ export function BottomRail({actions}: {actions: RailAction[]}) {
   )
 }
 
-/** What stays on screen while auto-hide has hidden the controls. */
+export function RowActions({actions}: {actions: RailAction[]}) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="items-center gap-1">
+      {actions.map((a) => (
+        <PressableIcon
+          key={a.key}
+          icon={a.icon}
+          active={a.active}
+          diameter={36}
+          onPress={a.onPress}
+          accessibilityLabel={a.label}
+        />
+      ))}
+    </ScrollView>
+  )
+}
+
 export function ControlsHandle({onPress}: {onPress: () => void}) {
   return (
     <GlassView className="rounded-full" style={{backgroundColor: BAR, opacity: 0.6}}>

@@ -21,6 +21,7 @@ export interface Settings {
   show_local_pointer: boolean
   pointer_size: PointerSize
   hardware_keyboard: HardwareKeyboardMode
+  keyboard_trackpad: boolean
   stream_bitrate_auto: boolean
   stream_bitrate_mbps: number
   stream_resolution: StreamResolution
@@ -42,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   show_local_pointer: true,
   pointer_size: "100",
   hardware_keyboard: "translated",
+  keyboard_trackpad: true,
   stream_bitrate_auto: true,
   stream_bitrate_mbps: 8,
   stream_resolution: "auto",
