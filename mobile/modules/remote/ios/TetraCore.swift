@@ -22,8 +22,7 @@ enum TetraCore {
     take(tetra_normalize_account_key(text))
   }
 
-  /// Blocks for one sync round; call it off the main thread.
-  static func sync(_ handle: UInt64, json: String) -> String {
+  static func syncBlocking(_ handle: UInt64, json: String) -> String {
     take(tetra_client_sync(handle, json)) ?? #"{"error":"The sync engine returned nothing. Try again."}"#
   }
 

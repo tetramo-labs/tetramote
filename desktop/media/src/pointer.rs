@@ -1,10 +1,10 @@
 #[derive(Debug, Clone, PartialEq)]
 pub struct PointerShape {
     pub png: Vec<u8>,
-    pub width: f32,
-    pub height: f32,
-    pub hot_x: f32,
-    pub hot_y: f32,
+    pub width_pt: f32,
+    pub height_pt: f32,
+    pub hot_x_pt: f32,
+    pub hot_y_pt: f32,
 }
 
 impl PointerShape {
@@ -31,10 +31,10 @@ impl PointerShape {
         writer.finish().ok()?;
         Some(Self {
             png,
-            width: width_px as f32 / pixels_per_point,
-            height: height_px as f32 / pixels_per_point,
-            hot_x: hot_x_px / pixels_per_point,
-            hot_y: hot_y_px / pixels_per_point,
+            width_pt: width_px as f32 / pixels_per_point,
+            height_pt: height_px as f32 / pixels_per_point,
+            hot_x_pt: hot_x_px / pixels_per_point,
+            hot_y_pt: hot_y_px / pixels_per_point,
         })
     }
 }
@@ -65,7 +65,12 @@ mod tests {
             (3, 2, png::ColorType::Rgba, rgba.to_vec())
         );
         assert_eq!(
-            (shape.width, shape.height, shape.hot_x, shape.hot_y),
+            (
+                shape.width_pt,
+                shape.height_pt,
+                shape.hot_x_pt,
+                shape.hot_y_pt
+            ),
             (1.5, 1.0, 0.5, 0.75)
         );
     }

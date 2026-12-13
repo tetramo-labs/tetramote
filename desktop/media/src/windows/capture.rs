@@ -31,11 +31,11 @@ use windows::Win32::System::Power::{
 
 use super::mft::HardwareEncoder;
 use super::{audio, display, failed, input, Com};
-use crate::host::{now_us, scale_bgra, stream_size};
+use crate::host::{now_us, scale_bgra};
 use crate::software::{bgra_to_yuv420, SoftwareEncoder};
 use crate::{
-    DisplayInfo, EncodedFrame, MediaError, PointerShape, Result, ScreenStream, StreamConfig,
-    StreamInfo, StreamSink,
+    stream_size, DisplayInfo, EncodedFrame, MediaError, PointerShape, Result, ScreenStream,
+    StreamConfig, StreamInfo, StreamSink,
 };
 
 const IDLE_WAIT_MS: u32 = 50;

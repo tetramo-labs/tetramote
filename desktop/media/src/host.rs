@@ -23,20 +23,6 @@ const MODIFIER_KEYS: [u16; 6] = [
 const AUDIO_BITRATE: i32 = 128_000;
 const AUDIO_RESYNC_US: u64 = 60_000;
 
-/// Fits a display inside `max_long_edge` with even sides, as H.264's 4:2:0
-/// subsampling needs; the same rule as the Mac host's `streamSize`.
-pub fn stream_size(pixel_width: u32, pixel_height: u32, max_long_edge: u32) -> (u32, u32) {
-    let long = pixel_width.max(pixel_height);
-    let scale = if long > max_long_edge {
-        max_long_edge as f64 / long as f64
-    } else {
-        1.0
-    };
-    let even = |v: u32| (((v as f64 * scale).floor() as u32) & !1).max(2);
-    (even(pixel_width), even(pixel_height))
-}
-
-/// Microseconds on the clock both video and audio timestamps use.
 pub fn now_us() -> u64 {
     static EPOCH: OnceLock<Instant> = OnceLock::new();
     EPOCH.get_or_init(Instant::now).elapsed().as_micros() as u64
@@ -80,9 +66,7 @@ fn taps(i: usize, from: usize, to: usize) -> (usize, usize, u32) {
     (first, second, weight.min(256))
 }
 
-/// The Mac key code a Windows or Linux host posts for a wire key code:
-/// Command becomes Control, so the phone's ⌘C copies there too.
-pub fn host_key(mac: u16) -> u16 {
+pub fn command_to_control(mac: u16) -> u16 {
     match mac {
         0x37 => KEY_CONTROL,
         0x36 => KEY_RIGHT_CONTROL,
@@ -100,7 +84,7 @@ pub struct KeyPresser {
 
 impl KeyPresser {
     pub fn key(&mut self, key_code: u16, down: bool, flags: u32) -> Vec<(u16, bool)> {
-        let key = host_key(key_code);
+        let key = command_to_control(key_code);
         if MODIFIER_KEYS.contains(&key) {
             self.held.retain(|&k| k != key);
             if down {
@@ -209,14 +193,13 @@ impl AudioPacketizer {
         })
     }
 
-    /// `captured_at_us` is when the last frame of `samples` (interleaved) was captured.
-    pub fn push(&mut self, samples: &[f32], captured_at_us: u64) -> Result<Vec<AudioPacket>> {
+    pub fn push(&mut self, samples: &[f32], last_sample_us: u64) -> Result<Vec<AudioPacket>> {
         let frames = samples.len() / self.channels;
         if frames == 0 {
             return Ok(Vec::new());
         }
         let start_us =
-            captured_at_us as i64 - (frames as u64 * 1_000_000 / self.rate as u64) as i64;
+            last_sample_us as i64 - (frames as u64 * 1_000_000 / self.rate as u64) as i64;
         let expected_us = self.origin_us + self.frames_us(self.frames_in);
         if self.frames_in == 0 || expected_us.abs_diff(start_us) > AUDIO_RESYNC_US {
             self.origin_us = start_us - self.frames_us(self.frames_in);
@@ -274,16 +257,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sizes_streams_like_the_mac_host() {
-        assert_eq!(stream_size(3840, 2160, 2560), (2560, 1440));
-        assert_eq!(stream_size(5120, 2880, 2560), (2560, 1440));
-        assert_eq!(stream_size(1920, 1080, 2560), (1920, 1080));
-        assert_eq!(stream_size(3456, 2234, 2560), (2560, 1654));
-        assert_eq!(stream_size(1365, 767, 2560), (1364, 766));
-        assert_eq!(stream_size(1440, 2560, 1280), (720, 1280));
-    }
-
-    #[test]
     fn the_capture_clock_never_runs_backwards() {
         let first = now_us();
         std::thread::sleep(Duration::from_millis(2));
@@ -303,9 +276,9 @@ mod tests {
 
     #[test]
     fn maps_command_to_control() {
-        assert_eq!(host_key(0x37), 0x3b);
-        assert_eq!(host_key(0x36), 0x3e);
-        assert_eq!(host_key(0x08), 0x08);
+        assert_eq!(command_to_control(0x37), 0x3b);
+        assert_eq!(command_to_control(0x36), 0x3e);
+        assert_eq!(command_to_control(0x08), 0x08);
     }
 
     #[test]

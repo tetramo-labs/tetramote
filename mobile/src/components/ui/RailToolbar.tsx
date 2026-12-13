@@ -11,16 +11,15 @@ import {Sheet} from "@/components/session/Sheet"
 import {useSaferAreaInsets} from "@/contexts/SaferAreaContext"
 import {translate} from "@/i18n"
 import {useLayout, type Layout} from "@/hooks/useLayout"
-import {railCapacity, splitRailActions, RAIL_BUTTON, RAIL_CENTER, RAIL_GAP} from "@/services/railLayout"
+import {railCapacity, splitRailActions, RAIL_BUTTON, RAIL_CENTER_FROM_EDGE, RAIL_GAP} from "@/services/railLayout"
 import {useRailToolbarStore, type RailAction} from "@/stores/railToolbar"
 
-/** What the system reserves at the top of the rail when regions can't be read: folded 174, open 124. */
-const RESERVED_FOLDED = 174
-const RESERVED_OPEN = 124
+const UNREAD_RESERVED_FOLDED = 174
+const UNREAD_RESERVED_OPEN = 124
 const OPEN_WIDTH = 800
 
 function firstSlotTop(layout: Layout, regions: ReturnType<typeof useReservedRegions>): number {
-  const fallback = layout.width >= OPEN_WIDTH ? RESERVED_OPEN : RESERVED_FOLDED
+  const fallback = layout.width >= OPEN_WIDTH ? UNREAD_RESERVED_OPEN : UNREAD_RESERVED_FOLDED
   const inRail = (x: number, w: number) =>
     layout.rail === "right" ? x >= layout.width - layout.insetRight - 1 : x + w <= layout.insetLeft + 1
   const occluded = regions
@@ -54,7 +53,7 @@ function RailButtons({layout, bottomInset}: {layout: Layout; bottomInset: number
   const sheet = useRef<BottomSheetModal>(null)
   const entry = useRailToolbarStore((s) => s.entries[s.entries.length - 1] ?? null)
   if (!layout.rail || !entry || entry.actions.length === 0) return null
-  const side = {[layout.rail]: RAIL_CENTER - RAIL_BUTTON / 2}
+  const side = {[layout.rail]: RAIL_CENTER_FROM_EDGE - RAIL_BUTTON / 2}
   const top = firstSlotTop(layout, regions)
   const {shown, overflow} = splitRailActions(entry.actions, railCapacity(layout.height, top, bottomInset))
   const more: RailAction = {

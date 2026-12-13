@@ -7,8 +7,10 @@ import type {PointerShape} from "@/stores/session"
 const PATH_WIDTH = 17
 const PATH_HEIGHT = 25
 const PATH_TIP = 1.5
-/** The drawn arrow, outline included, is about 17.5 Mac points tall at 100%, like the Mac's own pointer. */
-const MAC_POINTS_PER_PATH_UNIT = 0.78
+const PATH_BOTTOM = 22.4
+const PATH_STROKE = 1.5
+const ARROW_DRAWN_HEIGHT = PATH_BOTTOM - PATH_TIP + PATH_STROKE
+const MAC_POINTER_HEIGHT_PT = 17.5
 
 export function LocalPointer({
   pointer,
@@ -24,7 +26,7 @@ export function LocalPointer({
   scale: number
 }) {
   const unit = (frame.width / pointWidth) * scale
-  const pathUnit = unit * MAC_POINTS_PER_PATH_UNIT
+  const pathUnit = (unit * MAC_POINTER_HEIGHT_PT) / ARROW_DRAWN_HEIGHT
   const width = shape ? shape.width * unit : PATH_WIDTH * pathUnit
   const height = shape ? shape.height * unit : PATH_HEIGHT * pathUnit
   const hotX = shape ? shape.hotX * unit : PATH_TIP * pathUnit
@@ -42,10 +44,10 @@ export function LocalPointer({
       ) : (
         <Svg width="100%" height="100%" viewBox={`0 0 ${PATH_WIDTH} ${PATH_HEIGHT}`}>
           <Path
-            d="M1.5 1.5V19.6L6.1 15.3L9.1 22.4L12 21.2L9.1 14.3H15.3L1.5 1.5Z"
+            d={`M${PATH_TIP} ${PATH_TIP}V19.6L6.1 15.3L9.1 ${PATH_BOTTOM}L12 21.2L9.1 14.3H15.3L${PATH_TIP} ${PATH_TIP}Z`}
             fill="#000000"
             stroke="#ffffff"
-            strokeWidth={1.5}
+            strokeWidth={PATH_STROKE}
             strokeLinejoin="round"
           />
         </Svg>

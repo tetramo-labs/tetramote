@@ -78,7 +78,8 @@ pub enum KeyboardMode {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct StreamQuality {
-    pub resolution: Option<u32>,
+    #[serde(rename = "resolution")]
+    pub long_edge: Option<u32>,
     pub fps: u32,
     pub bitrate_auto: bool,
     pub bitrate_mbps: u32,
@@ -87,7 +88,7 @@ pub struct StreamQuality {
 impl Default for StreamQuality {
     fn default() -> Self {
         Self {
-            resolution: None,
+            long_edge: None,
             fps: 60,
             bitrate_auto: true,
             bitrate_mbps: 8,
@@ -101,7 +102,7 @@ impl StreamQuality {
         if let Some(px) = max_long_edge {
             prefs["maxLongEdge"] = px.into();
         }
-        if let Some(px) = self.resolution {
+        if let Some(px) = self.long_edge {
             prefs["resolution"] = px.into();
         }
         if !self.bitrate_auto {
@@ -110,6 +111,8 @@ impl StreamQuality {
         prefs
     }
 }
+
+pub const N0_PUBLIC_RELAYS: &str = "";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
@@ -131,7 +134,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            relay_url: String::new(),
+            relay_url: N0_PUBLIC_RELAYS.into(),
             trusted: Vec::new(),
             hosts: Vec::new(),
             play_audio: true,
@@ -494,6 +497,15 @@ mod tests {
         refuse: HashSet<String>,
     }
 
+    #[test]
+    fn keeps_the_keychain_names_that_hold_this_computers_identity() {
+        assert_eq!(KEY_SERVICE, "com.tetramo.tetramote.host");
+        assert_eq!(STAGED_SERVICE, "com.tetramo.tetramote.host.staged");
+        assert_eq!(HOST_KEY.account, "endpoint-secret-key");
+        assert_eq!(CLIENT_KEY.account, "client-secret-key");
+        assert_eq!(LINK_SECRET.account, "link-secret");
+    }
+
     #[derive(Clone, Default)]
     struct FakeKeychain(Arc<Mutex<Items>>);
 
@@ -813,7 +825,7 @@ mod tests {
             serde_json::json!({"maxLongEdge": 2560, "fps": 60, "cursor": false})
         );
         let fixed = StreamQuality {
-            resolution: Some(1280),
+            long_edge: Some(1280),
             fps: 30,
             bitrate_auto: false,
             bitrate_mbps: 12,

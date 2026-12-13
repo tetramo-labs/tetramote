@@ -107,6 +107,16 @@ async function rubyEnv() {
  * Pods targets reject a provisioning profile, so it goes on the app target's Release configuration instead of the
  * xcodebuild command line.
  */
+async function withAppTargetSigning(profileName, run) {
+  const pristine = await fs.readFile(pbxproj)
+  try {
+    await applyAppTargetSigning(profileName)
+    await run()
+  } finally {
+    await fs.writeFile(pbxproj, pristine)
+  }
+}
+
 async function applyAppTargetSigning(profileName) {
   const ruby = `
 require 'xcodeproj'
@@ -191,14 +201,10 @@ if (skipBuild) {
   await $`bunx expo prebuild --platform ios`
   await fs.writeFile("ios/.xcode.env.local", `export NODE_BINARY=${process.execPath}\n`)
 
-  const pristine = await fs.readFile(pbxproj)
-  try {
-    await applyAppTargetSigning(profileName)
+  await withAppTargetSigning(profileName, async () => {
     await fs.remove(archivePath)
     await $`xcodebuild archive -workspace ios/Tetramote.xcworkspace -scheme Tetramote -configuration Release -destination generic/platform=iOS -archivePath ${archivePath} -derivedDataPath ${derivedDataPath}`
-  } finally {
-    await fs.writeFile(pbxproj, pristine)
-  }
+  })
   if (!existsSync(archivedPlist)) fail(`xcodebuild finished but left no app in ${archivePath}. Check the log above.`)
 }
 

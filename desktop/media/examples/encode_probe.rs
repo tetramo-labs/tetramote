@@ -51,7 +51,7 @@ mod mac {
     };
     use tetra_media::OpusDecoder;
 
-    use super::audio::{stereo, AudioEncoder};
+    use super::audio::{stereo, AudioEncoder, F32Buffer};
     use super::video::{FrameSink, VideoEncoder, BGRA, NV12};
     use super::{EncodedFrame, MediaError, Result};
 
@@ -213,8 +213,14 @@ mod mac {
         for start in (0..rate).step_by(1024) {
             let end = (start + 1024).min(rate);
             let pcm = stereo(&[
-                (&left[start * 4..end * 4], 1),
-                (&right[start * 4..end * 4], 1),
+                F32Buffer {
+                    ne_bytes: &left[start * 4..end * 4],
+                    channels: 1,
+                },
+                F32Buffer {
+                    ne_bytes: &right[start * 4..end * 4],
+                    channels: 1,
+                },
             ]);
             let pts = 10_000_000 + (start as u64 * 1_000_000 / rate as u64);
             packets.extend(encoder.push(&pcm, pts)?);

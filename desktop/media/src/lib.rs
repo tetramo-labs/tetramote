@@ -73,6 +73,20 @@ impl Default for StreamConfig {
     }
 }
 
+/// Even sides, as H.264's 4:2:0 subsampling needs.
+pub(crate) fn stream_size(width: u32, height: u32, max_long_edge: u32) -> (u32, u32) {
+    let long_edge = width.max(height);
+    let fit = |side: u32| {
+        if long_edge > max_long_edge {
+            (u64::from(side) * u64::from(max_long_edge) / u64::from(long_edge)) as u32
+        } else {
+            side
+        }
+    };
+    let even = |side: u32| (fit(side) & !1).max(2);
+    (even(width), even(height))
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreamInfo {
     pub display: DisplayInfo,
@@ -162,3 +176,30 @@ pub fn mac_key_code(dom_code: &str) -> Option<u16> {
 }
 
 pub mod keymap;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_displays_that_fit() {
+        assert_eq!(stream_size(1920, 1080, 2560), (1920, 1080));
+        assert_eq!(stream_size(2560, 1600, 2560), (2560, 1600));
+    }
+
+    #[test]
+    fn scales_the_long_edge_down() {
+        assert_eq!(stream_size(3024, 1964, 2560), (2560, 1662));
+        assert_eq!(stream_size(3840, 2160, 2560), (2560, 1440));
+        assert_eq!(stream_size(5120, 2880, 2560), (2560, 1440));
+        assert_eq!(stream_size(3456, 2234, 2560), (2560, 1654));
+        assert_eq!(stream_size(1964, 3024, 2560), (1662, 2560));
+        assert_eq!(stream_size(1440, 2560, 1280), (720, 1280));
+    }
+
+    #[test]
+    fn makes_sides_even() {
+        assert_eq!(stream_size(1365, 767, 2560), (1364, 766));
+        assert_eq!(stream_size(1, 1, 2560), (2, 2));
+    }
+}

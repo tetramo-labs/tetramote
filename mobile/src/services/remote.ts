@@ -11,7 +11,7 @@ import * as Device from "expo-device"
 import {Dimensions, PixelRatio} from "react-native"
 
 import {translate, type TxKeyPath} from "@/i18n"
-import {track} from "@/services/analytics"
+import {track, type ConnectionError} from "@/services/analytics"
 import {loadSecretKey} from "@/services/identity"
 import type {PairingCode} from "@/services/pairingUrl"
 import {useHostsStore, type PairedMac} from "@/stores/hosts"
@@ -32,7 +32,7 @@ function deviceName(): string {
   return getSetting("device_name").trim() || Device.deviceName || Device.modelName || "Phone"
 }
 
-const KNOWN_ERRORS: Record<string, TxKeyPath> = {
+const KNOWN_ERRORS: Record<ConnectionError, TxKeyPath> = {
   notPaired: "errors:notPaired",
   badSecret: "errors:badSecret",
   version: "errors:version",
@@ -40,13 +40,17 @@ const KNOWN_ERRORS: Record<string, TxKeyPath> = {
   timedOut: "errors:timedOut",
 }
 
+function knownError(reason: string): ConnectionError | null {
+  return reason in KNOWN_ERRORS ? (reason as ConnectionError) : null
+}
+
 function errorText(reason: string): string {
-  const key = KNOWN_ERRORS[reason]
-  return key ? translate(key) : translate("errors:generic", {message: reason})
+  const known = knownError(reason)
+  return known ? translate(KNOWN_ERRORS[known]) : translate("errors:generic", {message: reason})
 }
 
 function failed(reason: string) {
-  track("connection failed", {reason: reason in KNOWN_ERRORS ? reason : "other"})
+  track("connection failed", {reason: knownError(reason) ?? "other"})
   useSessionStore.getState().setPhase("failed", errorText(reason))
 }
 

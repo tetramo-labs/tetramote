@@ -13,14 +13,14 @@ use screencapturekit::prelude::{
     SCStreamConfiguration, SCStreamOutputType,
 };
 
-use super::audio::{stereo, AudioEncoder};
-use super::display::{display, stream_size};
+use super::audio::{stereo, AudioEncoder, F32Buffer};
+use super::display::display;
 use super::permissions;
 use super::pointer;
 use super::video::{FrameSink, VideoEncoder, NV12};
 use crate::{
-    EncodedFrame, MediaError, Result, ScreenStream, StreamConfig, StreamInfo, StreamSink,
-    OPUS_CHANNELS, OPUS_SAMPLE_RATE,
+    stream_size, EncodedFrame, MediaError, Result, ScreenStream, StreamConfig, StreamInfo,
+    StreamSink, OPUS_CHANNELS, OPUS_SAMPLE_RATE,
 };
 
 const STILL_KEYFRAME_AFTER: Duration = Duration::from_millis(100);
@@ -145,9 +145,12 @@ impl Audio {
                 return shared.fail(&shared.audio_failed, error);
             }
         };
-        let buffers: Vec<(&[u8], usize)> = list
+        let buffers: Vec<F32Buffer> = list
             .iter()
-            .map(|buffer| (buffer.data(), buffer.number_channels as usize))
+            .map(|buffer| F32Buffer {
+                ne_bytes: buffer.data(),
+                channels: buffer.number_channels as usize,
+            })
             .collect();
         let pcm = stereo(&buffers);
         match lock(&self.encoder).push(&pcm, sample_micros(sample.presentation_timestamp())) {

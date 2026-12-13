@@ -61,13 +61,12 @@ const VERSION = 1
 
 type StoredSettings = Partial<Settings> & {version?: number}
 
-/**
- * Settings as saved, brought up to VERSION. Saves before version 1 wrote Raw, the hardware keyboard's old
- * default, whether or not anyone picked it, so a Raw from then becomes Translated.
- */
+function undoRawSavedAsOldDefault(settings: Partial<Settings>): Partial<Settings> {
+  return settings.hardware_keyboard === "raw" ? {...settings, hardware_keyboard: "translated"} : settings
+}
+
 function migrate({version = 0, ...settings}: StoredSettings): Partial<Settings> {
-  if (version < 1 && settings.hardware_keyboard === "raw") return {...settings, hardware_keyboard: "translated"}
-  return settings
+  return version < 1 ? undoRawSavedAsOldDefault(settings) : settings
 }
 
 function persist(settings: Settings) {

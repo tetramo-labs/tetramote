@@ -1,8 +1,7 @@
 import type {RailAction} from "@/stores/railToolbar"
 
 export const RAIL_BUTTON = 44
-/** The system centers its status bar and rail buttons this far in from the rail's outer edge. */
-export const RAIL_CENTER = 48
+export const RAIL_CENTER_FROM_EDGE = 48
 export const RAIL_GAP = 12
 
 export function railCapacity(height: number, top: number, bottomInset: number): number {

@@ -29,14 +29,14 @@ pub struct Relaunch {
 
 impl Relaunch {
     pub fn new(app: AppHandle, marker: PathBuf, now: Permissions) -> Arc<Self> {
-        let previous = take_marker(&marker);
+        let relaunched_with = take_relaunched_with(&marker);
         Arc::new(Self {
             app,
             marker,
-            at_launch: at_launch(now, previous),
+            at_launch: at_launch_or_relaunched_with(now, relaunched_with),
             latest: Mutex::new((now, Instant::now())),
             started: AtomicBool::new(false),
-            relaunched: previous.is_some(),
+            relaunched: relaunched_with.is_some(),
         })
     }
 
@@ -62,7 +62,7 @@ impl Relaunch {
         {
             return;
         }
-        if let Err(e) = write_marker(&self.marker, now) {
+        if let Err(e) = write_relaunched_with(&self.marker, now) {
             log::warn!("Tetramote didn't relaunch for the new permission because it couldn't save them ({e}). Quit and reopen it.");
             return;
         }
@@ -71,7 +71,7 @@ impl Relaunch {
     }
 }
 
-fn write_marker(path: &Path, now: Permissions) -> std::io::Result<()> {
+fn write_relaunched_with(path: &Path, now: Permissions) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -80,14 +80,17 @@ fn write_marker(path: &Path, now: Permissions) -> std::io::Result<()> {
     std::fs::write(path, marker.to_string())
 }
 
-fn at_launch(now: Permissions, relaunched_with: Option<Permissions>) -> Permissions {
+fn at_launch_or_relaunched_with(
+    now: Permissions,
+    relaunched_with: Option<Permissions>,
+) -> Permissions {
     relaunched_with.map_or(now, |p| Permissions {
         screen_recording: now.screen_recording || p.screen_recording,
         accessibility: now.accessibility || p.accessibility,
     })
 }
 
-fn take_marker(path: &Path) -> Option<Permissions> {
+fn take_relaunched_with(path: &Path) -> Option<Permissions> {
     let text = std::fs::read_to_string(path).ok()?;
     let _ = std::fs::remove_file(path);
     let v: Value = serde_json::from_str(&text).unwrap_or_default();
@@ -144,29 +147,29 @@ mod tests {
     #[test]
     fn a_relaunched_app_never_relaunches_again_for_the_same_grant() {
         assert!(!should_relaunch(
-            at_launch(OFF, Some(SCREEN)),
+            at_launch_or_relaunched_with(OFF, Some(SCREEN)),
             SCREEN,
             Duration::from_secs(60)
         ));
         assert!(should_relaunch(
-            at_launch(OFF, Some(SCREEN)),
+            at_launch_or_relaunched_with(OFF, Some(SCREEN)),
             BOTH,
             Duration::from_secs(2)
         ));
-        assert_eq!(at_launch(INPUT, None), INPUT);
+        assert_eq!(at_launch_or_relaunched_with(INPUT, None), INPUT);
     }
 
     #[test]
     fn the_marker_is_written_into_a_missing_config_dir_and_read_once() {
         let dir = std::env::temp_dir().join(format!("tetramote-relaunch-{}", std::process::id()));
         let path = dir.join("settings.relaunch.json");
-        write_marker(&path, SCREEN).unwrap();
+        write_relaunched_with(&path, SCREEN).unwrap();
         assert_eq!(
             std::fs::read_to_string(&path).unwrap(),
             r#"{"accessibility":false,"screenRecording":true}"#
         );
-        assert_eq!(take_marker(&path), Some(SCREEN));
-        assert_eq!(take_marker(&path), None);
+        assert_eq!(take_relaunched_with(&path), Some(SCREEN));
+        assert_eq!(take_relaunched_with(&path), None);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

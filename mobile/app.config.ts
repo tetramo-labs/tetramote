@@ -81,12 +81,15 @@ const MOUSE_DISPATCH = `
   }
 `
 
-const INPUT_DISPATCH = {"HardwareKeyboard.handle": KEY_DISPATCH, "HardwareMouse.handle": MOUSE_DISPATCH}
+const INPUT_DISPATCH = [
+  {addedUnlessPresent: "HardwareKeyboard.handle", members: KEY_DISPATCH},
+  {addedUnlessPresent: "HardwareMouse.handle", members: MOUSE_DISPATCH},
+]
 
 const withHardwareInput: ConfigPlugin = (config) =>
   withMainActivity(config, (mod) => {
-    for (const [marker, members] of Object.entries(INPUT_DISPATCH)) {
-      if (!mod.modResults.contents.includes(marker)) {
+    for (const {addedUnlessPresent, members} of INPUT_DISPATCH) {
+      if (!mod.modResults.contents.includes(addedUnlessPresent)) {
         mod.modResults.contents = mod.modResults.contents.replace(/\n}\s*$/, `\n${members}}\n`)
       }
     }

@@ -10,7 +10,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::account::{AccountService, AccountState};
 use crate::client::{ClientService, ClientState, ViewerInput};
 use crate::host::{HostService, HostState};
-use crate::store::{KeyboardMode, Store, StreamQuality};
+use crate::store::{KeyboardMode, Store, StreamQuality, N0_PUBLIC_RELAYS};
 
 pub struct AppState {
     pub host: Arc<HostService>,
@@ -97,7 +97,7 @@ pub fn settings_get(app: AppHandle, state: State<AppState>) -> SettingsView {
 
 pub fn valid_relay(url: &str) -> bool {
     let url = url.trim();
-    if url.is_empty() {
+    if url == N0_PUBLIC_RELAYS {
         return true;
     }
     let rest = url
@@ -221,7 +221,7 @@ pub fn viewer_set_audio(state: State<AppState>, enabled: bool) {
 
 #[tauri::command]
 pub fn viewer_set_hide_local_pointer(state: State<AppState>, hide: bool) {
-    state.client.set_hide_local_pointer(hide);
+    state.client.set_pointer_drawn_by_host(hide);
 }
 
 #[tauri::command]

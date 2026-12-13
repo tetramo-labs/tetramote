@@ -12,7 +12,7 @@ use tetra_media::InputRecord;
 
 use tetra_core::sync::Computer;
 
-use crate::store::{now_ms, KeyboardMode, SavedHost, Store, StreamQuality};
+use crate::store::{now_ms, KeyboardMode, SavedHost, Store, StreamQuality, N0_PUBLIC_RELAYS};
 use crate::{clipboard, system};
 
 pub const VIEWER: &str = "viewer";
@@ -411,10 +411,8 @@ impl ClientService {
         self.emit();
     }
 
-    /// The host draws its pointer into the picture only when this computer's
-    /// own pointer is hidden over the viewer.
-    pub fn set_hide_local_pointer(&self, hide: bool) {
-        self.store.update(|s| s.hide_local_pointer = hide);
+    pub fn set_pointer_drawn_by_host(&self, drawn: bool) {
+        self.store.update(|s| s.hide_local_pointer = drawn);
         self.send_cursor();
         self.emit();
     }
@@ -448,7 +446,7 @@ impl ClientService {
                 }
                 inner.sent_long_edge
             };
-            if !this.connected() || this.store.get().stream_quality.resolution.is_some() {
+            if !this.connected() || this.store.get().stream_quality.long_edge.is_some() {
                 return;
             }
             if resized_enough(sent, this.viewer_long_edge()) {
@@ -545,7 +543,7 @@ impl ClientService {
         let (events, rx) = Events::channel();
         let config = EndpointConfig {
             secret_key: key,
-            relay_url: Some(relay).filter(|r| !r.trim().is_empty()),
+            relay_url: Some(relay).filter(|r| r.trim() != N0_PUBLIC_RELAYS),
             local_only: false,
         };
         let client = Arc::new(

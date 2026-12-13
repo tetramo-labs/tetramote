@@ -23,9 +23,12 @@ use pw::stream::{StreamBox, StreamFlags, StreamState};
 
 use super::audio;
 use super::portal::Portal;
-use crate::host::{now_us, scale_bgra, stream_size};
+use crate::host::{now_us, scale_bgra};
 use crate::software::SoftwareEncoder;
-use crate::{DisplayInfo, MediaError, Result, ScreenStream, StreamConfig, StreamInfo, StreamSink};
+use crate::{
+    stream_size, DisplayInfo, MediaError, Result, ScreenStream, StreamConfig, StreamInfo,
+    StreamSink,
+};
 
 const FIRST_FRAME_TIMEOUT: Duration = Duration::from_secs(10);
 const STILL_KEYFRAME_AFTER: Duration = Duration::from_millis(100);

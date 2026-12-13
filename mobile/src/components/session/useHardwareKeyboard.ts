@@ -65,9 +65,10 @@ export function useHardwareKeyboard() {
         return
       }
       if ("ignore" in action) return
-      if (event.usage !== undefined && (!event.down || repeating?.usage === event.usage)) stopRepeat()
+      const repeatsHere = event.usage !== undefined
+      if (repeatsHere && (!event.down || repeating?.usage === event.usage)) stopRepeat()
       sendInput(action.send)
-      if (event.usage === undefined || !action.repeat) return
+      if (!repeatsHere || !action.repeat) return
       stopRepeat()
       const again = () => {
         sendInput(action.send)

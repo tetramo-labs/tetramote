@@ -17,9 +17,9 @@ impl AudioEncoder {
         })
     }
 
-    /// `samples` is interleaved stereo whose first frame was captured at `pts_us`.
-    pub fn push(&mut self, samples: &[f32], pts_us: u64) -> Result<Vec<AudioPacket>> {
-        let first = pts_us.saturating_sub(self.buffered * 1_000_000 / u64::from(OPUS_SAMPLE_RATE));
+    pub fn push(&mut self, samples: &[f32], first_sample_us: u64) -> Result<Vec<AudioPacket>> {
+        let first =
+            first_sample_us.saturating_sub(self.buffered * 1_000_000 / u64::from(OPUS_SAMPLE_RATE));
         let packets = self.opus.push(samples)?;
         let frames = (samples.len() / OPUS_CHANNELS) as u64;
         self.buffered = (self.buffered + frames)
@@ -32,14 +32,18 @@ impl AudioEncoder {
     }
 }
 
-/// Interleaved stereo from one sample buffer's audio buffers, each given as
-/// native-endian f32 bytes and its channel count: planar buffers, packed ones
-/// or mono (copied to both sides). Channels past the second are dropped.
-pub fn stereo(buffers: &[(&[u8], usize)]) -> Vec<f32> {
+pub struct F32Buffer<'a> {
+    pub ne_bytes: &'a [u8],
+    pub channels: usize,
+}
+
+pub fn stereo(buffers: &[F32Buffer]) -> Vec<f32> {
     let channels: Vec<(&[u8], usize, usize)> = buffers
         .iter()
-        .filter(|(_, count)| *count > 0)
-        .flat_map(|&(data, count)| (0..count).map(move |index| (data, count, index)))
+        .filter(|buffer| buffer.channels > 0)
+        .flat_map(|buffer| {
+            (0..buffer.channels).map(move |index| (buffer.ne_bytes, buffer.channels, index))
+        })
         .collect();
     let Some(&left) = channels.first() else {
         return Vec::new();
@@ -70,12 +74,16 @@ mod tests {
         samples.iter().flat_map(|s| s.to_ne_bytes()).collect()
     }
 
+    fn buffer(ne_bytes: &[u8], channels: usize) -> F32Buffer<'_> {
+        F32Buffer { ne_bytes, channels }
+    }
+
     #[test]
     fn interleaves_planar_buffers() {
         let left = bytes(&[0.1, 0.2, 0.3]);
         let right = bytes(&[-0.1, -0.2, -0.3]);
         assert_eq!(
-            stereo(&[(&left, 1), (&right, 1)]),
+            stereo(&[buffer(&left, 1), buffer(&right, 1)]),
             [0.1, -0.1, 0.2, -0.2, 0.3, -0.3]
         );
     }
@@ -83,15 +91,15 @@ mod tests {
     #[test]
     fn keeps_packed_stereo_and_widens_mono() {
         let packed = bytes(&[0.5, -0.5, 0.25, -0.25]);
-        assert_eq!(stereo(&[(&packed, 2)]), [0.5, -0.5, 0.25, -0.25]);
+        assert_eq!(stereo(&[buffer(&packed, 2)]), [0.5, -0.5, 0.25, -0.25]);
         let mono = bytes(&[0.5, 0.25]);
-        assert_eq!(stereo(&[(&mono, 1)]), [0.5, 0.5, 0.25, 0.25]);
+        assert_eq!(stereo(&[buffer(&mono, 1)]), [0.5, 0.5, 0.25, 0.25]);
     }
 
     #[test]
     fn drops_channels_past_the_second() {
         let packed = bytes(&[0.1, 0.2, 0.3, 0.4, 0.5, 0.6]);
-        assert_eq!(stereo(&[(&packed, 3)]), [0.1, 0.2, 0.4, 0.5]);
+        assert_eq!(stereo(&[buffer(&packed, 3)]), [0.1, 0.2, 0.4, 0.5]);
         assert_eq!(stereo(&[]), Vec::<f32>::new());
     }
 

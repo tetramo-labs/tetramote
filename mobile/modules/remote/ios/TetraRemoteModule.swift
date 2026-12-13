@@ -59,7 +59,7 @@ public class TetraRemoteModule: Module {
 
     AsyncFunction("sync") { (json: String, promise: Promise) in
       DispatchQueue.global(qos: .utility).async {
-        promise.resolve(self.session.sync(json))
+        promise.resolve(self.session.syncBlocking(json))
       }
     }
 

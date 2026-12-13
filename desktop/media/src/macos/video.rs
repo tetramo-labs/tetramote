@@ -137,7 +137,7 @@ impl VtEncoder {
         );
         let mut status = 0;
         for specification in [Some(low_latency.as_opaque()), None] {
-            match create_session(width, height, specification, refcon) {
+            match unsafe { create_session(width, height, specification, refcon) } {
                 Ok(session) => {
                     let encoder = Self {
                         session,
@@ -232,7 +232,7 @@ impl Drop for VtEncoder {
 /// # Safety
 ///
 /// `refcon` must point at a `FrameSink` that outlives the session.
-fn create_session(
+unsafe fn create_session(
     width: u32,
     height: u32,
     specification: Option<&CFDictionary>,

@@ -17,7 +17,7 @@ use tetra_media::{
 
 use crate::bitrate::BitrateController;
 use crate::quality;
-use crate::store::{now_ms, PairedDevice, Store};
+use crate::store::{now_ms, PairedDevice, Store, N0_PUBLIC_RELAYS};
 use crate::{clipboard, pairing, system};
 
 const MAX_BACKLOG: u32 = 4;
@@ -386,7 +386,8 @@ impl HostService {
         let config = HostConfig {
             endpoint: EndpointConfig {
                 secret_key: key,
-                relay_url: Some(settings.relay_url.clone()).filter(|r| !r.trim().is_empty()),
+                relay_url: Some(settings.relay_url.clone())
+                    .filter(|r| r.trim() != N0_PUBLIC_RELAYS),
                 local_only: false,
             },
             host_name: system::computer_name(),
@@ -734,10 +735,10 @@ fn pointer_message(shape: &PointerShape) -> Value {
     json!({
         "t": "pointer",
         "png": base64::engine::general_purpose::STANDARD.encode(&shape.png),
-        "width": shape.width,
-        "height": shape.height,
-        "hotX": shape.hot_x,
-        "hotY": shape.hot_y,
+        "width": shape.width_pt,
+        "height": shape.height_pt,
+        "hotX": shape.hot_x_pt,
+        "hotY": shape.hot_y_pt,
     })
 }
 
@@ -821,10 +822,10 @@ mod tests {
     fn pointer_message_carries_the_png_in_base64_and_sizes_in_points() {
         let shape = PointerShape {
             png: vec![0x89, b'P', b'N', b'G'],
-            width: 28.0,
-            height: 40.0,
-            hot_x: 5.0,
-            hot_y: 5.5,
+            width_pt: 28.0,
+            height_pt: 40.0,
+            hot_x_pt: 5.0,
+            hot_y_pt: 5.5,
         };
         assert_eq!(
             pointer_message(&shape),

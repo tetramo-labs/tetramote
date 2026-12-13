@@ -51,13 +51,12 @@ final class RemoteSession {
     audio.reset()
   }
 
-  /// Blocks for one sync round and returns its JSON result.
-  func sync(_ json: String) -> String {
+  func syncBlocking(_ json: String) -> String {
     let handle = currentHandle()
     guard handle != 0 else {
       return #"{"error":"Tetramote's connection engine isn't running. Restart Tetramote."}"#
     }
-    return TetraCore.sync(handle, json: json)
+    return TetraCore.syncBlocking(handle, json: json)
   }
 
   func connect(_ request: [String: Any]) {
