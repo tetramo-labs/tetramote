@@ -1,10 +1,10 @@
 {
-  "runtimeVersion": "1",
+  "runtimeVersion": "2",
   "sources": {
     "../core/Cargo.lock": "486246fda21bac0c557b88133f981a51344cc3dc",
     "../core/Cargo.toml": "37cb849b32581e639f1abfc17cf38388ec1656ea",
     "../core/include": "53e4d860978dcdca064142dd59dcdf52a880471a",
-    "../core/src": "11d9a8c95e44d7b236baadd2e0ce8bd417419818",
+    "../core/src": "18e3f7be21c81414a9202b6f4a0584d106ae1afc",
     "assets/app-icons/icon-foreground.png": "64f45ac1147b74ea06b81fac2079dbf64793a05d",
     "assets/app-icons/icon.png": "25490f1dc8ffe1a0926eb57d35842dfe8f0e3b2d",
     "assets/app-icons/splash.png": "a4fd5a7fb49674c0d6ad57cb419d44aa8f7c2d02",
@@ -12,8 +12,8 @@
     "expoAutolinkingConfig:android": "28d343afee497b84b62b9829c29a72940e00798e",
     "expoAutolinkingConfig:ios": "6922b1296ecd9de85eed51b43ed9bb78e4afaef8",
     "expoConfig": "cb57ceb0a26851e8165530a74abab3caa2ae8bc6",
-    "modules/remote/android": "f3316f20b38416eedffefc8f5b0bad053d39f4c5",
-    "modules/remote/ios": "86ff5f8ed66e0ee0f9a16fd27660bbc2e3c06424",
+    "modules/remote/android": "815063b930294c7c0f867b52e13252e60edb6c07",
+    "modules/remote/ios": "e2de42c8e7e5299a0eb093ba4a548f510b40fd74",
     "node_modules/@expo/dom-webview/package.json": "592df346659d7102a9998e7b5c8508f6dab74bf3",
     "node_modules/@expo/log-box/package.json": "7a829699d9363b31a6e475706b30fe66b2076279",
     "node_modules/@expo/ui/package.json": "29ec8dded97724c32743f035b99f7f8741220229",
