@@ -30,6 +30,8 @@ Rules for coding agents working in Tetramote. The phone app follows the Glassly 
   other test variables). Release with `scripts/release-desktop.sh <version>`.
 - Mobile, from `mobile/`: `bun run test` (Jest), `bun compile` (tsc), `bun run lint:check`, `bun ios`, `bun android`.
   `ios/` and `android/` are generated (CNG); make durable changes in `app.config.ts` or the module.
+  `bun runtime-version check` fails when a change touches a native input (the module, `core/`, config) and so
+  cannot ship as an over-the-air update; `bun runtime-version bump` records it (README, "Releases and updates").
 - Web, from `web/`: `bun run dev`, `bunx vitest run`, `bun run build` (tsc + Vite), `bunx eslint .`. After changing
   `core/` or `web/wasm/`, run `scripts/build-web-core.sh` and commit `web/src/core/`. The Cloudflare Pages project
   `tetramote-remote` builds `web/` on every push to `main` that touches it.

@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "mobile/**"
+      - "core/**"
       - ".github/workflows/mobile.yml"
   pull_request:
     paths:
       - "mobile/**"
+      - "core/**"
       - ".github/workflows/mobile.yml"
 
 concurrency:
@@ -22,6 +24,10 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -38,3 +44,6 @@ jobs:
 
       - name: Test
         run: bun run test
+
+      - name: Runtime version
+        run: bun runtime-version check

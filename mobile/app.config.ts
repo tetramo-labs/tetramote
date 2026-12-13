@@ -103,6 +103,8 @@ const withHardwareInput: ConfigPlugin = (config) =>
   })
 
 const version = require("./package.json").version as string
+const {runtimeVersion} = require("./runtime-version.json") as {runtimeVersion: string}
+const updateServer = require("./updates.json") as {url: string; appId: string}
 
 /**
  * The commit count, so every build from a newer commit has a higher build number.
@@ -128,6 +130,17 @@ module.exports = ({config}: ConfigContext): ExpoConfig =>
         name: "Tetramote",
         slug: "tetramote",
         version,
+        runtimeVersion,
+        updates: {
+          url: updateServer.url,
+          codeSigningCertificate: "./certs/certificate.pem",
+          codeSigningMetadata: {keyid: "main", alg: "rsa-v1_5-sha256"},
+          requestHeaders: {
+            "expo-channel-name": "production",
+            "expo-app-id": updateServer.appId,
+            "xprem-branch": "",
+          },
+        },
         scheme: "tetramote",
         orientation: "default",
         userInterfaceStyle: "automatic",

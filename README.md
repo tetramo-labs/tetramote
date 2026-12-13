@@ -76,6 +76,17 @@ it. The macOS app is signed with the team's Developer ID Application certificate
 App Store Connect API key (`ASC_API_KEY_P8_B64`, `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`). macOS keeps the app's
 Screen Recording and Accessibility grants across updates only while it stays signed by the same team.
 
+The phone app also takes over-the-air updates. JavaScript-only fixes reach installed apps without a store
+release, through the update server at `updates.tetramo.com`: run the **OTA update** workflow from `main`
+(`gh workflow run ota-update.yml -f message="…"`), which publishes iOS and Android to the `production` channel.
+A phone downloads the update in the background and uses it from the next launch. An update only loads on builds
+with the same runtime version. `mobile/runtime-version.json` records that version and a hash of every native
+input, including `core/`. `bun runtime-version check` (run by CI and by the workflow) fails when a native input
+changed; that change needs a store release, so run `bun runtime-version bump` and commit the file. When `main` is
+ahead of the store build by a bump, publish the fix from a branch cut at the released commit.
+`mobile/updates.json` and `mobile/certs/certificate.pem` come from the server's setup script, and the publish
+token is the repository secret `EOO_TOKEN`.
+
 ## iPhone Duo
 
 The phone app is designed for the iPhone Duo first and widens rather than switching designs:

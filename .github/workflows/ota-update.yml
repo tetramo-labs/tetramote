@@ -1,0 +1,46 @@
+name: OTA update
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: What this update changes, shown in the update dashboard
+        required: true
+        type: string
+
+concurrency:
+  group: ota-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: bun install --frozen-lockfile
+
+      - name: Confirm the change can ship over the air
+        working-directory: mobile
+        run: bun runtime-version check
+
+      - name: Publish to the production channel
+        working-directory: mobile
+        env:
+          EOO_TOKEN: ${{ secrets.EOO_TOKEN }}
+          RELEASE_CHANNEL: production
+          MESSAGE: ${{ inputs.message }}
+        run: bunx eoas@3.2.8 publish --branch production --platform all --message "$MESSAGE" --packageRunner bunx --nonInteractive
