@@ -88,9 +88,8 @@ impl AccountService {
     }
 
     pub fn join(&self, text: &str) -> Result<(), String> {
-        let key = normalize(text).ok_or(
-            "That isn't an account key. Copy it again from a signed-in device.",
-        )?;
+        let key = normalize(text)
+            .ok_or("That isn't an account key. Copy it again from a signed-in device.")?;
         let settings = self.store.update(|s| {
             s.computers = sync::merge(&seed(&s.hosts), &[], now_ms());
             s.account_key = Some(key.clone());
@@ -170,9 +169,8 @@ impl AccountService {
                     inner.error = None;
                 }
                 None => {
-                    inner.error = Some(
-                        "Can't sync until sharing starts. See the status at the top.".into(),
-                    );
+                    inner.error =
+                        Some("Can't sync until sharing starts. See the status at the top.".into());
                 }
             }
         }

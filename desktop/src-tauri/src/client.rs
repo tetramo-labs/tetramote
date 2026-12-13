@@ -606,10 +606,8 @@ impl ClientService {
                         let _ = frames.send(InvokeResponseBody::Raw(body.to_vec()));
                     }
                 }
-                EVENT_AUDIO => {
-                    if body.len() > AUDIO_HEADER {
-                        self.play(&body[AUDIO_HEADER..]);
-                    }
+                EVENT_AUDIO if body.len() > AUDIO_HEADER => {
+                    self.play(&body[AUDIO_HEADER..]);
                 }
                 _ => {}
             }

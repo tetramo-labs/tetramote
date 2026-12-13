@@ -86,9 +86,8 @@ impl Client {
     }
 
     pub async fn sync(&self, request: SyncRequest) -> Result<crate::sync_net::Round, String> {
-        let keys = crate::sync::AccountKeys::from_text(&request.account_key).ok_or(
-            "That isn't an account key. Copy it again from a signed-in device.",
-        )?;
+        let keys = crate::sync::AccountKeys::from_text(&request.account_key)
+            .ok_or("That isn't an account key. Copy it again from a signed-in device.")?;
         let local = crate::sync::merge(&request.computers, &[], crate::sync::now_ms());
         Ok(crate::sync_net::round(&self.shared.endpoint, &keys, local, crate::sync::now_ms).await)
     }

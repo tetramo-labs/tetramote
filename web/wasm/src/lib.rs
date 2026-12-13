@@ -217,7 +217,9 @@ impl Session {
         let endpoint = self.inner.endpoint.clone();
         future_to_promise(async move {
             let keys = AccountKeys::from_text(&account_key).ok_or_else(|| {
-                JsValue::from_str("That isn't an account key. Copy it again from a signed-in device.")
+                JsValue::from_str(
+                    "That isn't an account key. Copy it again from a signed-in device.",
+                )
             })?;
             let list: Vec<Computer> = serde_json::from_str(&computers).unwrap_or_default();
             let local = sync::merge(&list, &[], sync::now_ms());

@@ -24,7 +24,10 @@ pub fn links_json(hosts: &[SavedHost], now_secs: u64) -> (String, usize) {
         "exportedAt": iso_time(now_secs),
         "computers": computers,
     });
-    (serde_json::to_string_pretty(&file).unwrap_or_default(), count)
+    (
+        serde_json::to_string_pretty(&file).unwrap_or_default(),
+        count,
+    )
 }
 
 pub fn parse_links_json(text: &str) -> Vec<Link> {
@@ -33,7 +36,10 @@ pub fn parse_links_json(text: &str) -> Vec<Link> {
     };
     let items = match &data {
         Value::Array(items) => items.as_slice(),
-        Value::Object(o) => o.get("computers").and_then(Value::as_array).map_or(&[][..], Vec::as_slice),
+        Value::Object(o) => o
+            .get("computers")
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice),
         _ => &[],
     };
     let mut links = BTreeMap::new();
@@ -92,7 +98,10 @@ mod tests {
         assert!(json.contains("2026-11-18T"));
         let links = parse_links_json(&json);
         assert_eq!(links.len(), 1);
-        assert_eq!((links[0].endpoint_id.as_str(), links[0].secret.as_str()), (ID, SECRET));
+        assert_eq!(
+            (links[0].endpoint_id.as_str(), links[0].secret.as_str()),
+            (ID, SECRET)
+        );
     }
 
     #[test]

@@ -189,12 +189,12 @@ mod mac {
     ) {
         let bytes = unsafe { std::slice::from_raw_parts_mut(base, stride * rows) };
         for row in bytes.chunks_exact_mut(stride) {
-            for (column, pixel) in row.chunks_exact_mut(N).enumerate() {
-                pixel.copy_from_slice(if bar.contains(&column) {
-                    &foreground
+            for (column, pixel) in row.as_chunks_mut::<N>().0.iter_mut().enumerate() {
+                *pixel = if bar.contains(&column) {
+                    foreground
                 } else {
-                    &background
-                });
+                    background
+                };
             }
         }
     }

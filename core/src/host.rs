@@ -525,11 +525,11 @@ async fn send_video_frames(
                 let _ = stream.reset(VarInt::from_u32(0));
             }
             let _ =
-                in_flight.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
+                in_flight.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
         });
     }
     while rx.try_recv().is_ok() {
-        let _ = in_flight.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
+        let _ = in_flight.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
     }
 }
 
