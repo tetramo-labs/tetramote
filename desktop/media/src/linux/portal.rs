@@ -64,6 +64,7 @@ impl Portal {
 
     pub fn screen(&self, display_id: Option<u64>) -> Option<Screen> {
         display_id
+            .filter(|&id| id != SCREEN_PICKED_IN_DIALOG)
             .and_then(|id| self.screens.iter().find(|s| s.node_id as u64 == id))
             .or(self.screens.first())
             .copied()
@@ -108,18 +109,24 @@ impl Drop for Portal {
     }
 }
 
+const SCREEN_PICKED_IN_DIALOG: u64 = 0;
+
 pub fn displays() -> Vec<DisplayInfo> {
     match Portal::current() {
         Some(portal) => portal.screens.iter().map(|s| portal.display(s)).collect(),
-        None => vec![DisplayInfo {
-            id: 0,
-            name: "Entire screen".into(),
-            width: 0,
-            height: 0,
-            point_width: 0,
-            point_height: 0,
-            main: true,
-        }],
+        None => vec![screen_picked_in_dialog()],
+    }
+}
+
+fn screen_picked_in_dialog() -> DisplayInfo {
+    DisplayInfo {
+        id: SCREEN_PICKED_IN_DIALOG,
+        name: "Entire screen".into(),
+        width: 0,
+        height: 0,
+        point_width: 0,
+        point_height: 0,
+        main: true,
     }
 }
 
@@ -303,6 +310,9 @@ mod tests {
         let listed = displays();
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].name, "Entire screen");
-        assert_eq!((listed[0].id, listed[0].width), (0, 0));
+        assert_eq!(
+            (listed[0].id, listed[0].width),
+            (SCREEN_PICKED_IN_DIALOG, 0)
+        );
     }
 }
