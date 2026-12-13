@@ -3,9 +3,13 @@ import ExpoModulesCore
 import UIKit
 
 final class DisplayLayerView: UIView {
-  override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
+  override class var layerClass: AnyClass {
+    AVSampleBufferDisplayLayer.self
+  }
 
-  var displayLayer: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
+  var displayLayer: AVSampleBufferDisplayLayer {
+    layer as! AVSampleBufferDisplayLayer
+  }
 }
 
 final class RemoteScreenView: ExpoView {

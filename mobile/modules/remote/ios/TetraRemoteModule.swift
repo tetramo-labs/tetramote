@@ -14,7 +14,9 @@ struct ConnectRequest: Record {
 }
 
 public class TetraRemoteModule: Module {
-  private var session: RemoteSession { RemoteSession.shared }
+  private var session: RemoteSession {
+    RemoteSession.shared
+  }
 
   public func definition() -> ModuleDefinition {
     Name("TetraRemote")

@@ -34,7 +34,9 @@ final class AudioPlayer {
   func setEnabled(_ enabled: Bool) {
     queue.async {
       self.enabled = enabled
-      if !enabled { self.teardown() }
+      if !enabled {
+        self.teardown()
+      }
     }
   }
 
@@ -53,7 +55,9 @@ final class AudioPlayer {
     guard enabled, packet.count > packetHeaderLength else { return }
     let frame = packet.dropFirst(packetHeaderLength)
     guard let audioQueue = audioQueue ?? makeQueue() else { return }
-    if queued >= maxQueuedPackets { return }
+    if queued >= maxQueuedPackets {
+      return
+    }
 
     var buffer: AudioQueueBufferRef?
     guard AudioQueueAllocateBufferWithPacketDescriptions(audioQueue, UInt32(frame.count), 1, &buffer) == noErr,
@@ -86,10 +90,10 @@ final class AudioPlayer {
     let status = AudioQueueNewOutputWithDispatchQueue(&created, &format, 0, queue) { [weak self] aq, buffer in
       AudioQueueFreeBuffer(aq, buffer)
       guard let self else { return }
-      self.queued = max(0, self.queued - 1)
-      if self.queued == 0, self.running {
+      queued = max(0, queued - 1)
+      if queued == 0, running {
         AudioQueuePause(aq)
-        self.running = false
+        running = false
       }
     }
     guard status == noErr, let created else { return nil }

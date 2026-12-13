@@ -91,7 +91,9 @@ final class RemoteSession {
   private func runEvents(_ handle: UInt64) {
     while true {
       guard let event = TetraCore.nextEvent(handle, timeoutMs: 250) else {
-        if currentHandle() != handle { return }
+        if currentHandle() != handle {
+          return
+        }
         continue
       }
       guard let first = event.first, let kind = EventKind(rawValue: first) else { continue }

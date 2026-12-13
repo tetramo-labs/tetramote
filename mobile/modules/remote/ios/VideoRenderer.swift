@@ -31,7 +31,9 @@ final class VideoRenderer {
 
   func detach(_ layer: AVSampleBufferDisplayLayer) {
     queue.async {
-      if self.layer === layer { self.layer = nil }
+      if self.layer === layer {
+        self.layer = nil
+      }
     }
   }
 
@@ -73,9 +75,13 @@ final class VideoRenderer {
 
     var avcc = Data(capacity: payload.count + 16)
     for nal in AnnexB.nalUnits(payload) {
-      switch nal.first.map({ $0 & 0x1f }) {
-      case 7: if nal != sps { sps = Data(nal); format = nil }
-      case 8: if nal != pps { pps = Data(nal); format = nil }
+      switch nal.first.map({ $0 & 0x1F }) {
+      case 7: if nal != sps {
+          sps = Data(nal); format = nil
+        }
+      case 8: if nal != pps {
+          pps = Data(nal); format = nil
+        }
       case 9, nil: break
       default:
         var length = UInt32(nal.count).bigEndian
@@ -100,7 +106,9 @@ final class VideoRenderer {
       return
     }
     renderer.enqueue(sample)
-    if keyframe { waitingForKeyframe = false }
+    if keyframe {
+      waitingForKeyframe = false
+    }
     frames += 1
   }
 
@@ -141,8 +149,12 @@ enum AnnexB {
         if b[i] == 0, b[i + 1] == 0, b[i + 2] == 1 {
           if let s = nalStart {
             var end = i
-            while end > s, b[end - 1] == 0 { end -= 1 }
-            if end > s { units.append(data[(base + s)..<(base + end)]) }
+            while end > s, b[end - 1] == 0 {
+              end -= 1
+            }
+            if end > s {
+              units.append(data[(base + s) ..< (base + end)])
+            }
           }
           i += 3
           nalStart = i
@@ -152,7 +164,7 @@ enum AnnexB {
       }
     }
     if let s = nalStart, s < count {
-      units.append(data[(base + s)..<(base + count)])
+      units.append(data[(base + s) ..< (base + count)])
     }
     return units
   }
@@ -213,7 +225,8 @@ enum AnnexB {
     ) == noErr, let sample else { return nil }
 
     if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true),
-       CFArrayGetCount(attachments) > 0 {
+       CFArrayGetCount(attachments) > 0
+    {
       let dict = unsafeBitCast(CFArrayGetValueAtIndex(attachments, 0), to: CFMutableDictionary.self)
       CFDictionarySetValue(
         dict,

@@ -1,5 +1,5 @@
-@_implementationOnly import TetraCoreFFI
 import Foundation
+@_implementationOnly import TetraCoreFFI
 
 struct TetraCoreError: LocalizedError {
   let errorDescription: String?

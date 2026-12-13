@@ -11,7 +11,11 @@ final class HardwareKeyboard {
   func setEnabled(_ on: Bool) {
     DispatchQueue.main.async {
       self.enabled = on
-      if on { self.attach() } else { self.detach() }
+      if on {
+        self.attach()
+      } else {
+        self.detach()
+      }
     }
   }
 
@@ -38,8 +42,8 @@ final class HardwareKeyboard {
 
   private func bind(_ keyboard: GCKeyboard?) {
     keyboard?.keyboardInput?.keyChangedHandler = { [weak self] _, _, keyCode, pressed in
-      guard let self, self.enabled else { return }
-      self.emit?("onKey", ["usage": keyCode.rawValue, "down": pressed])
+      guard let self, enabled else { return }
+      emit?("onKey", ["usage": keyCode.rawValue, "down": pressed])
     }
   }
 

@@ -21,7 +21,11 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
   func setEnabled(_ on: Bool) {
     DispatchQueue.main.async {
       self.enabled = on
-      if on { self.attach() } else { self.detach() }
+      if on {
+        self.attach()
+      } else {
+        self.detach()
+      }
     }
   }
 
@@ -79,16 +83,16 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
   private func bind(_ mouse: GCMouse?) {
     guard let input = mouse?.mouseInput else { return }
     input.mouseMovedHandler = { [weak self] _, dx, dy in
-      guard let self, self.enabled else { return }
-      self.motion.dx += Double(dx)
-      self.motion.dy -= Double(dy)
-      self.queueFlush()
+      guard let self, enabled else { return }
+      motion.dx += Double(dx)
+      motion.dy -= Double(dy)
+      queueFlush()
     }
     for (index, button) in [input.leftButton, input.rightButton, input.middleButton].enumerated() {
       button?.pressedChangedHandler = { [weak self] _, _, pressed in
-        guard let self, self.enabled, index > 0 || !self.leftFromTouches else { return }
-        self.flush()
-        self.emit?("onMouse", ["type": "button", "button": index, "down": pressed])
+        guard let self, enabled, index > 0 || !leftFromTouches else { return }
+        flush()
+        emit?("onMouse", ["type": "button", "button": index, "down": pressed])
       }
     }
   }
@@ -120,7 +124,9 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
   private func queueFlush() {
     guard !flushQueued else { return }
     let due = lastSent + .milliseconds(8)
-    if due <= .now() { return flush() }
+    if due <= .now() {
+      return flush()
+    }
     flushQueued = true
     DispatchQueue.main.asyncAfter(deadline: due) { [weak self] in
       self?.flushQueued = false
@@ -130,8 +136,12 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
 
   private func flush() {
     guard enabled, motion != (0, 0) || wheel != (0, 0) else { return }
-    if motion != (0, 0) { emit?("onMouse", ["type": "move", "dx": motion.dx, "dy": motion.dy]) }
-    if wheel != (0, 0) { emit?("onMouse", ["type": "scroll", "dx": wheel.dx, "dy": wheel.dy]) }
+    if motion != (0, 0) {
+      emit?("onMouse", ["type": "move", "dx": motion.dx, "dy": motion.dy])
+    }
+    if wheel != (0, 0) {
+      emit?("onMouse", ["type": "scroll", "dx": wheel.dx, "dy": wheel.dy])
+    }
     motion = (0, 0)
     wheel = (0, 0)
     lastSent = .now()
@@ -154,7 +164,9 @@ private final class ClickTouches: UIGestureRecognizer {
       clicks.insert(touch)
       press(true)
     }
-    if clicks.isEmpty { state = .failed }
+    if clicks.isEmpty {
+      state = .failed
+    }
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with _: UIEvent) {
@@ -169,7 +181,9 @@ private final class ClickTouches: UIGestureRecognizer {
     for touch in touches where clicks.remove(touch) != nil {
       press(false)
     }
-    if clicks.isEmpty { state = .failed }
+    if clicks.isEmpty {
+      state = .failed
+    }
   }
 
   override func reset() {
