@@ -14,6 +14,7 @@ export interface RailEntry {
   key: string
   order: number
   actions: RailAction[]
+  allInMenu?: boolean
 }
 
 interface RailToolbarState {
@@ -33,13 +34,13 @@ export const useRailToolbarStore = create<RailToolbarState>()((set) => ({
 
 let nextOrder = 0
 
-export function useRailActions(actions: RailAction[] | null) {
+export function useRailActions(actions: RailAction[] | null, allInMenu = false) {
   const key = useId()
   const [order] = useState(() => nextOrder++)
   const setEntry = useRailToolbarStore((s) => s.set)
   const remove = useRailToolbarStore((s) => s.remove)
   useEffect(() => {
-    if (actions) setEntry({key, order, actions})
+    if (actions) setEntry({key, order, actions, allInMenu})
     else remove(key)
   })
   useEffect(() => () => remove(key), [key, remove])

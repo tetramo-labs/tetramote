@@ -182,7 +182,7 @@ function SessionBody() {
     onResetZoom: resetZoom,
     onSettings: () => push("/settings"),
   })
-  useRailActions(plan.toolbar === "rail" ? actions : [])
+  useRailActions(plan.toolbar === "rail" ? actions : [], keyboardTrackpad && plan.kind === "stacked")
   const bottomRailFits =
     plan.kind === "stacked" &&
     actions.length * RAIL_BUTTON + (actions.length - 1) * RAIL_GAP <= plan.panel.width - 2 * PANEL_PADDING

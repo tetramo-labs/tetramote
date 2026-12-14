@@ -29,7 +29,7 @@ describe("sessionLayout", () => {
     })
   })
 
-  it("gives the keyboard trackpad the folded Duo's whole panel, with no trackpad fitted inside it", () => {
+  it("gives the keyboard trackpad the folded Duo's whole width under the screen, rail included", () => {
     const layout = sessionLayout({
       width: 466,
       height: 678,
@@ -42,7 +42,7 @@ describe("sessionLayout", () => {
     expect(layout).toEqual({
       kind: "stacked",
       video: {x: 0, y: 0, width: 382, height: 238.75},
-      panel: {x: 0, y: 250.75, width: 382, height: 407.25},
+      panel: {x: 0, y: 250.75, width: 466, height: 407.25},
       toolbar: "rail",
     })
   })

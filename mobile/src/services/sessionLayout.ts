@@ -125,7 +125,10 @@ export function sessionLayout({
   if (below >= MIN_PANEL_HEIGHT) {
     const video: Rect = {x: content.x, y: content.y, width: content.width, height: videoHeight}
     const panel: Rect = {x: content.x, y: content.y + videoHeight + PANEL_GAP, width: content.width, height: below}
-    if (keyboard) return {kind: "stacked", video, panel, toolbar: stackedToolbar}
+    if (keyboard) {
+      const underRail = rail ? {...panel, x: 0, width} : panel
+      return {kind: "stacked", video, panel: underRail, toolbar: stackedToolbar}
+    }
     if (!rail) return {kind: "stacked", video, panel, toolbar: stackedToolbar, trackpadAspect: TRACKPAD_ASPECT}
     const trackpad = centredTrackpad(panel, video.y + video.height, height)
     const gap: Rect = {

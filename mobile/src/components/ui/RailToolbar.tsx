@@ -55,7 +55,8 @@ function RailButtons({layout, bottomInset}: {layout: Layout; bottomInset: number
   if (!layout.rail || !entry || entry.actions.length === 0) return null
   const side = {[layout.rail]: RAIL_CENTER_FROM_EDGE - RAIL_BUTTON / 2}
   const top = firstSlotTop(layout, regions)
-  const {shown, overflow} = splitRailActions(entry.actions, railCapacity(layout.height, top, bottomInset))
+  const capacity = entry.allInMenu ? 1 : railCapacity(layout.height, top, bottomInset)
+  const {shown, overflow} = splitRailActions(entry.actions, capacity)
   const more: RailAction = {
     key: "more",
     icon: MoreVertical,
