@@ -59,6 +59,8 @@ const en = {
     trackpad: "Trackpad",
     direct_touch: "Touch",
     keyboard: "Keyboard",
+    leftClick: "click",
+    rightClick: "right click",
     displays: "Displays",
     clipboard: "Clipboard",
     audioOn: "Sound on",

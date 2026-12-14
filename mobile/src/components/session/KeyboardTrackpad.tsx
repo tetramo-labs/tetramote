@@ -1,4 +1,4 @@
-import {SCROLL_BEGAN, SCROLL_CHANGED, SCROLL_ENDED, type InputEvent} from "@tetramote/remote"
+import {MOUSE_LEFT, MOUSE_RIGHT, SCROLL_BEGAN, SCROLL_CHANGED, SCROLL_ENDED, type InputEvent} from "@tetramote/remote"
 import * as Haptics from "expo-haptics"
 import {useEffect, useMemo, useRef, useState, type ReactNode} from "react"
 import {Keyboard as KeyboardIcon} from "lucide-react-native"
@@ -11,6 +11,7 @@ import {Text} from "@/components/ignite/Text"
 import {useStickyModifiers} from "@/components/session/useHardwareKeyboard"
 import {movePointerBy, playMomentum, useInputGesture, type ZoomControls} from "@/components/session/useInputGesture"
 import {useAppTheme} from "@/contexts/ThemeContext"
+import {translate} from "@/i18n"
 import {hardwareMouse} from "@/services/hardwareMouse"
 import {
   GAP_RATIO,
@@ -24,7 +25,7 @@ import {
 } from "@/services/keyboardLayout"
 import {KEY, keyPress} from "@/services/keys"
 import {sendInput} from "@/services/remote"
-import {pointerGain} from "@/services/trackpad"
+import {ClickCounter, pointerGain} from "@/services/trackpad"
 import {useSessionStore} from "@/stores/session"
 import {getSetting, useSetting} from "@/stores/settings"
 
@@ -104,6 +105,8 @@ export function KeyboardTrackpad({
   const touches = useRef<Touches>(idle())
   const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const momentum = useRef<(() => void) | null>(null)
+  const clickCounter = useRef(new ClickCounter()).current
+  const heldClicks = useRef(1)
   const pointWidth = video?.pointWidth ?? 0
   const owned = pointerMode === "absolute"
 
@@ -310,13 +313,29 @@ export function KeyboardTrackpad({
     setSize({width, height})
   }
 
+  const placed = (): InputEvent[] =>
+    owned ? [{kind: "moveTo", x: zoomControls.pointer.value.x, y: zoomControls.pointer.value.y}] : []
+  const pressButton = (button: number) => {
+    const clicks = button === MOUSE_LEFT ? clickCounter.register(Date.now(), 0, 0) : 1
+    heldClicks.current = clicks
+    sendInput([...placed(), {kind: "button", button, down: true, clicks}])
+  }
+  const releaseButton = (button: number) =>
+    sendInput([{kind: "button", button, down: false, clicks: heldClicks.current}])
+
   const radius = Math.max(6, keyWidth * 0.16)
-  const rowKey = (label: string, active: boolean, onPress: () => void) => (
+  const rowKey = (
+    label: string,
+    active: boolean,
+    handlers: {onPress?: () => void; onPressIn?: () => void; onPressOut?: () => void},
+  ) => (
     <Pressable
-      onPress={() => {
+      onPressIn={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-        onPress()
+        handlers.onPressIn?.()
       }}
+      onPress={handlers.onPress}
+      onPressOut={handlers.onPressOut}
       accessibilityRole="keyboardkey"
       accessibilityLabel={label}
       className="items-center justify-center"
@@ -347,8 +366,18 @@ export function KeyboardTrackpad({
     <View className="flex-1 justify-end" onLayout={onLayout}>
       <View className="flex-row items-center" style={{height: topRow, marginBottom: gap, gap}}>
         <View className="flex-1 flex-row items-center">{leading}</View>
-        {rowKey(FN_LABEL, fn, () => setFn((on) => !on))}
-        {rowKey(ESC_LABEL, false, () => sendInput(keyPress(KEY.escape, useStickyModifiers.getState().consume())))}
+        {rowKey(translate("session:leftClick"), false, {
+          onPressIn: () => pressButton(MOUSE_LEFT),
+          onPressOut: () => releaseButton(MOUSE_LEFT),
+        })}
+        {rowKey(translate("session:rightClick"), false, {
+          onPressIn: () => pressButton(MOUSE_RIGHT),
+          onPressOut: () => releaseButton(MOUSE_RIGHT),
+        })}
+        {rowKey(FN_LABEL, fn, {onPress: () => setFn((on) => !on)})}
+        {rowKey(ESC_LABEL, false, {
+          onPress: () => sendInput(keyPress(KEY.escape, useStickyModifiers.getState().consume())),
+        })}
       </View>
       <GestureDetector gesture={pointing ? gesture.pointing : gesture.keys}>
         <View
