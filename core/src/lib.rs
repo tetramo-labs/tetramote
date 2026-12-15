@@ -4,6 +4,8 @@
 #[cfg(feature = "native")]
 pub mod client;
 #[cfg(feature = "native")]
+mod files;
+#[cfg(feature = "native")]
 pub mod host;
 pub mod input;
 pub mod link;

@@ -1,5 +1,4 @@
 import {
-  ClipboardList,
   Ellipsis,
   Hand,
   Keyboard,
@@ -10,6 +9,7 @@ import {
   Settings,
   Volume2,
   VolumeX,
+  WandSparkles,
   X,
   ZoomOut,
 } from "lucide-react-native"
@@ -32,7 +32,7 @@ interface SessionActionHandlers {
   onDisconnect: () => void
   onKeyboard: () => void
   onDisplays: () => void
-  onClipboard: () => void
+  onActions: () => void
   onResetZoom: () => void
   onSettings: () => void
 }
@@ -43,7 +43,7 @@ export function useSessionActions({
   onDisconnect,
   onKeyboard,
   onDisplays,
-  onClipboard,
+  onActions,
   onResetZoom,
   onSettings,
 }: SessionActionHandlers): RailAction[] {
@@ -52,13 +52,14 @@ export function useSessionActions({
   const fullScreen = useSessionStore((s) => s.fullScreen)
   const setFullScreen = useSessionStore((s) => s.setFullScreen)
   const audio = useSessionStore((s) => s.audio)
+  const practice = useSessionStore((s) => s.practice)
   const displays = useSessionStore((s) => s.displays.length)
   const used = (fn: () => void) => () => {
     onUse()
     fn()
   }
 
-  return [
+  const actions: RailAction[] = [
     {key: "disconnect", icon: X, label: translate("session:disconnect"), onPress: onDisconnect},
     {
       key: "mode",
@@ -70,7 +71,7 @@ export function useSessionActions({
     ...(displays > 1
       ? [{key: "displays", icon: Monitor, label: translate("session:displays"), onPress: used(onDisplays)}]
       : []),
-    {key: "clipboard", icon: ClipboardList, label: translate("session:clipboard"), onPress: used(onClipboard)},
+    {key: "actions", icon: WandSparkles, label: translate("session:actions"), onPress: used(onActions)},
     {
       key: "audio",
       icon: audio ? Volume2 : VolumeX,
@@ -88,6 +89,7 @@ export function useSessionActions({
       onPress: used(() => setFullScreen(!fullScreen)),
     },
   ]
+  return practice ? actions.filter((a) => a.key !== "audio") : actions
 }
 
 export function SessionToolbar({actions, vertical}: {actions: RailAction[]; vertical: boolean}) {

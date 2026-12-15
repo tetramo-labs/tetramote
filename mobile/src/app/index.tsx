@@ -16,7 +16,7 @@ import {useAppTheme} from "@/contexts/ThemeContext"
 import {usePageGutters} from "@/hooks/useLayout"
 import {translate} from "@/i18n"
 import {parsePairingUrl} from "@/services/pairingUrl"
-import {connectTo} from "@/services/remote"
+import {connectTo, startPractice} from "@/services/remote"
 import {useHostsStore, type PairedMac} from "@/stores/hosts"
 import {useNavigationStore} from "@/stores/navigation"
 
@@ -94,6 +94,15 @@ export default function HomeScreen() {
           )}
         />
       )}
+      <Button
+        tx="home:practice"
+        preset="secondary"
+        style={{marginBottom: 8}}
+        onPress={() => {
+          startPractice()
+          push("/session")
+        }}
+      />
       <Button
         tx="home:pair"
         onPress={() => pairSheet.current?.present()}

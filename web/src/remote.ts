@@ -22,6 +22,9 @@ export interface Display {
 }
 
 export type HostMessage =
+  | {t: "tools"; platform: string; files: boolean}
+  | {t: "apps"; apps: {id: number; name: string; active: boolean; icon: string}[]}
+  | {t: "actionFailed"; action: string}
   | {t: "welcome"; hostName: string}
   | {t: "status"; screenRecording: boolean; accessibility: boolean}
   | {t: "displays"; displays: Display[]; active: number}

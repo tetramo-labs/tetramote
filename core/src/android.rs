@@ -103,6 +103,17 @@ pub extern "system" fn Java_com_tetramote_remote_TetraNative_clientDisconnect(
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_tetramote_remote_TetraNative_clientTransfer(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    request: JString,
+) -> jstring {
+    let request = from_jstring(&mut env, &request);
+    to_jstring(&mut env, ffi::client_transfer(handle as u64, &request))
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_tetramote_remote_TetraNative_clientSendControl(
     mut env: JNIEnv,
     _class: JClass,

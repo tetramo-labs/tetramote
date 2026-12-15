@@ -124,6 +124,17 @@ impl Client {
         }
     }
 
+    pub async fn transfer(
+        &self,
+        path: std::path::PathBuf,
+        name: Option<String>,
+    ) -> Result<String, String> {
+        let session = self
+            .session()
+            .ok_or("Connect to a computer and try again.")?;
+        crate::files::transfer(&session.conn, path, name).await
+    }
+
     pub fn send_control(&self, json: &[u8]) -> i32 {
         match self.session() {
             Some(s) if s.control_tx.send(json.to_vec()).is_ok() => SEND_OK,

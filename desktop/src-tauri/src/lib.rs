@@ -12,6 +12,7 @@ mod quality;
 mod relaunch;
 mod store;
 mod system;
+mod tools;
 mod tray;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -80,6 +81,7 @@ pub fn run() {
             let handle = app.handle().clone();
             let watch = relaunch.clone();
             let host = HostService::new(
+                Some(app.handle().clone()),
                 Box::new(move |state| {
                     watch.observe(tetra_media::Permissions {
                         screen_recording: state.screen_recording,
@@ -169,6 +171,7 @@ pub fn run() {
             commands::client_disconnect,
             commands::viewer_attach,
             commands::viewer_input,
+            commands::viewer_apps,
             commands::viewer_select_display,
             commands::viewer_set_audio,
             commands::viewer_set_hide_local_pointer,

@@ -18,6 +18,7 @@ export type SessionLayout =
   | {
       kind: "stacked"
       video: Rect
+      dock?: Rect
       panel: Rect
       toolbar: "rail" | "panel" | "bottomRail"
       trackpad?: Rect
@@ -42,6 +43,7 @@ export interface SessionLayoutInput {
   fold: Rect | null
   halfOpen?: boolean
   fullScreen?: boolean
+  dock?: boolean
   keyboard?: boolean
 }
 
@@ -88,7 +90,45 @@ function splitAt(content: Rect, crease: Rect, aspect: number): {video: Rect; pan
   return {video, panel, gap}
 }
 
-export function sessionLayout({
+export const DOCK_HEIGHT = 46
+
+export function sessionLayout(input: SessionLayoutInput): SessionLayout {
+  const layout = baseLayout(input)
+  if (!input.dock || layout.kind !== "stacked") return layout
+  const {video, panel} = layout
+  const x = input.insets.left
+  const width = input.width - x - input.insets.right
+  const screenBottom = video.y + video.height
+  const crease = horizontalFold(input.fold, {
+    x,
+    y: input.insets.top,
+    width,
+    height: input.height - input.insets.bottom - input.insets.top,
+  })
+  if (crease || layout.toolbar === "bottomRail") {
+    const bottom = crease?.y ?? panel.y
+    if (bottom - input.insets.top < DOCK_HEIGHT + 60) return layout
+    const dock = {x, width, height: DOCK_HEIGHT, y: bottom - DOCK_HEIGHT}
+    const screen = fitInside(
+      {x, y: input.insets.top, width, height: Math.max(0, dock.y - input.insets.top)},
+      input.aspect,
+    )
+    return {...layout, video: screen, dock, gap: undefined}
+  }
+  const shift = DOCK_HEIGHT - PANEL_GAP
+  if (panel.height - shift < MIN_PANEL_HEIGHT) return layout
+  const dock = {x, width, y: screenBottom, height: DOCK_HEIGHT}
+  const next = {...panel, y: panel.y + shift, height: panel.height - shift}
+  return {
+    ...layout,
+    panel: next,
+    dock,
+    gap: undefined,
+    ...(layout.trackpad && {trackpad: centredTrackpad(next, next.y, input.height)}),
+  }
+}
+
+function baseLayout({
   width,
   height,
   insets,

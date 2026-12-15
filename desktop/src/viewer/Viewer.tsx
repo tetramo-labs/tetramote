@@ -148,6 +148,13 @@ export function Viewer() {
   )
   const status = client?.status
   const connected = status?.kind === "connected"
+  const hasApps = connected && !!client?.apps
+  useEffect(() => {
+    if (!hasApps) return
+    void api.apps()
+    const timer = setInterval(() => void api.apps(), 2500)
+    return () => clearInterval(timer)
+  }, [hasApps])
   const name = status && status.kind !== "idle" ? status.name : ""
   const path = status?.kind === "connected" ? (status.path === "relay" ? "Relay" : "Direct") : null
   const rtt = status?.kind === "connected" && status.rttMs !== null ? `${status.rttMs} ms` : null
@@ -183,6 +190,25 @@ export function Viewer() {
           <ChevronDown size={12} />
         </button>
         <div className="flex-1" />
+        {connected && client?.apps && client.apps.length > 0 && (
+          <select
+            aria-label="Switch app"
+            className="max-w-32 rounded-md bg-[#2e2e2e] px-2 py-1"
+            value={client.apps.find((a) => a.active)?.id ?? ""}
+            onChange={(e) => {
+              void api.apps(Number(e.target.value))
+              e.target.blur()
+            }}>
+            <option value="" disabled>
+              Switch app
+            </option>
+            {client.apps.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        )}
         {client && client.displays.length > 1 && (
           <select
             value={client.activeDisplay ?? ""}

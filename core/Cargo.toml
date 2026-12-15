@@ -11,7 +11,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
 default = ["native"]
-native = ["sync-iroh", "iroh/default", "dep:iroh-tickets", "dep:n0-watcher", "tokio/rt-multi-thread", "tokio/net", "tokio/macros", "tokio/time"]
+native = ["tokio/fs", "dep:tempfile", "sync-iroh", "iroh/default", "dep:iroh-tickets", "dep:n0-watcher", "tokio/rt-multi-thread", "tokio/net", "tokio/macros", "tokio/time"]
 sync-iroh = ["dep:iroh", "dep:n0-future"]
 
 [dependencies]
@@ -23,6 +23,7 @@ n0-future = { version = "0.3", optional = true }
 n0-watcher = { version = "*", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tempfile = { version = "3", optional = true }
 tokio = { version = "1", features = ["io-util", "sync"] }
 web-time = "1"
 

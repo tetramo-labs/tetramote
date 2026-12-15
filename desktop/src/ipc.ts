@@ -49,6 +49,7 @@ export interface RemoteDisplay {
 export interface ClientState {
   status: ClientStatus
   hosts: SavedHost[]
+  apps: {id: number; name: string; active: boolean}[] | null
   displays: RemoteDisplay[]
   activeDisplay: number | null
   video: {width: number; height: number; displayId: number} | null
@@ -120,6 +121,7 @@ export const api = {
   clientDisconnect: () => invoke<void>("client_disconnect"),
   attach: (frames: Channel<ArrayBuffer>) => invoke<void>("viewer_attach", {frames}),
   input: (events: ViewerInput[]) => invoke<void>("viewer_input", {events}),
+  apps: (id?: number) => invoke<void>("viewer_apps", {id: id ?? null}),
   selectDisplay: (id: number) => invoke<void>("viewer_select_display", {id}),
   setAudio: (enabled: boolean) => invoke<void>("viewer_set_audio", {enabled}),
   setHideLocalPointer: (hide: boolean) => invoke<void>("viewer_set_hide_local_pointer", {hide}),

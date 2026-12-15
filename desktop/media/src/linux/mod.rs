@@ -1,4 +1,5 @@
 mod audio;
+pub mod awake;
 mod capture;
 mod input;
 mod portal;

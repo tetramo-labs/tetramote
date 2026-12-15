@@ -6758,6 +6758,7 @@ dependencies = [
  "ndk-context",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "web-time",
 ]
@@ -6768,6 +6769,7 @@ version = "0.1.0"
 dependencies = [
  "ashpd",
  "audiopus",
+ "cc",
  "cpal",
  "dispatch2",
  "libc",

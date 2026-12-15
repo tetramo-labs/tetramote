@@ -94,6 +94,26 @@ pub(crate) fn client_connect(id: u64, request_json: &str) -> i32 {
     })
 }
 
+pub(crate) fn client_transfer(id: u64, request: &str) -> String {
+    #[derive(serde::Deserialize)]
+    struct Request {
+        path: std::path::PathBuf,
+        name: Option<String>,
+    }
+    let result = serde_json::from_str::<Request>(request)
+        .map_err(|_| "Couldn't read the file path. Choose the file again.".to_string())
+        .and_then(|r| {
+            with_client(id, Err("Reconnect and try again.".into()), |c| {
+                runtime().block_on(c.transfer(r.path, r.name))
+            })
+        });
+    match result {
+        Ok(name) => serde_json::json!({"name": name}),
+        Err(error) => serde_json::json!({"error":error}),
+    }
+    .to_string()
+}
+
 pub(crate) fn client_sync(id: u64, request_json: &str) -> String {
     let not_running =
         || "Tetramote's connection engine isn't running. Restart Tetramote.".to_string();
@@ -385,6 +405,17 @@ pub unsafe extern "C" fn tetra_normalize_account_key(text: *const c_char) -> *mu
         Some(key) => into_raw(key),
         None => std::ptr::null_mut(),
     }
+}
+
+/// # Safety
+/// `request_json` must be null or a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn tetra_client_transfer(
+    id: u64,
+    request_json: *const c_char,
+) -> *mut c_char {
+    let request = read(request_json).unwrap_or_default();
+    into_raw(guard(String::new(), || client_transfer(id, &request)))
 }
 
 /// Blocks for one sync round. `request_json` is `{"accountKey", "computers"}`; the result is JSON with

@@ -93,3 +93,14 @@ export function momentumSteps(vx: number, vy: number, decay = 0.92, minStep = 0.
   }
   return steps
 }
+
+export function windowZoom(frame: Size, rect: [number, number, number, number] | null) {
+  const [x, y, w, h] = rect ?? [0, 0, 1, 1]
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return {zoom: 1, x: 0, y: 0}
+  const zoom = Math.max(1, Math.min(4, 1 / w, 1 / h))
+  return {
+    zoom,
+    x: clampOffset((0.5 - x - w / 2) * frame.width * zoom, frame.width, frame.width, zoom),
+    y: clampOffset((0.5 - y - h / 2) * frame.height * zoom, frame.height, frame.height, zoom),
+  }
+}

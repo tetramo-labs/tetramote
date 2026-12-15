@@ -9,11 +9,13 @@ import {
 } from "@tetramote/remote"
 import * as Device from "expo-device"
 import {Dimensions, PixelRatio} from "react-native"
+import Toast from "react-native-toast-message"
 
 import {translate, type TxKeyPath} from "@/i18n"
 import {track, type ConnectionError} from "@/services/analytics"
 import {loadSecretKey} from "@/services/identity"
 import type {PairingCode} from "@/services/pairingUrl"
+import {initialPractice, practiceInput, usePractice} from "@/services/practice"
 import {useHostsStore, type PairedMac} from "@/stores/hosts"
 import {useSessionStore, type SessionTarget} from "@/stores/session"
 import {getSetting} from "@/stores/settings"
@@ -67,11 +69,20 @@ function subscribe() {
   subscribed = true
   remote.addListener("onState", ({json}) => {
     const state = parse<RemoteState>(json)
-    if (state) handleState(state)
+    if (state && !useSessionStore.getState().practice) handleState(state)
   })
   remote.addListener("onControl", ({json}) => {
     const message = parse<HostMessage>(json)
-    if (message) useSessionStore.getState().applyHostMessage(message)
+    const session = useSessionStore.getState()
+    if (!message || session.practice) return
+    if (message.t === "actionFailed") {
+      Toast.show({
+        type: "error",
+        text1: translate(message.action === "fitWindow" ? "session:fitFailed" : "session:actionFailed"),
+      })
+      return
+    }
+    session.applyHostMessage(message)
   })
   remote.addListener("onStats", (stats) => useSessionStore.getState().setStats(stats))
 }
@@ -188,6 +199,23 @@ export async function restart(): Promise<void> {
   await ensureStarted()
 }
 
+export function startPractice() {
+  usePractice.setState(initialPractice)
+  const session = useSessionStore.getState()
+  session.end()
+  useSessionStore.setState({
+    phase: "connected",
+    practice: true,
+    fullScreen: false,
+    inputMode: "trackpad",
+    video: {width: 800, height: 500, pointWidth: 800, pointHeight: 500, displayId: 0},
+    apps: [
+      {id: 1, name: translate("practice:notes"), icon: "", active: true},
+      {id: 2, name: translate("practice:guide"), icon: "", active: false},
+    ],
+  })
+}
+
 export async function connectTo(host: PairedMac): Promise<void> {
   await startSession({
     id: host.id,
@@ -240,16 +268,28 @@ export function disconnect() {
   wantSession = false
   if (reconnectTimer) clearTimeout(reconnectTimer)
   reconnectTimer = null
-  remote.disconnect()
+  if (!useSessionStore.getState().practice) remote.disconnect()
   useSessionStore.getState().end()
 }
 
 export function send(message: PhoneMessage) {
+  const session = useSessionStore.getState()
+  if (session.practice) {
+    if (message.t === "activateApp")
+      useSessionStore.setState({apps: session.apps.map((a) => ({...a, active: a.id === message.id}))})
+    if (message.t === "fitWindow" || message.t === "restoreWindows")
+      usePractice.setState({fitted: message.t === "fitWindow"})
+    return
+  }
   remote.sendControl(JSON.stringify(message))
 }
 
 export function sendInput(events: InputEvent[]) {
   if (events.length === 0) return
+  if (useSessionStore.getState().practice) {
+    usePractice.setState((s) => practiceInput(s, events))
+    return
+  }
   remote.sendInput(encodeInput(events))
 }
 

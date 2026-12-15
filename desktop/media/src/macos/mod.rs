@@ -5,6 +5,7 @@ mod input;
 mod permissions;
 mod pointer;
 mod video;
+pub mod workspace;
 
 use std::sync::Arc;
 

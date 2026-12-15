@@ -153,6 +153,7 @@ pub enum AccountChange {
 pub type AccountListener = Box<dyn Fn(AccountChange) + Send + Sync>;
 
 pub struct HostService {
+    app: Option<tauri::AppHandle>,
     notify: Notify,
     store: Arc<Store>,
     inner: Mutex<Inner>,
@@ -162,8 +163,9 @@ pub struct HostService {
 }
 
 impl HostService {
-    pub fn new(notify: Notify, store: Arc<Store>) -> Arc<Self> {
+    pub fn new(app: Option<tauri::AppHandle>, notify: Notify, store: Arc<Store>) -> Arc<Self> {
         Arc::new(Self {
+            app,
             notify,
             store,
             inner: Mutex::new(Inner {
@@ -432,6 +434,7 @@ impl HostService {
     }
 
     fn pump(self: &Arc<Self>, generation: u64, host: &Arc<Host>, rx: mpsc::Receiver<Vec<u8>>) {
+        let mut tools = crate::tools::SessionTools::default();
         while let Ok(event) = rx.recv() {
             if self.inner.lock().unwrap().generation != generation {
                 return;
@@ -442,11 +445,27 @@ impl HostService {
             match kind {
                 EVENT_STATE => {
                     if let Ok(v) = serde_json::from_slice::<Value>(body) {
+                        match v["type"].as_str() {
+                            Some("peerConnected") => {
+                                tools = crate::tools::SessionTools::default();
+                                if let Some(app) = self.app.as_ref().filter(|_| !test_pattern()) {
+                                    tools = crate::tools::SessionTools::start(app, host);
+                                }
+                            }
+                            Some("peerDisconnected") => {
+                                tools = crate::tools::SessionTools::default()
+                            }
+                            _ => {}
+                        }
                         self.on_state(host, &v);
                     }
                 }
                 EVENT_CONTROL => {
                     if let Ok(v) = serde_json::from_slice::<Value>(body) {
+                        let display = self.inner.lock().unwrap().display.as_ref().map(|d| d.id);
+                        if let Some(reply) = tools.control(display, &v) {
+                            send(host, &reply);
+                        }
                         self.on_control(host, &v);
                     }
                 }

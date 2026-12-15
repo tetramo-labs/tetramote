@@ -1,4 +1,4 @@
-import type {HostMessage, MacDisplay, PathKind, StreamStats} from "@tetramote/remote"
+import type {HostMessage, MacDisplay, RemoteApp, PathKind, StreamStats} from "@tetramote/remote"
 import {create} from "zustand"
 
 import type {InputMode} from "@/stores/settings"
@@ -30,6 +30,11 @@ export interface PointerShape {
 }
 
 interface SessionState {
+  pickingFile: boolean
+  practice: boolean
+  tools: Extract<HostMessage, {t: "tools"}> | null
+  apps: RemoteApp[]
+  fitted: Extract<HostMessage, {t: "window"}> | null
   phase: SessionPhase
   target: SessionTarget | null
   path: PathKind | null
@@ -58,6 +63,11 @@ interface SessionState {
 }
 
 const empty = {
+  pickingFile: false,
+  practice: false,
+  tools: null,
+  apps: [],
+  fitted: null,
   phase: "idle" as SessionPhase,
   target: null,
   path: null,
@@ -78,11 +88,21 @@ export const useSessionStore = create<SessionState>()((set) => ({
   audio: true,
   inputMode: "trackpad",
   fullScreen: false,
-  setPhase: (phase, error = null) => set({phase, error}),
+  setPhase: (phase, error = null) =>
+    set({phase, error, ...(phase !== "connected" && {tools: null, apps: [], fitted: null})}),
   begin: (target, inputMode, fullScreen) => set({...empty, phase: "connecting", target, inputMode, fullScreen}),
   setPath: (path, rttMs) => set({path, rttMs}),
   applyHostMessage: (message) => {
     switch (message.t) {
+      case "tools":
+        set({tools: message})
+        break
+      case "apps":
+        set({apps: message.apps})
+        break
+      case "window":
+        set({fitted: message})
+        break
       case "status":
         set({screenRecording: message.screenRecording, accessibility: message.accessibility})
         break

@@ -177,6 +177,12 @@ pub fn mac_key_code(dom_code: &str) -> Option<u16> {
 
 pub mod keymap;
 
+#[cfg(target_os = "macos")]
+pub use macos::workspace::Workspace;
+
+#[cfg(target_os = "linux")]
+pub use linux::awake::Awake;
+
 #[cfg(test)]
 mod tests {
     use super::*;

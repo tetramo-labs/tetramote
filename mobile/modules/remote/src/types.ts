@@ -24,7 +24,20 @@ export interface MacDisplay {
   main: boolean
 }
 
+export interface RemoteApp {
+  id: number
+  name: string
+  icon: string
+  active: boolean
+}
+
+export type MediaKey = "quieter" | "mute" | "louder" | "previous" | "play" | "next"
+
 export type HostMessage =
+  | {t: "tools"; platform: "macos" | "windows" | "linux"; files: boolean}
+  | {t: "apps"; apps: RemoteApp[]}
+  | {t: "window"; rect: [number, number, number, number] | null; displayId?: number}
+  | {t: "actionFailed"; action: string}
   | {t: "welcome"; v: number; hostName: string; paired: boolean}
   | {t: "status"; screenRecording: boolean; accessibility: boolean}
   | {t: "displays"; displays: MacDisplay[]; active: number}
@@ -42,6 +55,11 @@ export type HostMessage =
   | {t: "pointer"; png: string; width: number; height: number; hotX: number; hotY: number}
 
 export type PhoneMessage =
+  | {t: "getApps"; refresh?: boolean}
+  | {t: "activateApp"; id: number}
+  | {t: "fitWindow"; width: number; height: number}
+  | {t: "restoreWindows"}
+  | {t: "mediaKey"; key: MediaKey}
   | ({t: "stream"} & StreamPrefs)
   | {t: "clipboard"; text: string}
   | {t: "getClipboard"}

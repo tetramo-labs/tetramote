@@ -59,6 +59,12 @@ public class TetraRemoteModule: Module {
       TetraCore.normalizeAccountKey(text)
     }
 
+    AsyncFunction("transfer") { (json: String, promise: Promise) in
+      DispatchQueue.global(qos: .utility).async {
+        promise.resolve(self.session.transfer(json))
+      }
+    }
+
     AsyncFunction("sync") { (json: String, promise: Promise) in
       DispatchQueue.global(qos: .utility).async {
         promise.resolve(self.session.syncBlocking(json))

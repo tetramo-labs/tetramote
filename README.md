@@ -104,6 +104,25 @@ The phone app is designed for the iPhone Duo first and widens rather than switch
 
 `duoctl` (`brew install skarol/tap/duoctl`) folds, rotates, taps and screenshots the Duo simulator.
 
+## Session tools
+
+Choose **Try the keyboard and trackpad** on the phone to practice typing, clicking, dragging, scrolling
+and switching apps on a local desktop without pairing. In a live session, open **Actions** with the wand
+in the dock or toolbar. The available controls depend on the host.
+
+- On a Mac, tap a running app or swipe along the dock to switch. The desktop and web viewers also have
+  an app picker. **Fit window** resizes the focused window and zooms the phone to it. **Restore windows**
+  returns fitted windows to their original frames. Disconnecting does this too. Allow Accessibility on
+  the Mac and use a resizable window outside macOS full screen.
+- Actions includes clipboard and editing shortcuts. Mac hosts also support screenshots, playback, volume
+  and locking. Screenshots use the Mac's screenshot settings.
+- Paired phones can send files, photos and new camera shots to **Downloads/Tetramote**. **Get file**
+  opens a picker on the host. Choose the file through the remote screen and save or share it on the phone.
+  Transfers support one file at a time up to 2 GiB. Browser guests cannot transfer files.
+- During a session the Mac requests that its display stay awake. Windows keeps the system and display
+  awake during capture. Linux requests idle inhibition when `systemd-inhibit` is installed. Disconnecting
+  releases the request. Closing a laptop lid can still put it to sleep.
+
 ## Pairing and trust
 
 1. The shared computer keeps an iroh key and a 128-bit link secret in the system keychain, and shows

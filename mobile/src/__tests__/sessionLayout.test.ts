@@ -228,3 +228,46 @@ describe("sessionLayout", () => {
     expect(sessionLayout(input)).toEqual(expected)
   })
 })
+
+describe("application dock", () => {
+  it("keeps the dock clear of the rail and leaves the keys full width", () => {
+    const layout = sessionLayout({
+      width: 466,
+      height: 678,
+      insets: {...none, bottom: 20, right: 84},
+      rail: "right",
+      aspect: 1.6,
+      fold: null,
+      keyboard: true,
+      dock: true,
+    })
+    expect(layout).toMatchObject({
+      dock: {x: 0, y: 238.75, width: 382, height: 46},
+      panel: {x: 0, y: 284.75, width: 466, height: 373.25},
+    })
+  })
+
+  it("reserves space above a crease without moving the keyboard", () => {
+    const layout = sessionLayout({
+      width: 640,
+      height: 800,
+      insets: none,
+      rail: null,
+      aspect: 1.6,
+      fold: {x: 0, y: 390, width: 640, height: 20},
+      keyboard: true,
+      dock: true,
+    })
+    expect(layout).toMatchObject({
+      video: near({x: 44.8, y: 0, width: 550.4, height: 344}),
+      dock: {x: 0, y: 344, width: 640, height: 46},
+      panel: {x: 0, y: 410, width: 640, height: 390},
+    })
+  })
+
+  it("leaves a sideways screen unobstructed", () => {
+    expect(
+      sessionLayout({width: 950, height: 660, insets: none, rail: "left", aspect: 1.6, fold: null, dock: true}).kind,
+    ).toBe("overlay")
+  })
+})

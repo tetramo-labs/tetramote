@@ -144,7 +144,7 @@ module.exports = ({config}: ConfigContext): ExpoConfig =>
           supportsTablet: false,
           requireFullScreen: false,
           infoPlist: {
-            NSCameraUsageDescription: "Tetramote uses the camera to scan the pairing code your computer shows.",
+            NSCameraUsageDescription: "Scan pairing codes and take photos to send to your computer.",
             NSLocalNetworkUsageDescription:
               "Tetramote connects straight to your computer when it is on the same network.",
             UIBackgroundModes: ["audio"],
@@ -175,11 +175,16 @@ module.exports = ({config}: ConfigContext): ExpoConfig =>
         },
         plugins: [
           "expo-router",
-          "expo-secure-store",
           [
-            "expo-camera",
-            {cameraPermission: "Tetramote uses the camera to scan the pairing code your computer shows."},
+            "expo-image-picker",
+            {
+              photosPermission: "Choose photos to send to your computer.",
+              cameraPermission: "Scan pairing codes and take photos to send to your computer.",
+              microphonePermission: false,
+            },
           ],
+          "expo-secure-store",
+          ["expo-camera", {cameraPermission: "Scan pairing codes and take photos to send to your computer."}],
           [
             "expo-splash-screen",
             {

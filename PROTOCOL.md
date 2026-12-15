@@ -71,6 +71,7 @@ other becomes a removal stamped with its `updatedAt`. Removals are kept for 90 d
 | Channel | Opened by | Carries |
 | --- | --- | --- |
 | Control bi-stream | phone, first | Length-prefixed JSON messages both ways |
+| File bi-stream | paired viewer, after `tools.files` | One file per stream, requested by the viewer |
 | Input uni-stream | phone, after `welcome` | First byte `0x10`, then input records |
 | One uni-stream per video frame | Mac | First byte `0x01`, frame header, H.264 access unit |
 | Datagrams | Mac | First byte `0x02`, audio packet |
@@ -100,9 +101,36 @@ device's connection replaces it, 3 when the device is removed, and 4 when the li
 | `setAudio` | phone → Mac | `enabled` |
 | `stream` | phone → Mac | the same object as `hello`'s `stream`; the Mac restarts the stream to match. Without one, the Mac streams up to 2560 pixels at 8 to 20 Mbps |
 | `cursor` | phone → Mac | `shown`: whether the Mac draws its pointer into the video (true until a viewer sends this; a viewer that shows its own pointer sends false). A Mac that can't change it mid-stream (Linux) keeps drawing it |
+| `tools` | host → viewer | `platform` (`macos`, `windows` or `linux`), `files` (whether the viewer may open file streams). Only macOS offers the following workspace controls |
+| `getApps` | viewer → Mac | `refresh` (optional boolean). Request the running apps, even if unchanged when true |
+| `apps` | Mac → viewer | `apps` (up to 48 entries with numeric process `id`, `name`, `active` and `icon`, a standard base64 PNG or an empty string) |
+| `activateApp` | viewer → Mac | `id` of a running graphical app |
+| `fitWindow` | viewer → Mac | `width`, `height` of the viewing area in logical points. Move and resize the focused window on the streamed display |
+| `restoreWindows` | viewer → Mac | Restore the original frames of windows fitted this session. The host also restores on disconnect or replacement |
+| `window` | Mac → viewer | After fit, `displayId` and `rect` as [x, y, width, height] relative to that display, with a top-left origin and 1 for its full extent. After restore, `rect` is null |
+| `mediaKey` | viewer → Mac | `key` (`previous`, `play`, `next`, `quieter`, `mute` or `louder`) |
+| `actionFailed` | Mac → viewer | `action`, the failed request's message type |
 | `keyframe` | phone → Mac | (none); the phone lost a frame and needs a keyframe |
 
 A side ignores message types it does not know.
+
+### File streams
+
+Only a paired viewer whose host advertised `files: true` may initiate a transfer. The first bi-stream remains
+the control stream. Each later bi-stream carries one transfer. Headers use the same length-prefixed JSON as
+control messages. The file itself is raw bytes on that stream, independent of input and video.
+
+- For upload the viewer sends `{"t":"file","name":"notes.txt","size":5}`, exactly that many bytes and FIN.
+  After committing the file the host replies with `{"t":"saved","name":"notes.txt"}` and FIN.
+- For download the viewer sends `{"t":"pickFile"}` and FIN. The host opens its own file picker and responds
+  with a `file` header, the bytes and FIN, or `{"t":"cancel"}` and FIN if cancelled.
+- The maximum is 2 GiB per file. Names are single portable filenames of at most 240 UTF-8 bytes. Neither
+  side accepts a remote path. Receivers stage files in their own directory, discard partial transfers and
+  prefix a counter on name collisions. A missing or invalid response, reset or timeout fails the transfer.
+
+The native client API `tetra_client_transfer` blocks on a worker thread. Its local JSON request contains
+`path` and `name` for an upload or only a destination directory `path` for a download. Only the resulting
+`name` or `error` crosses the bridge, with `cancel` for a dismissed host picker.
 
 ### Video
 

@@ -134,6 +134,7 @@ pub fn run(config_dir: PathBuf) {
         return;
     };
     let host = HostService::new(
+        None,
         Box::new(|state| {
             if let Ok(status) = serde_json::to_string(&state.status) {
                 eprintln!("{status}");

@@ -4,6 +4,7 @@ import {View, type LayoutChangeEvent} from "react-native"
 import {GestureDetector} from "react-native-gesture-handler"
 import Animated, {useAnimatedStyle, useSharedValue} from "react-native-reanimated"
 
+import {PracticeDesktop} from "@/components/session/PracticeDesktop"
 import {LocalPointer} from "@/components/session/LocalPointer"
 import {useInputGesture, type ZoomControls} from "@/components/session/useInputGesture"
 import {useSessionStore} from "@/stores/session"
@@ -26,6 +27,7 @@ interface RemoteSurfaceProps {
 }
 
 export function RemoteSurface({zoomControls, onThreeFingerTap}: RemoteSurfaceProps) {
+  const practice = useSessionStore((s) => s.practice)
   const video = useSessionStore((s) => s.video)
   const inputMode = useSessionStore((s) => s.inputMode)
   const pointerShape = useSessionStore((s) => s.pointerShape)
@@ -71,8 +73,8 @@ export function RemoteSurface({zoomControls, onThreeFingerTap}: RemoteSurfacePro
         onLayout={onLayout}
         collapsable={false}>
         <Animated.View style={[{width: frame.width, height: frame.height}, animated]}>
-          <RemoteScreen style={{flex: 1}} />
-          {painted && video.pointWidth > 0 && (
+          {practice ? <PracticeDesktop /> : <RemoteScreen style={{flex: 1}} />}
+          {!practice && painted && video.pointWidth > 0 && (
             <LocalPointer
               pointer={zoomControls.pointer}
               shape={pointerShape}

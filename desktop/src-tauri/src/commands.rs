@@ -208,6 +208,15 @@ pub fn viewer_input(state: State<AppState>, events: Vec<ViewerInput>) {
 }
 
 #[tauri::command]
+pub fn viewer_apps(state: State<AppState>, id: Option<u32>) {
+    let message = match id {
+        Some(id) => json!({"t":"activateApp","id":id}),
+        None => json!({"t":"getApps"}),
+    };
+    state.client.send_control(&message);
+}
+
+#[tauri::command]
 pub fn viewer_select_display(state: State<AppState>, id: u64) {
     state
         .client

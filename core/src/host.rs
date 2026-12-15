@@ -270,6 +270,22 @@ impl Host {
         self.shared.endpoint.close().await;
     }
 
+    pub fn serve_files(
+        &self,
+        directory: std::path::PathBuf,
+        pick: impl Fn() -> Option<std::path::PathBuf> + Send + Sync + 'static,
+    ) -> bool {
+        let Some(peer) = self.active().filter(|p| !p.guest) else {
+            return false;
+        };
+        net::runtime().spawn(crate::files::serve(
+            peer.conn.clone(),
+            directory,
+            Arc::new(pick),
+        ));
+        true
+    }
+
     fn active(&self) -> Option<Arc<Peer>> {
         self.shared.active.lock().unwrap().clone()
     }

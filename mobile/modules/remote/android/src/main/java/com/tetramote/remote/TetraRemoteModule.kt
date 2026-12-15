@@ -77,6 +77,10 @@ class TetraRemoteModule : Module() {
             requireLoaded().normalizeAccountKey(text)
         }
 
+        AsyncFunction("transfer") Coroutine { json: String ->
+            withContext(Dispatchers.IO) { requireLoaded().clientTransfer(requireHandle(), json) }
+        }
+
         AsyncFunction("sync") Coroutine { json: String ->
             withContext(Dispatchers.IO) {
                 val current = handle

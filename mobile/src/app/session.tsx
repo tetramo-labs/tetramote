@@ -9,6 +9,9 @@ import {ReservedRegionsProvider, useReservedRegions} from "react-native-reserved
 import {scheduleOnRN} from "react-native-worklets"
 
 import {Text} from "@/components/ignite/Text"
+import {ActionSheet} from "@/components/session/ActionSheet"
+import {AppDock} from "@/components/session/AppDock"
+import {useDesktopTools} from "@/components/session/useDesktopTools"
 import {ClipboardSheet} from "@/components/session/ClipboardSheet"
 import {DisplaySheet} from "@/components/session/DisplaySheet"
 import {KeyboardInput, type KeyboardHandle} from "@/components/session/KeyboardInput"
@@ -98,12 +101,17 @@ function SessionBody() {
   const [autoHide] = useSetting("auto_hide_controls")
   const [pointerMode] = useSetting("pointer_mode")
   const [showLocalPointer] = useSetting("show_local_pointer")
-  const [keyboardTrackpad] = useSetting("keyboard_trackpad")
+  const [showKeyboard] = useSetting("keyboard_trackpad")
   const inputMode = useSessionStore((s) => s.inputMode)
   const pointerPainted = pointerMode === "absolute" && showLocalPointer && inputMode === "trackpad"
   const zoomControls = useZoomControls()
   const keyboard = useRef<KeyboardHandle>(null)
   const displaySheet = useRef<BottomSheetModal>(null)
+  const actionSheet = useRef<BottomSheetModal>(null)
+  const pickingFile = useSessionStore((s) => s.pickingFile)
+  const hasApps = useSessionStore((s) => s.apps.length > 0)
+  const practice = useSessionStore((s) => s.practice)
+  const keyboardTrackpad = practice || showKeyboard
   const clipboardSheet = useRef<BottomSheetModal>(null)
   const streamSheet = useRef<BottomSheetModal>(null)
   const [zoomed, setZoomed] = useState(false)
@@ -147,6 +155,7 @@ function SessionBody() {
   }, [fullScreen])
 
   const resetZoom = () => {
+    useSessionStore.setState({fitted: null})
     zoomControls.zoom.value = withTiming(1)
     zoomControls.offsetX.value = withTiming(0)
     zoomControls.offsetY.value = withTiming(0)
@@ -162,26 +171,27 @@ function SessionBody() {
     fold,
     halfOpen,
     fullScreen,
+    dock: hasApps,
     keyboard: keyboardTrackpad,
   })
+  useDesktopTools(zoomControls, plan.video)
   const laptop = plan.toolbar === "bottomRail"
   const roomBelow = height - insets.bottom - (plan.video.y + plan.video.height)
   const overScreen = plan.toolbar === "floating" && roomBelow < FLOATING_TOOLBAR_SPACE
   const controls = useAutoHide((autoHide || fullScreen) && overScreen && phase === "connected")
 
-  const actions = useSessionActions({
+  const toolbarActions = useSessionActions({
     zoomed,
     onUse: controls.show,
     onDisconnect: leave,
     onKeyboard: () => keyboard.current?.toggle(),
     onDisplays: () => displaySheet.current?.present(),
-    onClipboard: () => {
-      send({t: "getClipboard"})
-      clipboardSheet.current?.present()
-    },
+    onActions: () => actionSheet.current?.present(),
     onResetZoom: resetZoom,
     onSettings: () => push("/settings"),
   })
+  const actions =
+    plan.kind === "stacked" && plan.dock ? toolbarActions.filter((action) => action.key !== "actions") : toolbarActions
   useRailActions(plan.toolbar === "rail" ? actions : [], keyboardTrackpad && plan.kind === "stacked")
   const bottomRailFits =
     plan.kind === "stacked" &&
@@ -205,7 +215,7 @@ function SessionBody() {
     <View className="flex-1 bg-background">
       <StatusBar
         style={themeContext === "dark" ? "light" : "dark"}
-        hidden={fullScreen || laptop || !layout.rail}
+        hidden={!pickingFile && (fullScreen || laptop || !layout.rail)}
         verticalBarBehaviorIOS={fullScreen || laptop ? "disabled" : "automatic"}
       />
       {fullScreen && !controls.visible && (
@@ -218,6 +228,12 @@ function SessionBody() {
       <View style={rectStyle(plan.video)}>
         <RemoteSurface zoomControls={zoomControls} onThreeFingerTap={controls.toggle} />
       </View>
+
+      {plan.kind === "stacked" && plan.dock && (
+        <View style={rectStyle(plan.dock)}>
+          <AppDock width={plan.dock.width} onActions={() => actionSheet.current?.present()} onSwitch={resetZoom} />
+        </View>
+      )}
 
       {plan.kind === "stacked" && keyboardTrackpad ? (
         <>
@@ -329,10 +345,19 @@ function SessionBody() {
       )}
 
       <HingeObserver onHalfOpenChange={setHalfOpen} />
-      <SessionOverlay onBack={leave} />
+      {!practice && <SessionOverlay onBack={leave} />}
       <KeyboardInput ref={keyboard} dockTop={laptop ? plan.panel.y : null} />
       <HardwareTextInput />
       <DisplaySheet ref={displaySheet} />
+      <ActionSheet
+        ref={actionSheet}
+        video={plan.video}
+        onSwitch={resetZoom}
+        onClipboard={() => {
+          send({t: "getClipboard"})
+          clipboardSheet.current?.present()
+        }}
+      />
       <ClipboardSheet ref={clipboardSheet} />
       <StreamSheet ref={streamSheet} />
     </View>

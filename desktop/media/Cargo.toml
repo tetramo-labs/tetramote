@@ -51,3 +51,6 @@ windows = { version = "0.61", features = [
 ashpd = "0.12"
 pipewire = "0.9"
 tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[build-dependencies]
+cc = "1"

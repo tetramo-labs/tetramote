@@ -191,6 +191,7 @@ async fn a_guest_stays_untrusted_and_leaves_when_the_link_changes() {
     assert_eq!(json(&welcome[1..])["paired"], false);
     let peer = wait_for(&host_rx, |k, b| state_type(k, b, "peerConnected"));
     assert_eq!(json(&peer[1..])["guest"], true);
+    assert!(!host.serve_files(std::env::temp_dir(), || None));
     assert_eq!(json(&peer[1..])["name"], "Safari on Mac");
 
     host.set_pairing_secret(Some(secret.into()));
@@ -233,6 +234,42 @@ async fn revoking_a_trusted_phone_drops_its_session() {
     let rejected = wait_for(&client_rx, |k, b| state_type(k, b, "rejected"));
     assert_eq!(json(&rejected[1..])["reason"], "notPaired");
 
+    client.close().await;
+    host.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn files_round_trip_without_overwrite_or_control_stream_payloads() {
+    let (host, hr) = host(vec![], Some("pair")).await;
+    let (client, cr) = client(9).await;
+    client.connect(request(&host, Some("pair")));
+    wait_for(&cr, |k, b| state_type(k, b, "connected"));
+    wait_for(&hr, |k, b| state_type(k, b, "peerConnected"));
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("photo.jpg");
+    std::fs::write(&source, vec![19u8; 1_100_000]).unwrap();
+    let picked = dir.path().join("1-photo.jpg");
+    assert!(host.serve_files(dir.path().to_owned(), move || Some(picked.clone())));
+    assert_eq!(
+        client
+            .transfer(source.clone(), Some("photo.jpg".into()))
+            .await
+            .unwrap(),
+        "1-photo.jpg"
+    );
+    let output = dir.path().join("cache");
+    assert_eq!(
+        client.transfer(output.clone(), None).await.unwrap(),
+        "1-photo.jpg"
+    );
+    assert_eq!(
+        std::fs::read(output.join("1-photo.jpg")).unwrap(),
+        vec![19u8; 1_100_000]
+    );
+    assert!(client
+        .transfer(source, Some("../escape".into()))
+        .await
+        .is_err());
     client.close().await;
     host.close().await;
 }

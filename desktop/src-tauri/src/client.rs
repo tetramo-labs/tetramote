@@ -52,6 +52,7 @@ pub struct RemotePointer {
 pub struct ClientState {
     pub status: ClientStatus,
     pub hosts: Vec<SavedHost>,
+    pub apps: Option<Vec<Value>>,
     pub displays: Vec<Value>,
     pub active_display: Option<u64>,
     pub video: Option<Value>,
@@ -143,6 +144,7 @@ struct Inner {
     client: Option<Arc<Client>>,
     status: ClientStatus,
     target: Option<Target>,
+    apps: Option<Vec<Value>>,
     displays: Vec<Value>,
     active_display: Option<u64>,
     video: Option<Value>,
@@ -204,6 +206,7 @@ impl ClientService {
                 client: None,
                 status: ClientStatus::Idle,
                 target: None,
+                apps: None,
                 displays: Vec::new(),
                 active_display: None,
                 video: None,
@@ -233,6 +236,7 @@ impl ClientService {
         ClientState {
             status: inner.status.clone(),
             hosts: settings.hosts,
+            apps: inner.apps.clone(),
             displays: inner.displays.clone(),
             active_display: inner.active_display,
             video: inner.video.clone(),
@@ -352,6 +356,7 @@ impl ClientService {
             inner.target = None;
             inner.audio = None;
             inner.frames = None;
+            inner.apps = None;
             inner.displays.clear();
             inner.video = None;
             inner.pointer = None;
@@ -519,6 +524,7 @@ impl ClientService {
                 name: target.name.clone(),
             };
             inner.target = Some(target);
+            inner.apps = None;
             inner.displays.clear();
             inner.video = None;
             inner.remote_status = None;
@@ -728,6 +734,14 @@ impl ClientService {
         {
             let mut inner = self.inner.lock().unwrap();
             match v["t"].as_str() {
+                Some("tools") if v["platform"] == "macos" => inner.apps = Some(Vec::new()),
+                Some("apps") => {
+                    inner.apps = v["apps"].as_array().map(|apps| {
+                        apps.iter().map(|app| {
+                            json!({"id":app["id"],"name":app["name"],"active":app["active"]})
+                        }).collect()
+                    });
+                }
                 Some("displays") => {
                     inner.displays = v["displays"].as_array().cloned().unwrap_or_default();
                     inner.active_display = v["active"].as_u64();

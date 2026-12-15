@@ -51,6 +51,10 @@ final class RemoteSession {
     audio.reset()
   }
 
+  func transfer(_ json: String) -> String {
+    TetraCore.transfer(currentHandle(), json: json)
+  }
+
   func syncBlocking(_ json: String) -> String {
     let handle = currentHandle()
     guard handle != 0 else {

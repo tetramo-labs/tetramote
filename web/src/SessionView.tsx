@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   ChevronDown,
   ClipboardCopy,
   ClipboardPaste,
@@ -127,6 +128,14 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
   const [decodeError, setDecodeError] = useState<string | null>(VideoPipe.supported() ? null : NO_VIDEO)
   const [status, setStatus] = useState<{screenRecording: boolean; accessibility: boolean} | null>(null)
   const [displays, setDisplays] = useState<Display[]>([])
+  const [apps, setApps] = useState<Extract<HostMessage, {t: "apps"}>["apps"] | null>(null)
+  const hasApps = phase === "connected" && apps !== null
+  useEffect(() => {
+    if (!hasApps) return
+    remote.current?.send({t: "getApps", refresh: true})
+    const timer = setInterval(() => remote.current?.send({t: "getApps"}), 2500)
+    return () => clearInterval(timer)
+  }, [hasApps])
   const [activeDisplay, setActiveDisplay] = useState<number | null>(null)
   const [sound, setSound] = useState(false)
   const [hidePointer, setHidePointer] = useState(remotePointerAtStart)
@@ -219,6 +228,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
     const onState = (state: RemoteState) => {
       switch (state.type) {
         case "connecting":
+          setApps(null)
           setPhase("connecting")
           break
         case "connected":
@@ -246,6 +256,15 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
     }
     const onMessage = (message: HostMessage) => {
       switch (message.t) {
+        case "tools":
+          if (message.platform === "macos") setApps([])
+          break
+        case "apps":
+          setApps(message.apps)
+          break
+        case "actionFailed":
+          say("Couldn’t switch apps. Choose another running app.")
+          break
         case "status":
           setStatus({screenRecording: message.screenRecording, accessibility: message.accessibility})
           break
@@ -296,7 +315,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
       audio.current?.close()
       audio.current = null
     }
-  }, [link, prefs])
+  }, [link, prefs, say])
 
   useEffect(() => {
     const c = canvas.current
@@ -623,6 +642,30 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
             )}
           </button>
         </div>
+        {connected && apps && apps.length > 0 && (
+          <label
+            title="Switch app"
+            className="relative grid size-10 shrink-0 place-items-center rounded-full focus-within:outline-2 focus-within:outline-link hover:bg-surface">
+            <AppWindow size={19} aria-hidden="true" />
+            <select
+              aria-label="Switch app"
+              value={apps.find((a) => a.active)?.id ?? ""}
+              className="absolute inset-0 cursor-pointer opacity-0"
+              onChange={(e) => {
+                remote.current?.send({t: "activateApp", id: Number(e.target.value)})
+                e.target.blur()
+              }}>
+              <option value="" disabled>
+                Switch app
+              </option>
+              {apps.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {connected && displays.length > 1 && (
           <label
             title="Display"
