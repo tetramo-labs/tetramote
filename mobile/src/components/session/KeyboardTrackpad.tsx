@@ -1,7 +1,7 @@
 import {MOUSE_LEFT, MOUSE_RIGHT, SCROLL_BEGAN, SCROLL_CHANGED, SCROLL_ENDED, type InputEvent} from "@tetramote/remote"
 import * as Haptics from "expo-haptics"
 import {useEffect, useMemo, useRef, useState, type ReactNode} from "react"
-import {Keyboard as KeyboardIcon} from "lucide-react-native"
+import {Keyboard as KeyboardIcon, MouseLeft, MouseRight, type LucideIcon} from "lucide-react-native"
 import {Pressable, View, type LayoutChangeEvent} from "react-native"
 import {Gesture, GestureDetector, PointerType, type GestureTouchEvent} from "react-native-gesture-handler"
 import Animated, {useAnimatedStyle, useSharedValue, withTiming} from "react-native-reanimated"
@@ -64,7 +64,7 @@ interface KeyboardTrackpadProps {
   zoomControls: ZoomControls
   onThreeFingerTap: () => void
   onPhoneKeyboard: () => void
-  leading?: ReactNode
+  actions?: ReactNode
 }
 
 const idle = (): Touches => ({
@@ -84,7 +84,7 @@ export function KeyboardTrackpad({
   zoomControls,
   onThreeFingerTap,
   onPhoneKeyboard,
-  leading,
+  actions,
 }: KeyboardTrackpadProps) {
   const {theme} = useAppTheme()
   const video = useSessionStore((s) => s.video)
@@ -328,6 +328,7 @@ export function KeyboardTrackpad({
     label: string,
     active: boolean,
     handlers: {onPress?: () => void; onPressIn?: () => void; onPressOut?: () => void},
+    icon?: LucideIcon,
   ) => (
     <Pressable
       onPressIn={() => {
@@ -347,15 +348,19 @@ export function KeyboardTrackpad({
         backgroundColor: active ? theme.colors.secondary_foreground : theme.colors.primary_foreground,
         opacity: down ? 0.75 : 1,
       })}>
-      <Text
-        text={label}
-        weight="medium"
-        style={{
-          color: active ? theme.colors.background : theme.colors.foreground,
-          fontSize: Math.min(17, Math.max(13, keyWidth * 0.36)),
-          lineHeight: Math.min(17, Math.max(13, keyWidth * 0.36)) * 1.25,
-        }}
-      />
+      {icon ? (
+        <Icon icon={icon} size={Math.min(26, topRow * 0.56)} />
+      ) : (
+        <Text
+          text={label}
+          weight="medium"
+          style={{
+            color: active ? theme.colors.background : theme.colors.foreground,
+            fontSize: Math.min(17, Math.max(13, keyWidth * 0.36)),
+            lineHeight: Math.min(17, Math.max(13, keyWidth * 0.36)) * 1.25,
+          }}
+        />
+      )}
     </Pressable>
   )
 
@@ -365,19 +370,29 @@ export function KeyboardTrackpad({
   return (
     <View className="flex-1 justify-end" onLayout={onLayout}>
       <View className="flex-row items-center" style={{height: topRow, marginBottom: gap, gap}}>
-        <View className="flex-1 flex-row items-center">{leading}</View>
-        {rowKey(translate("session:leftClick"), false, {
-          onPressIn: () => pressButton(MOUSE_LEFT),
-          onPressOut: () => releaseButton(MOUSE_LEFT),
-        })}
-        {rowKey(translate("session:rightClick"), false, {
-          onPressIn: () => pressButton(MOUSE_RIGHT),
-          onPressOut: () => releaseButton(MOUSE_RIGHT),
-        })}
-        {rowKey(FN_LABEL, fn, {onPress: () => setFn((on) => !on)})}
         {rowKey(ESC_LABEL, false, {
           onPress: () => sendInput(keyPress(KEY.escape, useStickyModifiers.getState().consume())),
         })}
+        {rowKey(FN_LABEL, fn, {onPress: () => setFn((on) => !on)})}
+        <View className="flex-1 flex-row items-center justify-center">{actions}</View>
+        {rowKey(
+          translate("session:leftClick"),
+          false,
+          {
+            onPressIn: () => pressButton(MOUSE_LEFT),
+            onPressOut: () => releaseButton(MOUSE_LEFT),
+          },
+          MouseLeft,
+        )}
+        {rowKey(
+          translate("session:rightClick"),
+          false,
+          {
+            onPressIn: () => pressButton(MOUSE_RIGHT),
+            onPressOut: () => releaseButton(MOUSE_RIGHT),
+          },
+          MouseRight,
+        )}
       </View>
       <GestureDetector gesture={pointing ? gesture.pointing : gesture.keys}>
         <View

@@ -110,8 +110,11 @@ Choose **Try the keyboard and trackpad** on the phone to practice typing, clicki
 and switching apps on a local desktop without pairing. In a live session, open **Actions** with the wand
 in the dock or toolbar. The available controls depend on the host.
 
-- On a Mac, tap a running app or swipe along the dock to switch. The desktop and web viewers also have
-  an app picker. **Fit window** resizes the focused window and zooms the phone to it. **Restore windows**
+- On a Mac, use **All windows** to open Mission Control or **Next window** to cycle through the active
+  app’s windows. These controls appear below the video or in **Actions** when space is tight. Tap a
+  running app or swipe along the dock to switch apps. If the Mac doesn’t send app icons, **Switch app**
+  switches to the last app. The desktop and web viewers also have an app picker.
+- **Fit window** resizes the focused window and zooms the phone to it. **Restore windows**
   returns fitted windows to their original frames. Disconnecting does this too. Allow Accessibility on
   the Mac and use a resizable window outside macOS full screen.
 - Actions includes clipboard and editing shortcuts. Mac hosts also support screenshots, playback, volume

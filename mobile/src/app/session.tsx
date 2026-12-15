@@ -41,16 +41,13 @@ import {useAutoHide} from "@/hooks/useAutoHide"
 import {useLayout} from "@/hooks/useLayout"
 import {RAIL_BUTTON, RAIL_GAP} from "@/services/railLayout"
 import {applyPointer, disconnect, send} from "@/services/remote"
-import {FLOATING_TOOLBAR_SPACE, PANEL_GAP, sessionLayout, type Rect} from "@/services/sessionLayout"
+import {FLOATING_TOOLBAR_SPACE, PANEL_GAP, STATUS_GAP_MIN, sessionLayout, type Rect} from "@/services/sessionLayout"
 import {useNavigationStore} from "@/stores/navigation"
 import {useRailActions} from "@/stores/railToolbar"
 import {useSessionStore} from "@/stores/session"
 import {useSetting} from "@/stores/settings"
 
-const STATUS_PILL_HEIGHT = 30
 const PANEL_PADDING = 12
-const STATUS_PADDING = 10
-const STATUS_GAP_MIN = STATUS_PILL_HEIGHT + 2 * STATUS_PADDING
 
 const rectStyle = (r: Rect): ViewStyle => ({
   position: "absolute",
@@ -109,7 +106,7 @@ function SessionBody() {
   const displaySheet = useRef<BottomSheetModal>(null)
   const actionSheet = useRef<BottomSheetModal>(null)
   const pickingFile = useSessionStore((s) => s.pickingFile)
-  const hasApps = useSessionStore((s) => s.apps.length > 0)
+  const hasPath = useSessionStore((s) => s.path !== null)
   const practice = useSessionStore((s) => s.practice)
   const keyboardTrackpad = practice || showKeyboard
   const clipboardSheet = useRef<BottomSheetModal>(null)
@@ -171,7 +168,8 @@ function SessionBody() {
     fold,
     halfOpen,
     fullScreen,
-    dock: hasApps,
+    dock: phase === "connected",
+    status: connectionDetails && hasPath,
     keyboard: keyboardTrackpad,
   })
   useDesktopTools(zoomControls, plan.video)
@@ -237,7 +235,7 @@ function SessionBody() {
 
       {plan.kind === "stacked" && keyboardTrackpad ? (
         <>
-          {!statusGap && plan.toolbar !== "rail" && (
+          {!statusGap && (
             <View
               pointerEvents="box-none"
               className="absolute"
@@ -251,7 +249,7 @@ function SessionBody() {
               zoomControls={zoomControls}
               onThreeFingerTap={controls.toggle}
               onPhoneKeyboard={() => keyboard.current?.toggle()}
-              leading={plan.toolbar !== "rail" ? <RowActions actions={actions} /> : statusGap ? null : status(false)}
+              actions={plan.toolbar !== "rail" ? <RowActions actions={actions} /> : null}
             />
           </View>
         </>
@@ -275,7 +273,7 @@ function SessionBody() {
         <View style={rectStyle(plan.panel)}>
           <TrackpadPanel
             aspect={plan.trackpadAspect}
-            headerSpace={connectionDetails ? STATUS_GAP_MIN - PANEL_GAP : 0}
+            headerSpace={connectionDetails && !statusGap ? STATUS_GAP_MIN - PANEL_GAP : 0}
             headerLift={PANEL_GAP}
             screenWidth={plan.video.width}
             zoomControls={zoomControls}

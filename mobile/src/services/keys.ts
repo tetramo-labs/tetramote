@@ -97,3 +97,26 @@ export function shortcutFor(char: string, modifiers: Iterable<Modifier>): InputE
   const shift = char !== lower ? FLAG_SHIFT : 0
   return keyPress(code, flagsFor(modifiers) | shift)
 }
+
+/** The system app switcher commits the selection on modifier release. */
+function chord(modifier: number, flags: number, key: number): InputEvent[] {
+  return [
+    {kind: "key", keyCode: modifier, down: true, flags},
+    ...keyPress(key, flags),
+    {kind: "key", keyCode: modifier, down: false, flags: 0},
+  ]
+}
+
+type WindowShortcut = {key: "allWindows" | "switchApp" | "nextWindow"; events: InputEvent[]}
+
+/** Hosts predating the tools message don't report a platform or send an app list. */
+export function windowShortcuts(
+  platform: "macos" | "windows" | "linux" | undefined,
+  hasApps: boolean,
+): WindowShortcut[] {
+  if (platform && platform !== "macos") return [{key: "switchApp", events: chord(0x3a, FLAG_OPTION, KEY.tab)}]
+  const shortcuts: WindowShortcut[] = [{key: "allWindows", events: chord(0x3b, FLAG_CONTROL, KEY.up)}]
+  if (!hasApps) shortcuts.push({key: "switchApp", events: chord(0x37, FLAG_COMMAND, KEY.tab)})
+  shortcuts.push({key: "nextWindow", events: chord(0x37, FLAG_COMMAND, ANSI["`"])})
+  return shortcuts
+}

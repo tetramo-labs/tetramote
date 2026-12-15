@@ -131,7 +131,10 @@ export function BottomRail({actions}: {actions: RailAction[]}) {
 
 export function RowActions({actions}: {actions: RailAction[]}) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="items-center gap-1">
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerClassName="grow flex-row items-center justify-center gap-1">
       {actions.map((a) => (
         <PressableIcon
           key={a.key}

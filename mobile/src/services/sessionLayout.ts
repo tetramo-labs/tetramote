@@ -29,6 +29,9 @@ export type SessionLayout =
 
 export const MIN_PANEL_HEIGHT = 180
 export const PANEL_GAP = 12
+const STATUS_PILL_HEIGHT = 30
+const STATUS_PADDING = 10
+export const STATUS_GAP_MIN = STATUS_PILL_HEIGHT + 2 * STATUS_PADDING
 export const SIDE_TOOLBAR_WIDTH = 64
 export const TRACKPAD_ASPECT = 16 / 9
 export const TRACKPAD_INSET = 12
@@ -45,6 +48,7 @@ export interface SessionLayoutInput {
   fullScreen?: boolean
   dock?: boolean
   keyboard?: boolean
+  status?: boolean
 }
 
 function fitInside(area: Rect, aspect: number): Rect {
@@ -94,7 +98,7 @@ export const DOCK_HEIGHT = 46
 
 export function sessionLayout(input: SessionLayoutInput): SessionLayout {
   const layout = baseLayout(input)
-  if (!input.dock || layout.kind !== "stacked") return layout
+  if (layout.kind !== "stacked" || (!input.dock && !input.status)) return layout
   const {video, panel} = layout
   const x = input.insets.left
   const width = input.width - x - input.insets.right
@@ -106,6 +110,7 @@ export function sessionLayout(input: SessionLayoutInput): SessionLayout {
     height: input.height - input.insets.bottom - input.insets.top,
   })
   if (crease || layout.toolbar === "bottomRail") {
+    if (!input.dock) return layout
     const bottom = crease?.y ?? panel.y
     if (bottom - input.insets.top < DOCK_HEIGHT + 60) return layout
     const dock = {x, width, height: DOCK_HEIGHT, y: bottom - DOCK_HEIGHT}
@@ -115,15 +120,21 @@ export function sessionLayout(input: SessionLayoutInput): SessionLayout {
     )
     return {...layout, video: screen, dock, gap: undefined}
   }
-  const shift = DOCK_HEIGHT - PANEL_GAP
-  if (panel.height - shift < MIN_PANEL_HEIGHT) return layout
-  const dock = {x, width, y: screenBottom, height: DOCK_HEIGHT}
+  const spare = panel.height + PANEL_GAP - MIN_PANEL_HEIGHT
+  const dockHeight = input.dock && spare >= DOCK_HEIGHT ? DOCK_HEIGHT : 0
+  const gap =
+    input.status && (input.keyboard || dockHeight > 0) && spare >= dockHeight + STATUS_GAP_MIN
+      ? {x: video.x, y: screenBottom, width: video.width, height: STATUS_GAP_MIN}
+      : undefined
+  if (!dockHeight && !gap) return layout
+  const shift = dockHeight + (gap?.height ?? 0) - PANEL_GAP
+  const dock = dockHeight ? {x, width, y: screenBottom + (gap?.height ?? 0), height: dockHeight} : undefined
   const next = {...panel, y: panel.y + shift, height: panel.height - shift}
   return {
     ...layout,
     panel: next,
     dock,
-    gap: undefined,
+    gap,
     ...(layout.trackpad && {trackpad: centredTrackpad(next, next.y, input.height)}),
   }
 }

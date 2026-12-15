@@ -47,6 +47,46 @@ describe("sessionLayout", () => {
     })
   })
 
+  it.each(["left", "right"] as const)("centers status under a 16:9 video clear of the %s rail and dock", (rail) => {
+    const left = rail === "left" ? 84 : 0
+    const layout = sessionLayout({
+      width: 466,
+      height: 678,
+      insets: {top: 0, bottom: 20, left, right: rail === "right" ? 84 : 0},
+      rail,
+      aspect: 16 / 9,
+      fold: null,
+      keyboard: true,
+      dock: true,
+      status: true,
+    })
+    expect(layout).toMatchObject({
+      video: {x: left, y: 0, width: 382, height: 214.875},
+      gap: {x: left, y: 214.875, width: 382, height: 50},
+      dock: {x: left, y: 264.875, width: 382, height: 46},
+      panel: {x: 0, y: 310.875, width: 466, height: 347.125},
+    })
+  })
+
+  it("keeps the dock and minimum keyboard height when status must overlay the video", () => {
+    const layout = sessionLayout({
+      width: 466,
+      height: 485,
+      insets: {...none, right: 84, bottom: 20},
+      rail: "right",
+      aspect: 1.6,
+      fold: null,
+      keyboard: true,
+      dock: true,
+      status: true,
+    })
+    expect(layout.gap).toBeUndefined()
+    expect(layout).toMatchObject({
+      dock: {x: 0, y: 238.75, width: 382, height: 46},
+      panel: {x: 0, y: 284.75, width: 466, height: 180.25},
+    })
+  })
+
   it("gives the keyboard trackpad a railless phone's whole panel", () => {
     const layout = sessionLayout({
       width: 393,
