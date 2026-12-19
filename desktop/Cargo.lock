@@ -6794,7 +6794,7 @@ dependencies = [
 
 [[package]]
 name = "tetramote-desktop"
-version = "0.4.15"
+version = "0.4.16"
 dependencies = [
  "arboard",
  "base64 0.22.1",
