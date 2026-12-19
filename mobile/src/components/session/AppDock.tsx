@@ -6,15 +6,18 @@ import {
   NotebookPen,
   WandSparkles,
 } from "lucide-react-native"
-import {Image, Pressable, View} from "react-native"
+import {type ComponentRef, useEffect, useRef} from "react"
+import {Image, Pressable, ScrollView, View} from "react-native"
 import {Gesture, GestureDetector} from "react-native-gesture-handler"
 
-import {Icon} from "@/components/ignite/Icon"
+import {Icon, PressableIcon} from "@/components/ignite/Icon"
 import {Text} from "@/components/ignite/Text"
+import GlassView from "@/components/ui/GlassView"
 import {useAppTheme} from "@/contexts/ThemeContext"
 import {translate} from "@/i18n"
 import {windowShortcuts} from "@/services/keys"
 import {send, sendInput} from "@/services/remote"
+import type {RailAction} from "@/stores/railToolbar"
 import {useSessionStore} from "@/stores/session"
 
 const windowIcons = {
@@ -58,7 +61,57 @@ export function AppDock({width, onActions, onSwitch}: {width: number; onActions?
   )
 }
 
-function RunningApps({width, onSwitch}: {width: number; onSwitch: () => void}) {
+interface KeyboardDockProps {
+  width: number
+  actions: RailAction[]
+  onSwitch: () => void
+}
+
+export function KeyboardDock({width, actions, onSwitch}: KeyboardDockProps) {
+  const hasApps = useSessionStore((s) => s.apps.length > 0)
+  const settings = actions.find((a) => a.key === "settings")
+  const appWidth = (width - 2 * 8 - 12) / 2
+  const diameter = Math.min(44, Math.max(40, Math.floor((appWidth - 12) / 4)))
+  const bubble = (a: RailAction) => (
+    <PressableIcon
+      key={a.key}
+      icon={a.icon}
+      diameter={diameter}
+      glass
+      accessibilityLabel={a.label}
+      onPress={a.onPress}
+    />
+  )
+  return (
+    <View className="flex-1 flex-row items-center gap-3 px-2">
+      {hasApps && (
+        <GlassView className="rounded-2xl" style={{width: appWidth}}>
+          <RunningApps width={appWidth} onSwitch={onSwitch} scrollable />
+        </GlassView>
+      )}
+      <View className="flex-1 flex-row items-center gap-1">
+        <ScrollView
+          horizontal
+          className="flex-1"
+          contentContainerClassName="grow gap-1 items-center justify-between"
+          showsHorizontalScrollIndicator={false}>
+          {actions.filter((a) => a !== settings).map(bubble)}
+        </ScrollView>
+        {settings && bubble(settings)}
+      </View>
+    </View>
+  )
+}
+
+function RunningApps({
+  width,
+  onSwitch,
+  scrollable = false,
+}: {
+  width: number
+  onSwitch: () => void
+  scrollable?: boolean
+}) {
   const apps = useSessionStore((s) => s.apps)
   const practice = useSessionStore((s) => s.practice)
   const {theme} = useAppTheme()
@@ -68,6 +121,10 @@ function RunningApps({width, onSwitch}: {width: number; onSwitch: () => void}) {
   )
   const count = Math.max(1, Math.floor(width / 44))
   const first = Math.max(0, Math.min(index - Math.floor(count / 2), apps.length - count))
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null)
+  useEffect(() => {
+    strip.current?.scrollTo({x: first * 44, animated: false})
+  }, [first, width, index])
   const activate = (id: number) => {
     send({t: "activateApp", id})
     onSwitch()
@@ -82,34 +139,55 @@ function RunningApps({width, onSwitch}: {width: number; onSwitch: () => void}) {
       const step = e.translationX < 0 ? 1 : -1
       activate(apps[(index + step + apps.length) % apps.length].id)
     })
+  const icons = (scrollable ? apps : apps.slice(first, first + count)).map((app) => (
+    <Pressable
+      key={app.id}
+      accessibilityRole="button"
+      accessibilityLabel={app.name}
+      accessibilityState={{selected: app.active}}
+      onPress={() => activate(app.id)}
+      className="size-11 items-center justify-center"
+      style={({pressed}) => ({opacity: pressed ? 0.55 : 1})}>
+      <View className={app.active && !scrollable ? "rounded-xl bg-secondary p-1" : "p-1"}>
+        {app.icon ? (
+          <Image
+            source={{uri: `data:image/png;base64,${app.icon}`}}
+            style={{width: scrollable ? 38 : 32, height: scrollable ? 38 : 32}}
+            fadeDuration={0}
+          />
+        ) : practice ? (
+          <Icon icon={app.id === 1 ? NotebookPen : BookOpen} size={26} color={theme.colors.foreground} />
+        ) : (
+          <Text text={app.name.slice(0, 2)} weight="bold" />
+        )}
+      </View>
+      {app.active && (
+        <View
+          className={
+            scrollable
+              ? "absolute bottom-0 h-[3px] w-3 rounded-full bg-foreground"
+              : "absolute bottom-0 h-1 w-3 rounded-full bg-primary"
+          }
+        />
+      )}
+    </Pressable>
+  ))
+  if (scrollable)
+    return (
+      <View className="overflow-hidden rounded-2xl">
+        <ScrollView
+          ref={strip}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="grow items-center justify-center">
+          {icons}
+        </ScrollView>
+      </View>
+    )
   return (
     <GestureDetector gesture={swipe}>
       <View className="flex-row items-center" collapsable={false}>
-        {apps.slice(first, first + count).map((app) => (
-          <Pressable
-            key={app.id}
-            accessibilityRole="button"
-            accessibilityLabel={app.name}
-            accessibilityState={{selected: app.active}}
-            onPress={() => activate(app.id)}
-            className="size-11 items-center justify-center"
-            style={({pressed}) => ({opacity: pressed ? 0.55 : 1})}>
-            <View className={app.active ? "rounded-xl bg-secondary p-1" : "p-1"}>
-              {app.icon ? (
-                <Image
-                  source={{uri: `data:image/png;base64,${app.icon}`}}
-                  style={{width: 32, height: 32}}
-                  fadeDuration={0}
-                />
-              ) : practice ? (
-                <Icon icon={app.id === 1 ? NotebookPen : BookOpen} size={26} color={theme.colors.foreground} />
-              ) : (
-                <Text text={app.name.slice(0, 2)} weight="bold" />
-              )}
-            </View>
-            {app.active && <View className="absolute bottom-0 h-1 w-3 rounded-full bg-primary" />}
-          </Pressable>
-        ))}
+        {icons}
       </View>
     </GestureDetector>
   )

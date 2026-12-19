@@ -1,0 +1,70 @@
+import {
+  ARROW_DOWN,
+  ARROW_UP,
+  ROWS,
+  type KeyboardGeometry,
+  type KeyDef,
+  type PhoneLayer,
+  type PlacedKey,
+} from "@/services/keyboardLayout"
+
+const keys = ROWS.flat().filter((key) => key !== "updown")
+
+function named(id: string): KeyDef {
+  const key = keys.find((k) => k.id === id)
+  if (!key) throw new Error(`Missing keyboard key ${id}`)
+  return key
+}
+
+function characters(text: string): KeyDef[] {
+  return [...text].map((c) => {
+    const key = keys.find((k) => k.kind === "char" && (k.base === c || k.shifted === c))
+    if (!key || key.kind !== "char") throw new Error(`Missing keyboard character ${c}`)
+    if (key.base === c) return key
+    return {...key, id: c, base: c, requiresShift: true}
+  })
+}
+
+export const phoneArrows = [named("left"), ARROW_UP, ARROW_DOWN, named("right")]
+export const phoneModifiers = [named("tab"), named("controlLeft"), named("optionLeft"), named("commandLeft")]
+
+const layer = (id: PhoneLayer): KeyDef => ({kind: "layer", id})
+const bottom = (id: PhoneLayer) => [layer(id), named("space"), named("return")]
+const punctuation = (id: PhoneLayer) => [layer(id), ...characters(".,?!'"), named("delete")]
+const rows = {
+  "ABC": [
+    characters("qwertyuiop"),
+    characters("asdfghjkl"),
+    [named("shiftLeft"), ...characters("zxcvbnm"), named("delete")],
+    bottom("123"),
+  ],
+  "123": [characters("1234567890"), characters('-/:;()$&@"'), punctuation("#+="), bottom("ABC")],
+  "#+=": [characters("[]{}#%^*+="), characters("_\\|~<>`"), punctuation("123"), bottom("ABC")],
+}
+
+// Use the same ten columns for every layer so the outside keys and home row stay aligned.
+export function placePhoneKeys(width: number, maxHeight: number, page: PhoneLayer): KeyboardGeometry {
+  const pitch = width / 10
+  const gap = Math.min(8, pitch * 0.15)
+  const vertical = Math.min(10, Math.max(0, maxHeight / 23))
+  const height = Math.max(0, Math.min(maxHeight, 4 * Math.min(59, Math.max(46, pitch)) + 5 * vertical))
+  const h = Math.max(0, (height - 5 * vertical) / 4)
+  const placed: PlacedKey[] = []
+  rows[page].forEach((row, i) => {
+    const spans =
+      i === 3
+        ? [2.4, 5.2, 2.4]
+        : i === 2
+          ? [1.5, ...row.slice(1, -1).map(() => 7 / (row.length - 2)), 1.5]
+          : row.map(() => 1)
+    let x = i < 2 ? (10 - row.length) / 2 : 0
+    row.forEach((key, j) => {
+      placed.push({
+        key,
+        rect: {x: x * pitch + gap / 2, y: vertical + i * (h + vertical), width: spans[j] * pitch - gap, height: h},
+      })
+      x += spans[j]
+    })
+  })
+  return {keys: placed, keyWidth: pitch - gap, gap, height}
+}

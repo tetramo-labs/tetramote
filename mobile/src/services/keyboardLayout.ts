@@ -8,8 +8,20 @@ interface FnLayer {
   label: string
 }
 
+export type PhoneLayer = "ABC" | "123" | "#+="
+
 export type KeyDef =
-  | {kind: "char"; id: string; code: number; base: string; shifted: string; width?: number; fn?: FnLayer}
+  | {kind: "layer"; id: PhoneLayer; width?: number}
+  | {
+      kind: "char"
+      id: string
+      code: number
+      base: string
+      shifted: string
+      requiresShift?: boolean
+      width?: number
+      fn?: FnLayer
+    }
   | {
       kind: "key"
       id: string
@@ -44,7 +56,7 @@ export interface PlacedKey {
   rect: Rect
 }
 
-const F_KEYS = [0x7a, 0x78, 0x63, 0x76, 0x60, 0x61, 0x62, 0x64, 0x65, 0x6d, 0x67, 0x6f]
+export const F_KEYS = [0x7a, 0x78, 0x63, 0x76, 0x60, 0x61, 0x62, 0x64, 0x65, 0x6d, 0x67, 0x6f]
 
 const char = (code: number, base: string, shifted: string, fnIndex?: number): KeyDef => ({
   kind: "char",
@@ -57,8 +69,14 @@ const char = (code: number, base: string, shifted: string, fnIndex?: number): Ke
 
 const letters = (codes: [string, number][]): KeyDef[] => codes.map(([c, code]) => char(code, c, c.toUpperCase()))
 
-const ARROW_UP: KeyDef = {kind: "key", id: "up", code: KEY.up, label: "▲", fn: {code: KEY.pageUp, label: "⇞"}}
-const ARROW_DOWN: KeyDef = {kind: "key", id: "down", code: KEY.down, label: "▼", fn: {code: KEY.pageDown, label: "⇟"}}
+export const ARROW_UP: KeyDef = {kind: "key", id: "up", code: KEY.up, label: "▲", fn: {code: KEY.pageUp, label: "⇞"}}
+export const ARROW_DOWN: KeyDef = {
+  kind: "key",
+  id: "down",
+  code: KEY.down,
+  label: "▼",
+  fn: {code: KEY.pageDown, label: "⇟"},
+}
 
 export const ROWS: (KeyDef | "updown")[][] = [
   [
@@ -237,11 +255,11 @@ export function isShifted(key: Extract<KeyDef, {kind: "char"}>, shift: boolean, 
 }
 
 export function keyEvents(key: KeyDef, {flags, caps, fn, mode}: KeyState): InputEvent[] {
-  if (key.kind === "modifier" || key.kind === "caps" || key.kind === "phoneKeyboard") return []
+  if (key.kind !== "key" && key.kind !== "char") return []
   if (fn && key.fn) return keyPress(key.fn.code, flags)
   if (key.kind === "key") return keyPress(key.code, flags)
   const shifted = isShifted(key, (flags & FLAG_SHIFT) !== 0, caps)
   const others = flags & ~FLAG_SHIFT
   if (mode === "translated" && others === 0) return [{kind: "text", text: shifted ? key.shifted : key.base}]
-  return keyPress(key.code, others | (shifted ? FLAG_SHIFT : 0))
+  return keyPress(key.code, others | (shifted || key.requiresShift ? FLAG_SHIFT : 0))
 }

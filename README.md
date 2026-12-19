@@ -93,9 +93,13 @@ The phone app is designed for the iPhone Duo first and widens rather than switch
 
 - Whenever the window has room under the Mac's screen, the session becomes a laptop: screen on top, a
   trackpad below. On the open display it splits at the fold when iOS reports one (reserved regions).
-- On the folded display and the open display held sideways, the session controls, Back, Close and Settings
-  move into the status rail, Close first; what doesn't fit goes behind More. Elsewhere they sit under the
-  trackpad or beside the screen.
+- In a portrait phone window, the keyboard has four rows. Tap **123** for numbers, **#+=** for symbols,
+  and **fn** for function keys. Double-tap Shift for caps lock. Slide over the keys to move the pointer.
+  Drag from the left mouse button, or hold it while sliding another finger across the keys.
+- Above the keyboard, scroll the running Mac apps on the left and the session controls on the right.
+  Settings stays at the right edge. With no app list, the controls use the whole row.
+- With the plain trackpad or a sideways window, session controls can also appear in the status rail.
+  Extra buttons go behind More.
 - Full screen (toolbar button, or Settings › Open sessions in full screen) works like a video player: the
   Mac fills the display, the status bar and rail turn off, and the controls float over it and hide on their
   own.
@@ -107,10 +111,11 @@ The phone app is designed for the iPhone Duo first and widens rather than switch
 ## Session tools
 
 Choose **Try the keyboard and trackpad** on the phone to practice typing, clicking, dragging, scrolling
-and switching apps on a local desktop without pairing. In a live session, open **Actions** with the wand
-in the dock or toolbar. The available controls depend on the host.
+and switching apps on a local desktop without pairing. In a live portrait keyboard session, tap an app
+icon to switch or the clipboard button to transfer text. Other layouts offer **Actions** through the
+wand in the dock or toolbar. The available controls depend on the host.
 
-- On a Mac, use **All windows** to open Mission Control or **Next window** to cycle through the active
+- In layouts with **Actions** on a Mac, use **All windows** to open Mission Control or **Next window** to cycle through the active
   app’s windows. These controls appear below the video or in **Actions** when space is tight. Tap a
   running app or swipe along the dock to switch apps. If the Mac doesn’t send app icons, **Switch app**
   switches to the last app. The desktop and web viewers also have an app picker.

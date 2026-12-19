@@ -1,4 +1,5 @@
 import {
+  Clipboard,
   Ellipsis,
   Hand,
   Keyboard,
@@ -32,6 +33,7 @@ interface SessionActionHandlers {
   onDisconnect: () => void
   onKeyboard: () => void
   onDisplays: () => void
+  onClipboard?: () => void
   onActions: () => void
   onResetZoom: () => void
   onSettings: () => void
@@ -43,6 +45,7 @@ export function useSessionActions({
   onDisconnect,
   onKeyboard,
   onDisplays,
+  onClipboard,
   onActions,
   onResetZoom,
   onSettings,
@@ -59,8 +62,8 @@ export function useSessionActions({
     fn()
   }
 
+  const disconnect = {key: "disconnect", icon: X, label: translate("session:disconnect"), onPress: onDisconnect}
   const actions: RailAction[] = [
-    {key: "disconnect", icon: X, label: translate("session:disconnect"), onPress: onDisconnect},
     {
       key: "mode",
       icon: inputMode === "trackpad" ? MousePointer2 : Hand,
@@ -71,7 +74,9 @@ export function useSessionActions({
     ...(displays > 1
       ? [{key: "displays", icon: Monitor, label: translate("session:displays"), onPress: used(onDisplays)}]
       : []),
-    {key: "actions", icon: WandSparkles, label: translate("session:actions"), onPress: used(onActions)},
+    ...(!onClipboard
+      ? [{key: "actions", icon: WandSparkles, label: translate("session:actions"), onPress: used(onActions)}]
+      : []),
     {
       key: "audio",
       icon: audio ? Volume2 : VolumeX,
@@ -89,6 +94,16 @@ export function useSessionActions({
       onPress: used(() => setFullScreen(!fullScreen)),
     },
   ]
+  if (onClipboard) {
+    if (!practice)
+      actions.unshift({
+        key: "clipboard",
+        icon: Clipboard,
+        label: translate("session:clipboard"),
+        onPress: used(onClipboard),
+      })
+    actions.push(disconnect)
+  } else actions.unshift(disconnect)
   return practice ? actions.filter((a) => a.key !== "audio") : actions
 }
 

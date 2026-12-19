@@ -63,8 +63,9 @@ describe("sessionLayout", () => {
     expect(layout).toMatchObject({
       video: {x: left, y: 0, width: 382, height: 214.875},
       gap: {x: left, y: 214.875, width: 382, height: 50},
-      dock: {x: left, y: 264.875, width: 382, height: 46},
-      panel: {x: 0, y: 310.875, width: 466, height: 347.125},
+      groupedKeyboard: true,
+      dock: {x: left, y: 264.875, width: 382, height: 58},
+      panel: {x: 0, y: 322.875, width: 466, height: 335.125},
     })
   })
 
@@ -82,6 +83,7 @@ describe("sessionLayout", () => {
     })
     expect(layout.gap).toBeUndefined()
     expect(layout).toMatchObject({
+      groupedKeyboard: true,
       dock: {x: 0, y: 238.75, width: 382, height: 46},
       panel: {x: 0, y: 284.75, width: 466, height: 180.25},
     })
@@ -282,8 +284,8 @@ describe("application dock", () => {
       dock: true,
     })
     expect(layout).toMatchObject({
-      dock: {x: 0, y: 238.75, width: 382, height: 46},
-      panel: {x: 0, y: 284.75, width: 466, height: 373.25},
+      dock: {x: 0, y: 238.75, width: 382, height: 58},
+      panel: {x: 0, y: 296.75, width: 466, height: 361.25},
     })
   })
 
@@ -299,10 +301,49 @@ describe("application dock", () => {
       dock: true,
     })
     expect(layout).toMatchObject({
-      video: near({x: 44.8, y: 0, width: 550.4, height: 344}),
-      dock: {x: 0, y: 344, width: 640, height: 46},
+      video: near({x: 54.4, y: 0, width: 531.2, height: 332}),
+      dock: {x: 0, y: 332, width: 640, height: 58},
       panel: {x: 0, y: 410, width: 640, height: 390},
     })
+  })
+
+  it("keeps the dock above the fold and status below it on a half-open window", () => {
+    expect(
+      sessionLayout({
+        width: 669,
+        height: 950,
+        insets: none,
+        rail: null,
+        aspect: 1.6,
+        fold: null,
+        halfOpen: true,
+        keyboard: true,
+        dock: true,
+        status: true,
+      }),
+    ).toMatchObject({
+      groupedKeyboard: true,
+      dock: {x: 0, y: 417, width: 669, height: 58},
+      gap: {x: 0, y: 475, width: 669, height: 50},
+      panel: {x: 0, y: 525, width: 669, height: 425},
+    })
+  })
+
+  it("uses the phone keyboard only in a tall, phone-sized keyboard panel", () => {
+    const phone = {
+      width: 393,
+      height: 852,
+      insets: none,
+      rail: null,
+      aspect: 1.6,
+      fold: null,
+      keyboard: true,
+      dock: true,
+    }
+    expect(sessionLayout(phone)).toMatchObject({groupedKeyboard: true})
+    expect(sessionLayout({...phone, keyboard: false})).toMatchObject({groupedKeyboard: false})
+    expect(sessionLayout({...phone, width: 820, height: 1180})).toMatchObject({groupedKeyboard: false})
+    expect(sessionLayout({...phone, width: 720, height: 700})).toMatchObject({groupedKeyboard: false})
   })
 
   it("leaves a sideways screen unobstructed", () => {

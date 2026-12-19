@@ -19,6 +19,7 @@ export type SessionLayout =
       kind: "stacked"
       video: Rect
       dock?: Rect
+      groupedKeyboard?: boolean
       panel: Rect
       toolbar: "rail" | "panel" | "bottomRail"
       trackpad?: Rect
@@ -95,11 +96,15 @@ function splitAt(content: Rect, crease: Rect, aspect: number): {video: Rect; pan
 }
 
 export const DOCK_HEIGHT = 46
+const GROUPED_DOCK_HEIGHT = 58
+const TABLET_WIDTH = 768
 
 export function sessionLayout(input: SessionLayoutInput): SessionLayout {
   const layout = baseLayout(input)
   if (layout.kind !== "stacked" || (!input.dock && !input.status)) return layout
   const {video, panel} = layout
+  const groupedKeyboard = !!input.keyboard && input.height > input.width && input.width < TABLET_WIDTH
+  const dockSize = groupedKeyboard ? GROUPED_DOCK_HEIGHT : DOCK_HEIGHT
   const x = input.insets.left
   const width = input.width - x - input.insets.right
   const screenBottom = video.y + video.height
@@ -112,16 +117,27 @@ export function sessionLayout(input: SessionLayoutInput): SessionLayout {
   if (crease || layout.toolbar === "bottomRail") {
     if (!input.dock) return layout
     const bottom = crease?.y ?? panel.y
-    if (bottom - input.insets.top < DOCK_HEIGHT + 60) return layout
-    const dock = {x, width, height: DOCK_HEIGHT, y: bottom - DOCK_HEIGHT}
+    if (bottom - input.insets.top < dockSize + 60) return layout
+    const dock = {x, width, height: dockSize, y: bottom - dockSize}
     const screen = fitInside(
       {x, y: input.insets.top, width, height: Math.max(0, dock.y - input.insets.top)},
       input.aspect,
     )
-    return {...layout, video: screen, dock, gap: undefined}
+    const gap =
+      groupedKeyboard && input.status && panel.height >= MIN_PANEL_HEIGHT + STATUS_GAP_MIN
+        ? {...panel, height: STATUS_GAP_MIN}
+        : undefined
+    return {
+      ...layout,
+      video: screen,
+      dock,
+      groupedKeyboard,
+      gap,
+      panel: gap ? {...panel, y: panel.y + gap.height, height: panel.height - gap.height} : panel,
+    }
   }
   const spare = panel.height + PANEL_GAP - MIN_PANEL_HEIGHT
-  const dockHeight = input.dock && spare >= DOCK_HEIGHT ? DOCK_HEIGHT : 0
+  const dockHeight = input.dock && spare >= DOCK_HEIGHT ? (spare >= dockSize ? dockSize : DOCK_HEIGHT) : 0
   const gap =
     input.status && (input.keyboard || dockHeight > 0) && spare >= dockHeight + STATUS_GAP_MIN
       ? {x: video.x, y: screenBottom, width: video.width, height: STATUS_GAP_MIN}
@@ -133,6 +149,7 @@ export function sessionLayout(input: SessionLayoutInput): SessionLayout {
   return {
     ...layout,
     panel: next,
+    groupedKeyboard: !!dock && groupedKeyboard,
     dock,
     gap,
     ...(layout.trackpad && {trackpad: centredTrackpad(next, next.y, input.height)}),

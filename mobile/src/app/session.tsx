@@ -10,7 +10,7 @@ import {scheduleOnRN} from "react-native-worklets"
 
 import {Text} from "@/components/ignite/Text"
 import {ActionSheet} from "@/components/session/ActionSheet"
-import {AppDock} from "@/components/session/AppDock"
+import {AppDock, KeyboardDock} from "@/components/session/AppDock"
 import {useDesktopTools} from "@/components/session/useDesktopTools"
 import {ClipboardSheet} from "@/components/session/ClipboardSheet"
 import {DisplaySheet} from "@/components/session/DisplaySheet"
@@ -178,7 +178,13 @@ function SessionBody() {
   const overScreen = plan.toolbar === "floating" && roomBelow < FLOATING_TOOLBAR_SPACE
   const controls = useAutoHide((autoHide || fullScreen) && overScreen && phase === "connected")
 
+  const grouped = plan.kind === "stacked" && !!plan.groupedKeyboard
+  const openClipboard = () => {
+    send({t: "getClipboard"})
+    clipboardSheet.current?.present()
+  }
   const toolbarActions = useSessionActions({
+    onClipboard: grouped ? openClipboard : undefined,
     zoomed,
     onUse: controls.show,
     onDisconnect: leave,
@@ -190,7 +196,7 @@ function SessionBody() {
   })
   const actions =
     plan.kind === "stacked" && plan.dock ? toolbarActions.filter((action) => action.key !== "actions") : toolbarActions
-  useRailActions(plan.toolbar === "rail" ? actions : [], keyboardTrackpad && plan.kind === "stacked")
+  useRailActions(plan.toolbar === "rail" && !grouped ? actions : [], keyboardTrackpad && plan.kind === "stacked")
   const bottomRailFits =
     plan.kind === "stacked" &&
     actions.length * RAIL_BUTTON + (actions.length - 1) * RAIL_GAP <= plan.panel.width - 2 * PANEL_PADDING
@@ -229,7 +235,11 @@ function SessionBody() {
 
       {plan.kind === "stacked" && plan.dock && (
         <View style={rectStyle(plan.dock)}>
-          <AppDock width={plan.dock.width} onActions={() => actionSheet.current?.present()} onSwitch={resetZoom} />
+          {grouped ? (
+            <KeyboardDock width={plan.dock.width} actions={actions} onSwitch={resetZoom} />
+          ) : (
+            <AppDock width={plan.dock.width} onActions={() => actionSheet.current?.present()} onSwitch={resetZoom} />
+          )}
         </View>
       )}
 
@@ -249,7 +259,8 @@ function SessionBody() {
               zoomControls={zoomControls}
               onThreeFingerTap={controls.toggle}
               onPhoneKeyboard={() => keyboard.current?.toggle()}
-              actions={plan.toolbar !== "rail" ? <RowActions actions={actions} /> : null}
+              grouped={grouped}
+              actions={!grouped && plan.toolbar !== "rail" ? <RowActions actions={actions} /> : null}
             />
           </View>
         </>
@@ -347,15 +358,7 @@ function SessionBody() {
       <KeyboardInput ref={keyboard} dockTop={laptop ? plan.panel.y : null} />
       <HardwareTextInput />
       <DisplaySheet ref={displaySheet} />
-      <ActionSheet
-        ref={actionSheet}
-        video={plan.video}
-        onSwitch={resetZoom}
-        onClipboard={() => {
-          send({t: "getClipboard"})
-          clipboardSheet.current?.present()
-        }}
-      />
+      <ActionSheet ref={actionSheet} video={plan.video} onSwitch={resetZoom} onClipboard={openClipboard} />
       <ClipboardSheet ref={clipboardSheet} />
       <StreamSheet ref={streamSheet} />
     </View>

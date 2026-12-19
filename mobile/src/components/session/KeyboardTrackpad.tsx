@@ -1,20 +1,43 @@
 import {MOUSE_LEFT, MOUSE_RIGHT, SCROLL_BEGAN, SCROLL_CHANGED, SCROLL_ENDED, type InputEvent} from "@tetramote/remote"
 import * as Haptics from "expo-haptics"
 import {useEffect, useMemo, useRef, useState, type ReactNode} from "react"
-import {Keyboard as KeyboardIcon, MouseLeft, MouseRight, type LucideIcon} from "lucide-react-native"
+import {
+  ArrowBigUp,
+  ArrowBigUpDash,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  Delete,
+  Ellipsis,
+  Keyboard as KeyboardIcon,
+  MouseLeft,
+  MouseRight,
+  type LucideIcon,
+} from "lucide-react-native"
 import {Pressable, View, type LayoutChangeEvent} from "react-native"
 import {Gesture, GestureDetector, PointerType, type GestureTouchEvent} from "react-native-gesture-handler"
 import Animated, {useAnimatedStyle, useSharedValue, withTiming} from "react-native-reanimated"
 
 import {Icon} from "@/components/ignite/Icon"
 import {Text} from "@/components/ignite/Text"
+import {TrackpadPanel} from "@/components/session/TrackpadPanel"
 import {useStickyModifiers} from "@/components/session/useHardwareKeyboard"
-import {movePointerBy, playMomentum, useInputGesture, type ZoomControls} from "@/components/session/useInputGesture"
+import {
+  movePointerBy,
+  playMomentum,
+  useInputGesture,
+  type FingerChange,
+  type ZoomControls,
+} from "@/components/session/useInputGesture"
 import {useAppTheme} from "@/contexts/ThemeContext"
 import {translate} from "@/i18n"
 import {hardwareMouse} from "@/services/hardwareMouse"
 import {
+  F_KEYS,
   GAP_RATIO,
+  type PhoneLayer,
   isShifted,
   keyAt,
   keyEvents,
@@ -24,6 +47,7 @@ import {
   type Rect,
 } from "@/services/keyboardLayout"
 import {KEY, keyPress} from "@/services/keys"
+import {phoneArrows, phoneModifiers, placePhoneKeys} from "@/services/phoneKeyboard"
 import {sendInput} from "@/services/remote"
 import {ClickCounter, pointerGain} from "@/services/trackpad"
 import {useSessionStore} from "@/stores/session"
@@ -64,6 +88,7 @@ interface KeyboardTrackpadProps {
   zoomControls: ZoomControls
   onThreeFingerTap: () => void
   onPhoneKeyboard: () => void
+  grouped: boolean
   actions?: ReactNode
 }
 
@@ -85,6 +110,7 @@ export function KeyboardTrackpad({
   onThreeFingerTap,
   onPhoneKeyboard,
   actions,
+  grouped,
 }: KeyboardTrackpadProps) {
   const {theme} = useAppTheme()
   const video = useSessionStore((s) => s.video)
@@ -96,29 +122,51 @@ export function KeyboardTrackpad({
   const [pressed, setPressed] = useState<string | null>(null)
   const [caps, setCaps] = useState(false)
   const [fn, setFn] = useState(false)
-  const keyWidth = keyWidthFor(size.width)
-  const gap = keyWidth * GAP_RATIO
-  const topRow = Math.max(MIN_TOP_ROW, keyWidth * 1.1)
-  const board = useMemo(() => placeKeys(size.width, size.height - topRow - gap), [size.width, size.height, topRow, gap])
+  const [page, setPage] = useState<PhoneLayer>("ABC")
+  const [fnPage, setFnPage] = useState(0)
+  const lastShift = useRef(0)
+  const desktopWidth = keyWidthFor(size.width)
+  const gap = grouped ? 7 : desktopWidth * GAP_RATIO
+  const topRow = grouped ? Math.min(48, Math.max(32, size.height * 0.145)) : Math.max(MIN_TOP_ROW, desktopWidth * 1.1)
+  const available = size.height - (topRow + gap) * (grouped ? 2 : 1)
+  const board = useMemo(
+    () => (grouped ? placePhoneKeys(size.width, available, page) : placeKeys(size.width, available)),
+    [size.width, available, grouped, page],
+  )
+  const keyWidth = board.keyWidth
   const keys = board.keys
   const opacity = useSharedValue(1)
   const touches = useRef<Touches>(idle())
   const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const momentum = useRef<(() => void) | null>(null)
   const clickCounter = useRef(new ClickCounter()).current
-  const heldClicks = useRef(1)
+  const held = useRef(new Map<number, number>()).current
+  const [buttons, setButtons] = useState<number[]>([])
   const pointWidth = video?.pointWidth ?? 0
   const owned = pointerMode === "absolute"
 
-  const latest = useRef({keys, caps, fn, screenWidth, pointWidth, speed, owned, onThreeFingerTap, onPhoneKeyboard})
-  latest.current = {keys, caps, fn, screenWidth, pointWidth, speed, owned, onThreeFingerTap, onPhoneKeyboard}
+  const latest = useRef({
+    keys,
+    caps,
+    fn,
+    grouped,
+    screenWidth,
+    pointWidth,
+    speed,
+    owned,
+    onThreeFingerTap,
+    onPhoneKeyboard,
+  })
+  latest.current = {keys, caps, fn, grouped, screenWidth, pointWidth, speed, owned, onThreeFingerTap, onPhoneKeyboard}
 
   useEffect(
     () => () => {
       if (returnTimer.current) clearTimeout(returnTimer.current)
       momentum.current?.()
+      for (const [button, clicks] of held) sendInput([{kind: "button", button, down: false, clicks}])
+      held.clear()
     },
-    [],
+    [held],
   )
 
   const pointGesture = useInputGesture({
@@ -155,8 +203,24 @@ export function KeyboardTrackpad({
       latest.current.owned ? [{kind: "moveTo", x: zoomControls.pointer.value.x, y: zoomControls.pointer.value.y}] : []
     const press = (key: KeyDef) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+      if (key.kind === "layer") {
+        if (useStickyModifiers.getState().modifiers.includes("shift")) useStickyModifiers.getState().toggle("shift")
+        setPage(key.id)
+        return
+      }
       if (key.kind === "modifier") {
-        useStickyModifiers.getState().toggle(key.modifier)
+        const sticky = useStickyModifiers.getState()
+        if (latest.current.grouped && key.modifier === "shift") {
+          const now = Date.now()
+          if (latest.current.caps) {
+            setCaps(false)
+            lastShift.current = 0
+            return
+          }
+          if (now - lastShift.current < 350 && sticky.modifiers.includes("shift")) setCaps(true)
+          lastShift.current = now
+        }
+        sticky.toggle(key.modifier)
         return
       }
       if (key.kind === "caps") {
@@ -167,6 +231,8 @@ export function KeyboardTrackpad({
         latest.current.onPhoneKeyboard()
         return
       }
+      lastShift.current = 0
+      if (key.id === "space" || key.id === "return") setPage("ABC")
       const {caps, fn} = latest.current
       const flags = useStickyModifiers.getState().consume()
       sendInput(keyEvents(key, {flags, caps, fn, mode: getSetting("hardware_keyboard")}))
@@ -175,6 +241,12 @@ export function KeyboardTrackpad({
     const showPressed = (st: Touches) => {
       const last = [...st.fingers.values()].pop()
       setPressed(st.phase === "keys" && last?.key ? last.key.id : null)
+    }
+
+    const move = (e: FingerChange) => {
+      const {screenWidth, pointWidth, speed, owned} = latest.current
+      const gain = pointerGain(screenWidth, pointWidth, zoomControls.zoom.value, speed)
+      movePointerBy(zoomControls, {owned, pointWidth, gain}, e)
     }
 
     const watcher = Gesture.Manual()
@@ -208,6 +280,11 @@ export function KeyboardTrackpad({
           now.fingers.set(t.id, {key, startX: t.x, startY: t.y, x: t.x, y: t.y, time, vx: 0, vy: 0, moved: false})
         }
         if (now.mouse) return
+        if (held.size && now.phase === "keys") {
+          now.phase = "point"
+          now.pointer = e.changedTouches[0].id
+          startPointing()
+        }
         if (now.fingers.size >= 3 && now.phase === "keys") now.phase = "multi"
         showPressed(now)
       })
@@ -235,13 +312,7 @@ export function KeyboardTrackpad({
           dx += cx
           dy += cy
           if (st.phase === "point" && t.id === st.pointer) {
-            const {screenWidth, pointWidth, speed, owned} = latest.current
-            const gain = pointerGain(screenWidth, pointWidth, zoomControls.zoom.value, speed)
-            movePointerBy(
-              zoomControls,
-              {owned, pointWidth, gain},
-              {changeX: cx, changeY: cy, velocityX: f.vx, velocityY: f.vy},
-            )
+            move({changeX: cx, changeY: cy, velocityX: f.vx, velocityY: f.vy})
           }
         }
         if (st.phase === "keys") {
@@ -288,7 +359,7 @@ export function KeyboardTrackpad({
           const tapped = !st.travelled && Date.now() - st.began <= THREE_FINGER_TAP_MS
           if (st.phase === "multi" && tapped) latest.current.onThreeFingerTap()
           if (st.phase === "point" || st.phase === "scroll" || st.phase === "done") {
-            setPointing(true)
+            setPointing(!held.size)
             returnKeys()
           }
         }
@@ -303,8 +374,46 @@ export function KeyboardTrackpad({
         manager.fail()
       })
 
-    return {pointing: Gesture.Simultaneous(pointGesture, watcher), keys: keysGesture}
-  }, [opacity, pointGesture, zoomControls])
+    const buttonGesture = (button: number) =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .minDistance(3)
+        .shouldCancelWhenOutside(false)
+        .simultaneousWithExternalGesture(keysGesture, ...pointGesture.toGestureArray())
+        .onBegin((e) => {
+          if (held.has(button) || hardwareMouse.ownsTouch(e.pointerType === PointerType.MOUSE, Date.now())) return
+          momentum.current?.()
+          momentum.current = null
+          if (returnTimer.current) {
+            holdPointing()
+            setPointing(false)
+            opacity.value = withTiming(1, {duration: 150})
+          }
+          const clicks = button === MOUSE_LEFT ? clickCounter.register(Date.now(), 0, 0) : 1
+          held.set(button, clicks)
+          setButtons([...held.keys()])
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+          sendInput([...place(), {kind: "button", button, down: true, clicks}])
+        })
+        .onChange((e) => {
+          if (held.has(button)) move(e)
+        })
+        .onFinalize(() => {
+          const clicks = held.get(button)
+          if (clicks === undefined) return
+          held.delete(button)
+          if (!held.size && returnTimer.current && !touches.current.fingers.size) setPointing(true)
+          setButtons([...held.keys()])
+          sendInput([{kind: "button", button, down: false, clicks}])
+        })
+    return {
+      pointing: Gesture.Simultaneous(pointGesture, watcher),
+      keys: keysGesture,
+      press,
+      left: buttonGesture(MOUSE_LEFT),
+      right: buttonGesture(MOUSE_RIGHT),
+    }
+  }, [opacity, pointGesture, zoomControls, held, clickCounter])
 
   const dimmed = useAnimatedStyle(() => ({opacity: opacity.value}))
 
@@ -313,105 +422,195 @@ export function KeyboardTrackpad({
     setSize({width, height})
   }
 
-  const placed = (): InputEvent[] =>
-    owned ? [{kind: "moveTo", x: zoomControls.pointer.value.x, y: zoomControls.pointer.value.y}] : []
-  const pressButton = (button: number) => {
-    const clicks = button === MOUSE_LEFT ? clickCounter.register(Date.now(), 0, 0) : 1
-    heldClicks.current = clicks
-    sendInput([...placed(), {kind: "button", button, down: true, clicks}])
+  const mouseButton = (button: number) => {
+    const left = button === MOUSE_LEFT
+    const label = translate(left ? "session:leftClick" : "session:rightClick")
+    const down = buttons.includes(button)
+    return (
+      <GestureDetector gesture={left ? gesture.left : gesture.right}>
+        <View
+          collapsable={false}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onAccessibilityTap={() => {
+            const {x, y} = zoomControls.pointer.value
+            const place: InputEvent[] = owned ? [{kind: "moveTo", x, y}] : []
+            sendInput([
+              ...place,
+              {kind: "button", button, down: true, clicks: 1},
+              {kind: "button", button, down: false, clicks: 1},
+            ])
+          }}
+          className="items-center justify-center"
+          style={{
+            height: topRow,
+            flex: grouped ? 1 : undefined,
+            minWidth: grouped ? undefined : Math.max(48, keyWidth * 1.5),
+            borderRadius: grouped ? 12 : radius,
+            backgroundColor: down ? theme.colors.secondary_foreground : theme.colors.primary_foreground,
+          }}>
+          <Icon
+            icon={left ? MouseLeft : MouseRight}
+            size={Math.min(24, topRow * 0.56)}
+            color={down ? theme.colors.background : theme.colors.foreground}
+          />
+        </View>
+      </GestureDetector>
+    )
   }
-  const releaseButton = (button: number) =>
-    sendInput([{kind: "button", button, down: false, clicks: heldClicks.current}])
 
   const radius = Math.max(6, keyWidth * 0.16)
-  const rowKey = (
-    label: string,
-    active: boolean,
-    handlers: {onPress?: () => void; onPressIn?: () => void; onPressOut?: () => void},
-    icon?: LucideIcon,
-  ) => (
+  const rowKey = (label: string, onPress: () => void, active = false, icon?: LucideIcon) => (
     <Pressable
-      onPressIn={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-        handlers.onPressIn?.()
-      }}
-      onPress={handlers.onPress}
-      onPressOut={handlers.onPressOut}
+      key={label}
+      onPress={onPress}
       accessibilityRole="keyboardkey"
       accessibilityLabel={label}
       className="items-center justify-center"
       style={({pressed: down}) => ({
         height: topRow,
-        minWidth: Math.max(48, keyWidth * 1.5),
-        paddingHorizontal: 12,
-        borderRadius: radius,
-        backgroundColor: active ? theme.colors.secondary_foreground : theme.colors.primary_foreground,
-        opacity: down ? 0.75 : 1,
+        flex: grouped ? 1 : undefined,
+        minWidth: grouped ? undefined : Math.max(48, keyWidth * 1.5),
+        borderRadius: grouped ? 12 : radius,
+        backgroundColor: active
+          ? theme.colors.secondary_foreground
+          : grouped
+            ? undefined
+            : theme.colors.primary_foreground,
+        opacity: down ? 0.55 : 1,
       })}>
       {icon ? (
-        <Icon icon={icon} size={Math.min(26, topRow * 0.56)} />
+        <Icon
+          icon={icon}
+          size={Math.min(23, topRow * 0.52)}
+          color={active ? theme.colors.background : theme.colors.foreground}
+        />
       ) : (
         <Text
           text={label}
           weight="medium"
           style={{
             color: active ? theme.colors.background : theme.colors.foreground,
-            fontSize: Math.min(17, Math.max(13, keyWidth * 0.36)),
-            lineHeight: Math.min(17, Math.max(13, keyWidth * 0.36)) * 1.25,
+            fontSize: grouped ? 18 : Math.min(17, Math.max(13, keyWidth * 0.36)),
           }}
         />
       )}
     </Pressable>
   )
-
+  const esc = rowKey(ESC_LABEL, () => sendInput(keyPress(KEY.escape, useStickyModifiers.getState().consume())))
+  const toggleFn = () => {
+    setFnPage(0)
+    setFn((on) => !on)
+  }
+  const functionKey = rowKey(FN_LABEL, toggleFn, fn)
+  const group = (items: ReactNode[], flex = 1, arrows = false) => (
+    <View
+      className="flex-row items-center rounded-2xl"
+      style={{flex, backgroundColor: arrows ? theme.colors.border : theme.colors.primary_foreground}}>
+      {items.map((item, i) => (
+        <View key={i} className="flex-1 flex-row items-center">
+          {i > 0 && <View className="h-5 w-px bg-muted-foreground opacity-25" />}
+          {item}
+        </View>
+      ))}
+    </View>
+  )
+  const specialKeys = () =>
+    fn
+      ? [
+          rowKey(translate("common:back"), toggleFn, false, ChevronDown),
+          ...F_KEYS.slice(fnPage * 4, fnPage * 4 + 4).map((code, i) =>
+            rowKey("F" + (fnPage * 4 + i + 1), () => {
+              sendInput(keyPress(code, useStickyModifiers.getState().consume()))
+              toggleFn()
+            }),
+          ),
+          rowKey(translate("common:more"), () => setFnPage((page) => (page + 1) % 3), false, Ellipsis),
+        ]
+      : [
+          esc,
+          ...phoneModifiers.map((key, i) =>
+            rowKey(
+              ["⇥", "⌃", "⌥", "⌘"][i],
+              () => gesture.press(key),
+              key.kind === "modifier" && modifiers.includes(key.modifier),
+            ),
+          ),
+          functionKey,
+        ]
+  const arrows = () =>
+    phoneArrows.map((key, i) =>
+      rowKey(
+        fn && "fn" in key && key.fn ? key.fn.label : key.id,
+        () => gesture.press(key),
+        false,
+        fn ? undefined : [ArrowLeft, ArrowUp, ArrowDown, ArrowRight][i],
+      ),
+    )
   const pressedKey = pressed ? keys.find((k) => k.key.id === pressed) : undefined
   const shift = modifiers.includes("shift")
 
   return (
     <View className="flex-1 justify-end" onLayout={onLayout}>
-      <View className="flex-row items-center" style={{height: topRow, marginBottom: gap, gap}}>
-        {rowKey(ESC_LABEL, false, {
-          onPress: () => sendInput(keyPress(KEY.escape, useStickyModifiers.getState().consume())),
-        })}
-        {rowKey(FN_LABEL, fn, {onPress: () => setFn((on) => !on)})}
-        <View className="flex-1 flex-row items-center justify-center">{actions}</View>
-        {rowKey(
-          translate("session:leftClick"),
-          false,
-          {
-            onPressIn: () => pressButton(MOUSE_LEFT),
-            onPressOut: () => releaseButton(MOUSE_LEFT),
-          },
-          MouseLeft,
-        )}
-        {rowKey(
-          translate("session:rightClick"),
-          false,
-          {
-            onPressIn: () => pressButton(MOUSE_RIGHT),
-            onPressOut: () => releaseButton(MOUSE_RIGHT),
-          },
-          MouseRight,
-        )}
-      </View>
+      {grouped && available - board.height >= 72 && (
+        <View className="flex-1 py-3">
+          <TrackpadPanel
+            bare
+            screenWidth={screenWidth}
+            zoomControls={zoomControls}
+            onThreeFingerTap={onThreeFingerTap}
+          />
+        </View>
+      )}
+      {grouped ? (
+        <View style={{gap, marginBottom: gap}}>
+          <View className="flex-row">{group(specialKeys())}</View>
+          <View className="flex-row gap-3">
+            {group(arrows(), 2, true)}
+            {group([mouseButton(MOUSE_LEFT), mouseButton(MOUSE_RIGHT)])}
+          </View>
+        </View>
+      ) : (
+        <View className="flex-row items-center" style={{height: topRow, marginBottom: gap, gap}}>
+          {esc}
+          {functionKey}
+          <View className="flex-1 flex-row items-center justify-center">{actions}</View>
+          {mouseButton(MOUSE_LEFT)}
+          {mouseButton(MOUSE_RIGHT)}
+        </View>
+      )}
       <GestureDetector gesture={pointing ? gesture.pointing : gesture.keys}>
         <View
           collapsable={false}
           style={{height: board.height, borderRadius: radius + gap, backgroundColor: theme.colors.gradient}}>
           <Animated.View pointerEvents="none" className="absolute inset-0" style={dimmed}>
-            {keys.map(({key, rect}) => (
-              <Keycap
-                key={key.id}
-                def={key}
-                rect={rect}
-                keyWidth={keyWidth}
-                pressed={pressed === key.id}
-                active={(key.kind === "modifier" && modifiers.includes(key.modifier)) || (key.kind === "caps" && caps)}
-                shift={shift}
-                caps={caps}
-                fn={fn}
-              />
-            ))}
+            {keys.map(({key, rect}) =>
+              grouped ? (
+                <PhoneKeycap
+                  key={key.id}
+                  def={key}
+                  rect={rect}
+                  shift={shift}
+                  caps={caps}
+                  pressed={pressed === key.id}
+                />
+              ) : (
+                <Keycap
+                  key={key.id}
+                  def={key}
+                  rect={rect}
+                  keyWidth={keyWidth}
+                  pressed={pressed === key.id}
+                  active={
+                    (key.kind === "modifier" && modifiers.includes(key.modifier)) || (key.kind === "caps" && caps)
+                  }
+                  shift={shift}
+                  caps={caps}
+                  fn={fn}
+                />
+              ),
+            )}
             {pressedKey && pressedKey.key.kind === "char" && pressedKey.key.id !== "space" && (
               <Bubble
                 rect={pressedKey.rect}
@@ -423,6 +622,47 @@ export function KeyboardTrackpad({
           </Animated.View>
         </View>
       </GestureDetector>
+    </View>
+  )
+}
+
+function PhoneKeycap({
+  def,
+  rect,
+  shift,
+  caps,
+  pressed,
+}: Pick<KeycapProps, "def" | "rect" | "shift" | "caps" | "pressed">) {
+  const {theme} = useAppTheme()
+  const space = def.id === "space"
+  const letter = def.kind === "char" && !space
+  const active = pressed || (def.id === "shiftLeft" && (shift || caps))
+  const color = active ? theme.colors.background : theme.colors.foreground
+  const backgroundColor = active
+    ? theme.colors.secondary_foreground
+    : letter || space
+      ? theme.colors.border
+      : theme.colors.primary_foreground
+  const icon = def.id === "delete" ? Delete : def.id === "shiftLeft" ? (caps ? ArrowBigUpDash : ArrowBigUp) : null
+  const label = space
+    ? translate("session:spaceKey")
+    : def.id === "return"
+      ? translate("session:returnKey")
+      : def.kind === "char"
+        ? isShifted(def, shift, caps)
+          ? def.shifted
+          : def.base
+        : def.id
+  const fontSize = Math.min(rect.height * 0.64, letter ? 26 : 17)
+  return (
+    <View
+      className="absolute items-center justify-center rounded-lg"
+      style={{left: rect.x, top: rect.y, width: rect.width, height: rect.height, backgroundColor}}>
+      {icon ? (
+        <Icon icon={icon} size={Math.min(25, rect.height * 0.62)} color={color} />
+      ) : (
+        <Text text={label} numberOfLines={1} style={{color, fontSize, lineHeight: fontSize * 1.2}} />
+      )}
     </View>
   )
 }
@@ -455,6 +695,7 @@ function Keycap({def, rect, keyWidth, pressed, active, shift, caps, fn}: KeycapP
 
   const legend = (): ReactNode => {
     if (fnLabel) return text(fnLabel, nameSize + 1)
+    if (def.kind === "layer") return null
     if (def.kind === "phoneKeyboard") return <Icon icon={KeyboardIcon} size={letterSize} color={color} />
     if (def.kind === "char") {
       if (def.id === "space") return null
