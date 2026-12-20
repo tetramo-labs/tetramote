@@ -144,7 +144,14 @@ export function sessionLayout(input: SessionLayoutInput): SessionLayout {
       : undefined
   if (!dockHeight && !gap) return layout
   const shift = dockHeight + (gap?.height ?? 0) - PANEL_GAP
-  const dock = dockHeight ? {x, width, y: screenBottom + (gap?.height ?? 0), height: dockHeight} : undefined
+  const dock = dockHeight
+    ? {
+        x: groupedKeyboard ? panel.x : x,
+        width: groupedKeyboard ? panel.width : width,
+        y: screenBottom + (gap?.height ?? 0),
+        height: dockHeight,
+      }
+    : undefined
   const next = {...panel, y: panel.y + shift, height: panel.height - shift}
   return {
     ...layout,

@@ -236,7 +236,12 @@ function SessionBody() {
       {plan.kind === "stacked" && plan.dock && (
         <View style={rectStyle(plan.dock)}>
           {grouped ? (
-            <KeyboardDock width={plan.dock.width} actions={actions} onSwitch={resetZoom} />
+            <KeyboardDock
+              width={plan.dock.width}
+              rail={plan.dock.width === width ? layout.rail : null}
+              actions={actions}
+              onSwitch={resetZoom}
+            />
           ) : (
             <AppDock width={plan.dock.width} onActions={() => actionSheet.current?.present()} onSwitch={resetZoom} />
           )}

@@ -64,7 +64,7 @@ describe("sessionLayout", () => {
       video: {x: left, y: 0, width: 382, height: 214.875},
       gap: {x: left, y: 214.875, width: 382, height: 50},
       groupedKeyboard: true,
-      dock: {x: left, y: 264.875, width: 382, height: 58},
+      dock: {x: 0, y: 264.875, width: 466, height: 58},
       panel: {x: 0, y: 322.875, width: 466, height: 335.125},
     })
   })
@@ -84,7 +84,7 @@ describe("sessionLayout", () => {
     expect(layout.gap).toBeUndefined()
     expect(layout).toMatchObject({
       groupedKeyboard: true,
-      dock: {x: 0, y: 238.75, width: 382, height: 46},
+      dock: {x: 0, y: 238.75, width: 466, height: 46},
       panel: {x: 0, y: 284.75, width: 466, height: 180.25},
     })
   })
@@ -272,20 +272,22 @@ describe("sessionLayout", () => {
 })
 
 describe("application dock", () => {
-  it("keeps the dock clear of the rail and leaves the keys full width", () => {
-    const layout = sessionLayout({
+  it("extends the grouped dock under the rail only when the keyboard owns the full width", () => {
+    const input = {
       width: 466,
       height: 678,
       insets: {...none, bottom: 20, right: 84},
-      rail: "right",
+      rail: "right" as const,
       aspect: 1.6,
       fold: null,
-      keyboard: true,
       dock: true,
-    })
-    expect(layout).toMatchObject({
-      dock: {x: 0, y: 238.75, width: 382, height: 58},
+    }
+    expect(sessionLayout({...input, keyboard: true})).toMatchObject({
+      dock: {x: 0, y: 238.75, width: 466, height: 58},
       panel: {x: 0, y: 296.75, width: 466, height: 361.25},
+    })
+    expect(sessionLayout(input)).toMatchObject({
+      dock: {x: 0, y: 238.75, width: 382, height: 46},
     })
   })
 

@@ -16,6 +16,7 @@ import GlassView from "@/components/ui/GlassView"
 import {useAppTheme} from "@/contexts/ThemeContext"
 import {translate} from "@/i18n"
 import {windowShortcuts} from "@/services/keys"
+import {keyboardDockLayout} from "@/services/railLayout"
 import {send, sendInput} from "@/services/remote"
 import type {RailAction} from "@/stores/railToolbar"
 import {useSessionStore} from "@/stores/session"
@@ -63,15 +64,16 @@ export function AppDock({width, onActions, onSwitch}: {width: number; onActions?
 
 interface KeyboardDockProps {
   width: number
+  rail: "left" | "right" | null
   actions: RailAction[]
   onSwitch: () => void
 }
 
-export function KeyboardDock({width, actions, onSwitch}: KeyboardDockProps) {
+export function KeyboardDock({width, rail, actions, onSwitch}: KeyboardDockProps) {
   const hasApps = useSessionStore((s) => s.apps.length > 0)
   const settings = actions.find((a) => a.key === "settings")
-  const appWidth = (width - 2 * 8 - 12) / 2
-  const diameter = Math.min(44, Math.max(40, Math.floor((appWidth - 12) / 4)))
+  const {appWidth, diameter, gap, paddingLeft, paddingRight} = keyboardDockLayout(width, rail)
+  const flexDirection = rail === "left" ? "row-reverse" : "row"
   const bubble = (a: RailAction) => (
     <PressableIcon
       key={a.key}
@@ -83,17 +85,18 @@ export function KeyboardDock({width, actions, onSwitch}: KeyboardDockProps) {
     />
   )
   return (
-    <View className="flex-1 flex-row items-center gap-3 px-2">
+    <View className="flex-1 items-center gap-3" style={{flexDirection, paddingLeft, paddingRight}}>
       {hasApps && (
         <GlassView className="rounded-2xl" style={{width: appWidth}}>
           <RunningApps width={appWidth} onSwitch={onSwitch} scrollable />
         </GlassView>
       )}
-      <View className="flex-1 flex-row items-center gap-1">
+      <View className="flex-1 items-center" style={{flexDirection, gap}}>
         <ScrollView
           horizontal
           className="flex-1"
-          contentContainerClassName="grow gap-1 items-center justify-between"
+          contentContainerClassName="grow items-center justify-between"
+          contentContainerStyle={{gap}}
           showsHorizontalScrollIndicator={false}>
           {actions.filter((a) => a !== settings).map(bubble)}
         </ScrollView>

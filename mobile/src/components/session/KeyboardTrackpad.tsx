@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowRightToLine,
   ArrowUp,
   ChevronDown,
   Delete,
@@ -530,11 +531,12 @@ export function KeyboardTrackpad({
         ]
       : [
           esc,
-          ...phoneModifiers.map((key, i) =>
+          ...phoneModifiers.map((key) =>
             rowKey(
-              ["⇥", "⌃", "⌥", "⌘"][i],
+              "label" in key ? key.label : key.id,
               () => gesture.press(key),
               key.kind === "modifier" && modifiers.includes(key.modifier),
+              key.id === "tab" ? ArrowRightToLine : undefined,
             ),
           ),
           functionKey,
@@ -725,6 +727,7 @@ function Keycap({def, rect, keyWidth, pressed, active, shift, caps, fn}: KeycapP
         </View>
       )
     }
+    if (!worded && def.id === "tab") return <Icon icon={ArrowRightToLine} size={letterSize} color={color} />
     if (!worded && symbol) return text(symbol, letterSize * 0.85)
     if (align) return text(def.label, nameSize, muted)
     if (def.id === "up" || def.id === "down" || def.id === "left" || def.id === "right")
