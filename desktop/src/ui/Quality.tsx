@@ -4,7 +4,7 @@ import {api, type StreamQuality} from "@/ipc"
 import {useAppStore} from "@/store"
 import {Row, Select, Toggle} from "@/ui/Kit"
 
-const RESOLUTIONS = [
+export const RESOLUTIONS = [
   {value: "auto", label: "Auto"},
   {value: "640", label: "360p"},
   {value: "854", label: "480p"},
@@ -12,7 +12,7 @@ const RESOLUTIONS = [
   {value: "1920", label: "1080p"},
   {value: "2560", label: "1440p"},
 ]
-const FRAME_RATES = [5, 15, 30, 60, 120]
+export const FRAME_RATES = [5, 15, 30, 60, 120]
 const PHONE_DEFAULTS: StreamQuality = {resolution: null, fps: 60, bitrateAuto: true, bitrateMbps: 8}
 
 export function resolutionLabel(resolution: number | null) {

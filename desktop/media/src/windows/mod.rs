@@ -1,4 +1,4 @@
-mod audio;
+pub(crate) mod audio;
 mod capture;
 mod display;
 pub(crate) mod guest;

@@ -140,6 +140,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
     return () => clearInterval(timer)
   }, [hasApps])
   const [activeDisplay, setActiveDisplay] = useState<number | null>(null)
+  const [guestSound, setGuestSound] = useState(false)
   const [sound, setSound] = useState(false)
   const [hidePointer, setHidePointer] = useState(remotePointerAtStart)
   const [touchMode, setTouchMode] = useState<TouchMode>("trackpad")
@@ -235,7 +236,10 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
     const onState = (state: RemoteState) => {
       switch (state.type) {
         case "connecting":
-          if (guest) setAccess("pending")
+          if (guest) {
+            setAccess("pending")
+            setGuestSound(false)
+          }
           setApps(null)
           setPhase("connecting")
           break
@@ -269,6 +273,12 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
     }
     const onMessage = (message: HostMessage) => {
       switch (message.t) {
+        case "audio":
+          if (guest) {
+            setGuestSound(true)
+            remote.current?.send({t: "setAudio", enabled: soundOn.current})
+          }
+          break
         case "guestAccess":
           if (guest) setAccess(message.access)
           break
@@ -733,12 +743,10 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
           <>
             <BarButton icon={ClipboardPaste} label="Send your clipboard to the computer" onClick={sendClipboard} />
             <BarButton icon={ClipboardCopy} label="Copy the computer's clipboard" onClick={copyClipboard} />
-            <BarButton
-              icon={sound ? Volume2 : VolumeX}
-              label={sound ? "Sound on" : "Sound off"}
-              onClick={toggleSound}
-            />
           </>
+        )}
+        {connected && (!guest || guestSound) && (
+          <BarButton icon={sound ? Volume2 : VolumeX} label={sound ? "Sound on" : "Sound off"} onClick={toggleSound} />
         )}
         {document.fullscreenEnabled && (
           <BarButton

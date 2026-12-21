@@ -10,9 +10,15 @@ it("waits for guest access and resets it between sessions", () => {
   }
   session.begin(target, "direct", false)
   expect(useSessionStore.getState().guestAccess).toBe("pending")
+  const audio = {t: "audio", codec: "opus", sampleRate: 48000, channels: 2, frameMs: 20} as const
+  session.applyHostMessage(audio)
+  expect(useSessionStore.getState().guestSound).toBe(false)
   session.applyHostMessage({t: "guestAccess", access: "view"})
   expect(useSessionStore.getState().guestAccess).toBe("view")
+  session.applyHostMessage(audio)
+  expect(useSessionStore.getState().guestSound).toBe(true)
   session.begin({...target, pairingSecret: null}, "direct", false)
   expect(useSessionStore.getState().guestAccess).toBeNull()
+  expect(useSessionStore.getState().guestSound).toBe(false)
   session.end()
 })

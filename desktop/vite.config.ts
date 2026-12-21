@@ -12,7 +12,11 @@ export default defineConfig({
   build: {
     target: "safari16",
     rollupOptions: {
-      input: {main: resolve(import.meta.dirname, "index.html"), viewer: resolve(import.meta.dirname, "viewer.html")},
+      input: {
+        share: resolve(import.meta.dirname, "share.html"),
+        main: resolve(import.meta.dirname, "index.html"),
+        viewer: resolve(import.meta.dirname, "viewer.html"),
+      },
     },
   },
   test: {environment: "node"},

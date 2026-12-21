@@ -17,15 +17,22 @@ Phone (Expo app)  or  desktop viewer (Tauri)                   Desktop host (Tau
 
 ## Share with guests
 
-Open Tetramote in the menu bar or tray and choose **Create guest link**. Pick a screen or window,
-choose a duration (one hour by default, or **No expiration**) and select **Create and copy link**.
+Open Tetramote in the menu bar or tray and choose **Create guest link**. Select a preview under
+**Windows** or **Screens**, then choose **Next**. Set the resolution, frame rate and bitrate for
+this link (defaults of 1080p, 30 FPS and 4 Mbps). Choose a duration (one hour by default, or
+**No expiration**) and select **Create and copy link**.
 Anyone with the link can join in a browser or paste the link into a Tetramote app. **Require approval**
 asks you about each new connection. Guests start with view-only access unless you select **Allow control**.
 
 Each link has its own guest list and settings. Multiple guests can watch and interact at once using a shared
 pointer and keyboard. Use **Disconnect** to remove one guest or **Stop** to invalidate the link for everyone.
-Links end when the host quits or restarts, even with no expiration. Guest sessions omit audio, file transfer
-and clipboard sync. They never pair or enter the list of saved computers.
+Links end when the host quits or restarts, even with no expiration. Guests cannot transfer files or sync
+the clipboard. They never pair or enter the list of saved computers.
+
+**Share sound** starts off. When enabled, each guest can independently turn playback on or off.
+On macOS, sharing a window can include audio from other windows of that app. Screen shares
+and Windows and Linux window shares can include all system audio. Browser guests can turn on
+sound in the viewer toolbar.
 
 **Desktop control gives guests access to the whole computer**, even if you stream one monitor. Only give it
 to people you trust. Window control addresses the chosen window directly. On macOS it uses accessible

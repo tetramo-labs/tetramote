@@ -61,6 +61,34 @@ pub fn host_state(state: State<AppState>) -> HostState {
     state.host.state()
 }
 
+pub const PICKER: &str = "share";
+
+#[tauri::command]
+pub async fn open_guest_picker(app: AppHandle) -> Result<(), String> {
+    let window = match app.get_webview_window(PICKER) {
+        Some(window) => window,
+        None => tauri::WebviewWindowBuilder::new(
+            &app,
+            PICKER,
+            tauri::WebviewUrl::App("share.html".into()),
+        )
+        .title("Create guest link")
+        .inner_size(660., 600.)
+        .min_inner_size(480., 460.)
+        .center()
+        .build()
+        .map_err(|e| format!("Couldn’t open the sharing window ({e}). Try again."))?,
+    };
+    if let Some(popover) = app.get_webview_window(crate::tray::POPOVER) {
+        let _ = popover.hide();
+    }
+    let _ = window.unminimize();
+    window
+        .show()
+        .and_then(|_| window.set_focus())
+        .map_err(|e| format!("Couldn’t show the sharing window ({e}). Try again."))
+}
+
 #[tauri::command]
 pub async fn guest_sources() -> Result<Vec<crate::host::guests::Source>, String> {
     tauri::async_runtime::spawn_blocking(crate::host::guests::sources)
@@ -70,12 +98,10 @@ pub async fn guest_sources() -> Result<Vec<crate::host::guests::Source>, String>
 
 #[tauri::command]
 pub async fn guest_create(
-    app: AppHandle,
     state: State<'_, AppState>,
     options: crate::host::guests::Options,
 ) -> Result<String, String> {
     let host = state.host.clone();
-    let _guard = PopoverFocusGuard::acquire(&app, &state);
     tauri::async_runtime::spawn_blocking(move || host.create_guest(options))
         .await
         .map_err(|_| "Couldn’t start sharing. Create the link again.".to_string())?

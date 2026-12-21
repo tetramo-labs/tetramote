@@ -107,9 +107,12 @@ pub(super) fn view_only(
         fd,
         node.ok_or_else(crate::guest::unavailable)?,
         &config,
-        sink,
+        sink.clone(),
         || {},
     )?;
+    if config.audio {
+        stream._audio = Some(audio::start(sink)?);
+    }
     stream.cast = Some(session);
     Ok(Box::new(stream))
 }

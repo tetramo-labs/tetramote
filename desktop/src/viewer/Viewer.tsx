@@ -227,7 +227,7 @@ export function Viewer() {
             ))}
           </select>
         )}
-        {client && !access && (
+        {client && (!access || client.guestSound) && (
           <Button
             kind="secondary"
             className="!border-[#525252] !bg-[#2e2e2e] !text-[#fafafa]"

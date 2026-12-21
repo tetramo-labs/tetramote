@@ -69,6 +69,29 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
+        .register_asynchronous_uri_scheme_protocol("thumbnail", |ctx, request, responder| {
+            let picker = ctx.app_handle().get_webview_window(commands::PICKER);
+            let allowed = ctx.webview_label() == commands::PICKER;
+            tauri::async_runtime::spawn_blocking(move || {
+                let image = picker
+                    .filter(|w| {
+                        allowed
+                            && w.is_visible().unwrap_or(false)
+                            && !w.is_minimized().unwrap_or(true)
+                    })
+                    .and_then(|_| {
+                        host::guests::thumbnail(request.uri().path().trim_start_matches('/'))
+                    });
+                responder.respond(
+                    tauri::http::Response::builder()
+                        .status(if image.is_some() { 200 } else { 404 })
+                        .header("Content-Type", "image/png")
+                        .header("Cache-Control", "no-store")
+                        .body(image.unwrap_or_default())
+                        .unwrap(),
+                );
+            });
+        })
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -156,6 +179,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::host_state,
+            commands::open_guest_picker,
             commands::guest_sources,
             commands::guest_create,
             commands::guest_stop,

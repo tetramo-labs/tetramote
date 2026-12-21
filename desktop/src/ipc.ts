@@ -18,6 +18,18 @@ export interface GuestSource {
   name: string
   window: boolean
   controllable: boolean
+  maxFps: number
+  appAudio: boolean
+  portal: boolean
+}
+
+export interface GuestOptions {
+  source: string
+  minutes: number | null
+  control: boolean
+  approval: boolean
+  audio: boolean
+  quality: {resolution: number; fps: number; bitrateMbps: number}
 }
 
 export interface GuestLink {
@@ -27,6 +39,8 @@ export interface GuestLink {
   control: boolean
   approval: boolean
   expiresAt: number | null
+  quality: GuestOptions["quality"]
+  audio: boolean
   guests: {id: number; name: string; pending: boolean}[]
 }
 
@@ -66,6 +80,7 @@ export interface RemoteDisplay {
 }
 
 export interface ClientState {
+  guestSound: boolean
   guestAccess: "pending" | "view" | "control" | null
   status: ClientStatus
   hosts: SavedHost[]
@@ -124,9 +139,9 @@ export type ViewerInput =
   | {kind: "text"; text: string}
 
 export const api = {
+  openGuestPicker: () => invoke<void>("open_guest_picker"),
   guestSources: () => invoke<GuestSource[]>("guest_sources"),
-  guestCreate: (options: {source: string; minutes: number | null; control: boolean; approval: boolean}) =>
-    invoke<string>("guest_create", {options}),
+  guestCreate: (options: GuestOptions) => invoke<string>("guest_create", {options}),
   guestStop: (id: string) => invoke<void>("guest_stop", {id}),
   guestDecide: (id: string, guest: number, allow: boolean) => invoke<void>("guest_decide", {id, guest, allow}),
   hostState: () => invoke<HostState>("host_state"),

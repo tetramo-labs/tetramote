@@ -45,9 +45,12 @@ Each link binds one capture source, a view or control permission, an optional ex
 approval requirement. The host answers with `welcome` carrying `paired: false` and `guestAccess: "pending"`.
 It sends `guestAccess` followed by `video` on admission, immediately when approval is off. Pending
 connections receive no media and cannot send input. Approval lasts for the current connection only.
-Guests on a link share one encoder with independent frame sequences and queues. The only viewer
-control message the host accepts is `keyframe`. Only approved controllers can send input records.
-Window input targets that window directly. The host never forwards guest clipboard, audio, file,
+Guests on a link share one encoder at the host's chosen quality with independent frame sequences
+and queues. If the host enabled sound, it sends the existing `audio` descriptor after `video`.
+An admitted viewer can request a `keyframe` and use `setAudio` to subscribe to or mute Opus
+datagrams on its own connection. Audio starts unsubscribed. A silent share never sends audio.
+Only approved controllers can send input records. Window input targets that window directly.
+The host never forwards guest clipboard, file,
 display selection, or workspace requests. Stopping or expiring a link closes its connections with
 code 4 (`shareEnded`). Denial or removal closes only that connection with code 4 (`guestDenied`).
 Guest links live in memory until the host stops. Changing the pairing link does not affect them.

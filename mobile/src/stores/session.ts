@@ -30,6 +30,7 @@ export interface PointerShape {
 }
 
 interface SessionState {
+  guestSound: boolean
   guestAccess: "pending" | "view" | "control" | null
   pickingFile: boolean
   practice: boolean
@@ -64,6 +65,7 @@ interface SessionState {
 }
 
 const empty = {
+  guestSound: false,
   guestAccess: null,
   pickingFile: false,
   practice: false,
@@ -148,8 +150,10 @@ export const useSessionStore = create<SessionState>()((set) => ({
           },
         })
         break
-      case "welcome":
       case "audio":
+        set((s) => (s.guestAccess === "view" || s.guestAccess === "control" ? {guestSound: true} : {}))
+        break
+      case "welcome":
         break
     }
   },

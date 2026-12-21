@@ -46,6 +46,65 @@ pub fn windows() -> Result<Vec<Window>> {
         .collect())
 }
 
+pub fn thumbnail(display: Option<u64>, window: Option<&Window>) -> Result<(u32, u32, Vec<u8>)> {
+    use screencapturekit::prelude::SCStreamConfiguration;
+    use screencapturekit::screenshot_manager::{CGImageExt, SCScreenshotManager};
+    let content = SCShareableContent::get().map_err(|_| unavailable())?;
+    let (filter, w, h) = if let Some(target) = window {
+        let win = content
+            .windows()
+            .into_iter()
+            .find(|w| {
+                u64::from(w.window_id()) == target.id
+                    && w.owning_application()
+                        .is_some_and(|app| app.process_id() as u32 == target.pid)
+            })
+            .ok_or_else(unavailable)?;
+        let size = win.frame().size;
+        (
+            SCContentFilter::create().with_window(&win).build(),
+            size.width as u32,
+            size.height as u32,
+        )
+    } else {
+        let screen = content
+            .displays()
+            .into_iter()
+            .find(|d| Some(u64::from(d.display_id())) == display)
+            .ok_or_else(unavailable)?;
+        let exclude: Vec<_> = content
+            .windows()
+            .into_iter()
+            .filter(|w| {
+                w.owning_application()
+                    .is_some_and(|app| app.process_id() as u32 == std::process::id())
+            })
+            .collect();
+        (
+            SCContentFilter::create()
+                .with_display(&screen)
+                .with_excluding_windows(&exclude.iter().collect::<Vec<_>>())
+                .build(),
+            screen.width(),
+            screen.height(),
+        )
+    };
+    let (width, height) = crate::stream_size(w, h, 400);
+    let config = SCStreamConfiguration::new()
+        .with_width(width)
+        .with_height(height)
+        .with_shows_cursor(false)
+        .with_ignores_shadows_single_window(true)
+        .map_err(|_| unavailable())?;
+    let image = SCScreenshotManager::capture_image(&filter.map_err(|_| unavailable())?, &config)
+        .map_err(|_| unavailable())?;
+    Ok((
+        image.width() as u32,
+        image.height() as u32,
+        image.rgba_data().map_err(|_| unavailable())?,
+    ))
+}
+
 pub fn start(
     config: StreamConfig,
     target: &Window,

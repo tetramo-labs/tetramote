@@ -23,6 +23,7 @@ struct Viewer {
     peer: Peer,
     backlog: Arc<AtomicU32>,
     seq: u32,
+    listening: bool,
 }
 
 pub struct GuestShare {
@@ -30,7 +31,8 @@ pub struct GuestShare {
     expires: Option<u64>,
     control: bool,
     approval: bool,
-    video: OnceLock<Value>,
+    media: OnceLock<(Value, bool)>,
+    audio_seq: AtomicU32,
     viewers: Mutex<Option<BTreeMap<u64, Viewer>>>,
     events: channel::SyncSender<GuestEvent>,
 }
@@ -50,7 +52,8 @@ impl GuestShare {
                 control,
                 approval,
                 events,
-                video: OnceLock::new(),
+                media: OnceLock::new(),
+                audio_seq: AtomicU32::new(0),
                 viewers: Mutex::new(Some(BTreeMap::new())),
             }),
             rx,
@@ -103,11 +106,14 @@ impl GuestShare {
     fn admit(&self, viewer: &mut Viewer) {
         viewer.guest.pending = false;
         let access = if self.control { "control" } else { "view" };
-        for msg in [
-            &json!({"t":"guestAccess","access":access}),
-            self.video.get().unwrap(),
-        ] {
+        let (video, sound) = self.media.get().unwrap();
+        for msg in [&json!({"t":"guestAccess","access":access}), video] {
             let _ = viewer.peer.control_tx.send(msg.to_string().into_bytes());
+        }
+        if *sound {
+            let audio =
+                json!({"t":"audio","codec":"opus","sampleRate":48000,"channels":2,"frameMs":20});
+            let _ = viewer.peer.control_tx.send(audio.to_string().into_bytes());
         }
         self.notify(GuestEvent::Keyframe);
     }
@@ -140,6 +146,25 @@ impl GuestShare {
                 .is_some_and(|vs| vs.values().any(|v| !v.guest.pending))
     }
 
+    pub fn audio(&self, pts_us: u64, data: &[u8]) {
+        if !matches!(self.media.get(), Some((_, true))) || !self.active() {
+            return;
+        }
+        let guard = self.viewers.lock().unwrap();
+        let mut datagram = None;
+        for viewer in guard
+            .iter()
+            .flat_map(|vs| vs.values())
+            .filter(|v| !v.guest.pending && v.listening)
+        {
+            let packet = datagram.get_or_insert_with(|| {
+                let seq = self.audio_seq.fetch_add(1, Ordering::Relaxed);
+                Bytes::from(encode_audio_datagram(seq, pts_us, data))
+            });
+            let _ = viewer.peer.conn.send_datagram(packet.clone());
+        }
+    }
+
     pub fn video(&self, pts_us: u64, key: bool, data: &[u8]) {
         if !self.active() {
             return;
@@ -170,8 +195,8 @@ impl GuestShare {
 }
 
 impl Host {
-    pub fn publish_guest(&self, share: &Arc<GuestShare>, video: Value) {
-        if share.video.set(video).is_err() {
+    pub fn publish_guest(&self, share: &Arc<GuestShare>, video: Value, audio: bool) {
+        if share.media.set((video, audio)).is_err() {
             return;
         }
         let mut shares = self.shared.shares.lock().unwrap();
@@ -236,6 +261,7 @@ pub(super) async fn serve(
         },
         backlog: backlog.clone(),
         seq: 0,
+        listening: false,
     };
     {
         let mut guard = share.viewers.lock().unwrap();
@@ -268,10 +294,26 @@ pub(super) async fn serve(
     };
     let control = async {
         while let Ok(Some(msg)) = read_message(&mut recv).await {
-            if share.admitted(id)
-                && serde_json::from_slice::<Value>(&msg).is_ok_and(|m| m["t"] == "keyframe")
-            {
-                share.notify(GuestEvent::Keyframe);
+            let Ok(message) = serde_json::from_slice::<Value>(&msg) else {
+                continue;
+            };
+            if !share.admitted(id) {
+                continue;
+            }
+            match message["t"].as_str() {
+                Some("keyframe") => share.notify(GuestEvent::Keyframe),
+                Some("setAudio") => {
+                    if let Some(viewer) = share
+                        .viewers
+                        .lock()
+                        .unwrap()
+                        .as_mut()
+                        .and_then(|vs| vs.get_mut(&id))
+                    {
+                        viewer.listening = message["enabled"] == true;
+                    }
+                }
+                _ => {}
             }
         }
     };

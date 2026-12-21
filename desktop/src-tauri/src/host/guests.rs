@@ -5,11 +5,15 @@ use tetra_core::host::guests::{Guest, GuestEvent, GuestShare};
 use tetra_media::guest::{self, Capture, Window};
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Source {
     id: String,
     name: String,
     window: bool,
     controllable: bool,
+    max_fps: u32,
+    app_audio: bool,
+    portal: bool,
     #[serde(skip)]
     target: Option<Window>,
     #[serde(skip)]
@@ -27,6 +31,9 @@ pub fn sources() -> Result<Vec<Source>, String> {
             name: d.name,
             window: false,
             controllable: true,
+            max_fps: 120,
+            app_audio: false,
+            portal: false,
             target: None,
             display: Some(d.id),
         })
@@ -38,6 +45,9 @@ pub fn sources() -> Result<Vec<Source>, String> {
                 name: "Choose a screen in the system dialog".into(),
                 window: false,
                 controllable: true,
+                max_fps: 120,
+                app_audio: false,
+                portal: true,
                 target: None,
                 display: None,
             }];
@@ -48,6 +58,13 @@ pub fn sources() -> Result<Vec<Source>, String> {
             name: w.name.clone(),
             window: true,
             controllable: w.controllable,
+            max_fps: if cfg!(target_os = "macos") || w.id == 0 {
+                120
+            } else {
+                30
+            },
+            app_audio: cfg!(target_os = "macos"),
+            portal: w.id == 0,
             target: Some(w),
             display: None,
         }));
@@ -55,10 +72,53 @@ pub fn sources() -> Result<Vec<Source>, String> {
     Ok(list)
 }
 
+pub fn thumbnail(id: &str) -> Option<Vec<u8>> {
+    if test_pattern() {
+        return None;
+    }
+    let source = sources()
+        .ok()?
+        .into_iter()
+        .find(|s| s.id == id && !s.portal)?;
+    guest::thumbnail(source.display, source.target.as_ref()).ok()
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Quality {
+    resolution: u32,
+    fps: u32,
+    bitrate_mbps: u32,
+}
+
+impl Quality {
+    fn config(self, source: &Source, audio: bool) -> Result<StreamConfig, String> {
+        if !matches!(self.resolution, 640 | 854 | 1280 | 1920 | 2560)
+            || !matches!(self.fps, 5 | 15 | 30 | 60 | 120)
+            || self.fps > source.max_fps
+            || !(1..=25).contains(&self.bitrate_mbps)
+        {
+            return Err(
+                "Unsupported quality. Choose another resolution, frame rate or bitrate.".into(),
+            );
+        }
+        Ok(StreamConfig {
+            display_id: source.display,
+            cursor: !source.window,
+            audio,
+            fps: self.fps,
+            max_long_edge: self.resolution,
+            bitrate_bps: self.bitrate_mbps * 1_000_000,
+        })
+    }
+}
+
 #[derive(Deserialize)]
 pub struct Options {
     source: String,
     minutes: Option<u32>,
+    quality: Quality,
+    audio: bool,
     control: bool,
     approval: bool,
 }
@@ -72,6 +132,8 @@ pub struct LinkState {
     pub control: bool,
     pub approval: bool,
     pub expires_at: Option<u64>,
+    pub quality: Quality,
+    pub audio: bool,
     pub guests: Vec<Guest>,
 }
 
@@ -150,7 +212,9 @@ impl StreamSink for GuestSink {
     fn on_video(&self, frame: EncodedFrame) {
         self.share.video(frame.pts_us, frame.keyframe, &frame.data)
     }
-    fn on_audio(&self, _: AudioPacket) {}
+    fn on_audio(&self, packet: AudioPacket) {
+        self.share.audio(packet.pts_us, &packet.data)
+    }
     fn on_error(&self, error: MediaError) {
         *self.error.lock().unwrap() = Some(error.to_string());
         self.share.stop();
@@ -187,14 +251,7 @@ impl HostService {
             share: share.clone(),
             error: Mutex::default(),
         });
-        let config = StreamConfig {
-            display_id: source.display,
-            audio: false,
-            cursor: !source.window,
-            fps: 30,
-            max_long_edge: 1920,
-            bitrate_bps: 4_000_000,
-        };
+        let config = options.quality.config(&source, options.audio)?;
         let mut capture = if test_pattern() {
             Capture {
                 stream: tetra_media::test_pattern::start(config, sink.clone())
@@ -223,6 +280,8 @@ impl HostService {
             name: source.name,
             control: options.control,
             approval: options.approval,
+            audio: options.audio,
+            quality: options.quality,
             expires_at,
             guests: Vec::new(),
         };
@@ -233,7 +292,7 @@ impl HostService {
                     "Sharing stopped before the link was ready. Create another link.".into(),
                 );
             }
-            host.publish_guest(&share, video);
+            host.publish_guest(&share, video, options.audio);
             inner.links.push(Link {
                 state,
                 share: share.clone(),
@@ -321,5 +380,59 @@ impl HostService {
             link.share.decide(guest, allow);
         }
         self.emit();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn window() -> Source {
+        Source {
+            id: "window-32-18".into(),
+            name: "Notes".into(),
+            window: true,
+            controllable: true,
+            max_fps: 30,
+            app_audio: false,
+            portal: false,
+            target: None,
+            display: None,
+        }
+    }
+
+    #[test]
+    fn share_settings_select_the_encoder_and_audio_for_this_link() {
+        let options:Options = serde_json::from_str(r#"{"source":"window-32-18","control":false,"approval":true,"minutes":null,"quality":{"resolution":1280,"fps":15,"bitrateMbps":6},"audio":true}"#).unwrap();
+        let config = options.quality.config(&window(), options.audio).unwrap();
+        assert_eq!(config.max_long_edge, 1280);
+        assert_eq!(config.fps, 15);
+        assert_eq!(config.bitrate_bps, 6_000_000);
+        assert!(config.audio);
+        assert!(!config.cursor);
+        let silent = options.quality.config(&window(), false).unwrap();
+        assert!(!silent.audio);
+    }
+
+    #[test]
+    fn unsupported_settings_do_not_start_a_different_stream() {
+        let quality = Quality {
+            resolution: 1920,
+            fps: 30,
+            bitrate_mbps: 4,
+        };
+        for invalid in [
+            Quality {
+                resolution: 0,
+                ..quality
+            },
+            Quality { fps: 60, ..quality },
+            Quality {
+                bitrate_mbps: u32::MAX,
+                ..quality
+            },
+        ] {
+            assert!(invalid.config(&window(), false).is_err());
+        }
     }
 }

@@ -61,7 +61,15 @@ fn pixels(hwnd: HWND, pid: u32, size: (u32, u32)) -> Result<Vec<u8>> {
     if dimensions(hwnd, pid)? != size {
         return Err(unavailable());
     }
-    let (w, h) = size;
+    bitmap(size, |dc| unsafe {
+        PrintWindow(hwnd, dc, PRINT_WINDOW_FLAGS(3)).as_bool()
+    })
+}
+
+fn bitmap((w, h): (u32, u32), paint: impl FnOnce(HDC) -> bool) -> Result<Vec<u8>> {
+    if w < 2 || h < 2 || w > 16384 || h > 16384 {
+        return Err(unavailable());
+    }
     let bmi = BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: size_of::<BITMAPINFOHEADER>() as u32,
@@ -79,10 +87,7 @@ fn pixels(hwnd: HWND, pid: u32, size: (u32, u32)) -> Result<Vec<u8>> {
             .map_err(|_| unavailable())?;
         let dc = CreateCompatibleDC(None);
         let old = SelectObject(dc, bitmap.into());
-        let data = if !bits.is_null()
-            && !old.is_invalid()
-            && PrintWindow(hwnd, dc, PRINT_WINDOW_FLAGS(3)).as_bool()
-        {
+        let data = if !bits.is_null() && !old.is_invalid() && paint(dc) {
             let _ = GdiFlush();
             Some(std::slice::from_raw_parts(bits.cast::<u8>(), (w * h * 4) as usize).to_vec())
         } else {
@@ -93,6 +98,46 @@ fn pixels(hwnd: HWND, pid: u32, size: (u32, u32)) -> Result<Vec<u8>> {
         let _ = DeleteObject(bitmap.into());
         data.ok_or_else(unavailable)
     }
+}
+
+pub fn thumbnail(display: Option<u64>, window: Option<&Window>) -> Result<(u32, u32, Vec<u8>)> {
+    super::dpi_aware();
+    let (w, h, pixels) = if let Some(target) = window {
+        let hwnd = HWND(target.id as *mut _);
+        if unsafe { IsHungAppWindow(hwnd) }.as_bool() {
+            return Err(unavailable());
+        }
+        let (w, h) = dimensions(hwnd, target.pid)?;
+        (w, h, pixels(hwnd, target.pid, (w, h))?)
+    } else {
+        let out = super::display::outputs()?
+            .into_iter()
+            .find(|o| Some(o.info.id) == display)
+            .ok_or_else(unavailable)?;
+        let (w, h) = (out.info.width, out.info.height);
+        let buffer = bitmap((w, h), |dc| unsafe {
+            let screen = GetDC(None);
+            if screen.is_invalid() {
+                return false;
+            }
+            let ok = BitBlt(
+                dc,
+                0,
+                0,
+                w as i32,
+                h as i32,
+                Some(screen),
+                out.rect.left,
+                out.rect.top,
+                SRCCOPY,
+            )
+            .is_ok();
+            ReleaseDC(None, screen);
+            ok
+        })?;
+        (w, h, buffer)
+    };
+    crate::guest::thumbnail_pixels(w, h, &pixels)
 }
 
 pub fn start(

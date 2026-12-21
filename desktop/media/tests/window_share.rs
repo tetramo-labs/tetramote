@@ -80,9 +80,17 @@ fn window_input_stays_on_the_shared_window_when_another_window_has_focus() {
         name: "Shared".into(),
         controllable: true,
     };
+    let thumbnail = guest::thumbnail(None, Some(&target)).unwrap();
+    let preview = png::Decoder::new(std::io::Cursor::new(thumbnail))
+        .read_info()
+        .unwrap();
+    assert_eq!((preview.info().width, preview.info().height), (320, 200));
     let (tx, rx) = mpsc::channel();
     let mut capture = guest::start(
-        StreamConfig::default(),
+        StreamConfig {
+            audio: false,
+            ..StreamConfig::default()
+        },
         Some(&target),
         true,
         Arc::new(Frames(tx)),

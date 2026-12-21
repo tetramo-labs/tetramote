@@ -77,39 +77,104 @@ pub fn windows() -> Result<Vec<Window>> {
     Ok(list)
 }
 
+struct Pixmap {
+    conn: Arc<RustConnection>,
+    root: u32,
+    id: u32,
+    pid: u32,
+    pixmap: u32,
+    w: u16,
+    h: u16,
+}
+
+impl Pixmap {
+    fn open(target: &Window) -> Result<Self> {
+        let (conn, index) = x11rb::connect(None).map_err(|_| unavailable())?;
+        let conn = Arc::new(conn);
+        let root = conn.setup().roots[index].root;
+        let id = target.id as u32;
+        let pid = target.pid;
+        if owner(&conn, id) != Some(pid) {
+            return Err(unavailable());
+        }
+        conn.composite_query_version(0, 4)
+            .map_err(|_| unavailable())?
+            .reply()
+            .map_err(|_| unavailable())?;
+        conn.composite_redirect_window(id, Redirect::AUTOMATIC)
+            .map_err(|_| unavailable())?
+            .check()
+            .map_err(|_| unavailable())?;
+        let pixmap = conn.generate_id().map_err(|_| unavailable())?;
+        conn.composite_name_window_pixmap(id, pixmap)
+            .map_err(|_| unavailable())?
+            .check()
+            .map_err(|_| unavailable())?;
+        let geo = conn
+            .get_geometry(pixmap)
+            .map_err(|_| unavailable())?
+            .reply()
+            .map_err(|_| unavailable())?;
+        let (w, h) = (geo.width, geo.height);
+        Ok(Self {
+            conn,
+            root,
+            id,
+            pid,
+            pixmap,
+            w,
+            h,
+        })
+    }
+
+    fn pixels(&self) -> Result<Vec<u8>> {
+        let Self {
+            ref conn,
+            id,
+            pid,
+            pixmap,
+            w,
+            h,
+            ..
+        } = *self;
+        let current = conn
+            .get_geometry(id)
+            .map_err(|_| unavailable())?
+            .reply()
+            .map_err(|_| unavailable())?;
+        if current.width != w || current.height != h || owner(conn, id) != Some(pid) {
+            return Err(unavailable());
+        }
+        Ok(conn
+            .get_image(x::ImageFormat::Z_PIXMAP, pixmap, 0, 0, w, h, u32::MAX)
+            .map_err(|_| unavailable())?
+            .reply()
+            .map_err(|_| unavailable())?
+            .data)
+    }
+}
+
+pub fn thumbnail(_: Option<u64>, window: Option<&Window>) -> Result<(u32, u32, Vec<u8>)> {
+    let map = Pixmap::open(window.ok_or_else(unavailable)?)?;
+    crate::guest::thumbnail_pixels(map.w.into(), map.h.into(), &map.pixels()?)
+}
+
 pub fn start(
     config: StreamConfig,
     target: &Window,
     control: bool,
     sink: Arc<dyn StreamSink>,
 ) -> Result<Capture> {
-    let (conn, index) = x11rb::connect(None).map_err(|_| unavailable())?;
-    let conn = Arc::new(conn);
-    let root = conn.setup().roots[index].root;
-    let id = target.id as u32;
-    let pid = target.pid;
-    if owner(&conn, id) != Some(pid) {
-        return Err(unavailable());
-    }
-    conn.composite_query_version(0, 4)
-        .map_err(|_| unavailable())?
-        .reply()
-        .map_err(|_| unavailable())?;
-    conn.composite_redirect_window(id, Redirect::AUTOMATIC)
-        .map_err(|_| unavailable())?
-        .check()
-        .map_err(|_| unavailable())?;
-    let pixmap = conn.generate_id().map_err(|_| unavailable())?;
-    conn.composite_name_window_pixmap(id, pixmap)
-        .map_err(|_| unavailable())?
-        .check()
-        .map_err(|_| unavailable())?;
-    let geo = conn
-        .get_geometry(pixmap)
-        .map_err(|_| unavailable())?
-        .reply()
-        .map_err(|_| unavailable())?;
-    let (w, h) = (geo.width, geo.height);
+    let map = Pixmap::open(target)?;
+    let Pixmap {
+        ref conn,
+        root,
+        id,
+        pid,
+        w,
+        h,
+        ..
+    } = map;
     let input = control.then(|| {
         Box::new(WindowInput {
             conn: conn.clone(),
@@ -120,20 +185,7 @@ pub fn start(
         }) as Box<dyn InputInjector>
     });
     let stream = crate::guest::capture(target, (w.into(), h.into()), config, sink, move || {
-        let current = conn
-            .get_geometry(id)
-            .map_err(|_| unavailable())?
-            .reply()
-            .map_err(|_| unavailable())?;
-        if current.width != w || current.height != h || owner(&conn, id) != Some(pid) {
-            return Err(unavailable());
-        }
-        Ok(conn
-            .get_image(x::ImageFormat::Z_PIXMAP, pixmap, 0, 0, w, h, u32::MAX)
-            .map_err(|_| unavailable())?
-            .reply()
-            .map_err(|_| unavailable())?
-            .data)
+        map.pixels()
     })?;
     Ok(Capture { stream, input })
 }

@@ -51,6 +51,7 @@ pub struct RemotePointer {
 #[serde(rename_all = "camelCase")]
 pub struct ClientState {
     pub guest_access: Option<String>,
+    pub guest_sound: bool,
     pub status: ClientStatus,
     pub hosts: Vec<SavedHost>,
     pub apps: Option<Vec<Value>>,
@@ -124,6 +125,7 @@ impl ViewerInput {
 }
 
 struct Target {
+    guest_sound: bool,
     guest_access: Option<String>,
     id: Option<String>,
     name: String,
@@ -236,6 +238,7 @@ impl ClientService {
         let inner = self.inner.lock().unwrap();
         let settings = self.store.get();
         ClientState {
+            guest_sound: inner.target.as_ref().is_some_and(|t| t.guest_sound),
             guest_access: inner.target.as_ref().and_then(|t| t.guest_access.clone()),
             status: inner.status.clone(),
             hosts: settings.hosts,
@@ -275,6 +278,7 @@ impl ClientService {
             return Err("That's this computer's own link. Open it on the computer you want to control from.".into());
         }
         self.spawn_begin(Target {
+            guest_sound: false,
             guest_access: link.secret.starts_with("guest-").then(|| "pending".into()),
             id: Some(id),
             name: link.name,
@@ -294,6 +298,7 @@ impl ClientService {
             .find(|h| h.id == id)
             .ok_or("That computer isn't paired anymore. Pair it again with its link.")?;
         self.spawn_begin(Target {
+            guest_sound: false,
             guest_access: None,
             id: Some(host.id),
             name: host.name,
@@ -418,7 +423,9 @@ impl ClientService {
     }
 
     pub fn send_control(&self, message: &Value) {
-        if self.guest_access().is_some() && message["t"] != "keyframe" {
+        if self.guest_access().is_some()
+            && !matches!(message["t"].as_str(), Some("keyframe" | "setAudio"))
+        {
             return;
         }
         if let Some(client) = self.inner.lock().unwrap().client.clone() {
@@ -777,6 +784,22 @@ impl ClientService {
         {
             let mut inner = self.inner.lock().unwrap();
             match v["t"].as_str() {
+                Some("audio") if v["codec"] == "opus" => {
+                    let Some(target) = inner
+                        .target
+                        .as_mut()
+                        .filter(|t| matches!(t.guest_access.as_deref(), Some("control" | "view")))
+                    else {
+                        return;
+                    };
+                    target.guest_sound = true;
+                    drop(inner);
+                    self.send_control(
+                        &json!({"t":"setAudio","enabled":self.store.get().play_audio}),
+                    );
+                    self.emit();
+                    return;
+                }
                 Some("guestAccess") => {
                     if let Some(target) = inner.target.as_mut().filter(|t| t.guest_access.is_some())
                     {

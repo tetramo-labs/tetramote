@@ -22,6 +22,43 @@ pub fn windows() -> Result<Vec<Window>> {
     platform::guest::windows()
 }
 
+pub fn thumbnail(display: Option<u64>, window: Option<&Window>) -> Result<Vec<u8>> {
+    let (width, height, rgba) = platform::guest::thumbnail(display, window)?;
+    let mut png = Vec::new();
+    let mut encoder = png::Encoder::new(&mut png, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    encoder
+        .write_header()
+        .and_then(|mut w| w.write_image_data(&rgba))
+        .map_err(|_| unavailable())?;
+    Ok(png)
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn thumbnail_pixels(w: u32, h: u32, pixels: &[u8]) -> Result<(u32, u32, Vec<u8>)> {
+    if w < 2 || h < 2 || pixels.len() != w as usize * h as usize * 4 {
+        return Err(unavailable());
+    }
+    let (width, height) = crate::stream_size(w, h, 400);
+    let mut rgba = Vec::new();
+    crate::host::scale_bgra(
+        pixels,
+        w as usize,
+        h as usize,
+        w as usize * 4,
+        width as usize,
+        height as usize,
+        &mut rgba,
+    );
+    for pixel in rgba.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+        pixel[3] = 255;
+    }
+    Ok((width, height, rgba))
+}
+
 pub fn unavailable() -> MediaError {
     MediaError::Failed(
         "The selected source is unavailable. Reopen it and create a new guest link.".into(),
@@ -119,6 +156,7 @@ mod software {
         info: StreamInfo,
         stop: Arc<AtomicBool>,
         key: Arc<AtomicBool>,
+        _audio: Option<platform::audio::AudioCapture>,
     }
 
     impl ScreenStream for Stream {
@@ -170,6 +208,10 @@ mod software {
             info,
             stop: stop.clone(),
             key: key.clone(),
+            _audio: config
+                .audio
+                .then(|| platform::audio::start(sink.clone()))
+                .transpose()?,
         };
         let fps = config.fps.clamp(1, 30);
         let mut encoder = SoftwareEncoder::new(width, height, config.bitrate_bps, fps)?;

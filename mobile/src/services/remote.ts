@@ -85,6 +85,7 @@ function subscribe() {
       return
     }
     session.applyHostMessage(message)
+    if (message.t === "audio" && useSessionStore.getState().guestSound) setAudio(getSetting("play_audio"))
   })
   remote.addListener("onStats", (stats) => useSessionStore.getState().setStats(stats))
 }
@@ -286,7 +287,8 @@ export function send(message: PhoneMessage) {
       usePractice.setState({fitted: message.t === "fitWindow"})
     return
   }
-  if (!session.guestAccess || message.t === "keyframe") remote.sendControl(JSON.stringify(message))
+  if (!session.guestAccess || message.t === "keyframe" || (session.guestSound && message.t === "setAudio"))
+    remote.sendControl(JSON.stringify(message))
 }
 
 export function sendInput(events: InputEvent[]) {
