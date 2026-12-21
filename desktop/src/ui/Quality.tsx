@@ -1,9 +1,8 @@
-import {ChevronDown} from "lucide-react"
-import {useState, type SelectHTMLAttributes} from "react"
+import {useState} from "react"
 
 import {api, type StreamQuality} from "@/ipc"
 import {useAppStore} from "@/store"
-import {Row, Toggle} from "@/ui/Kit"
+import {Row, Select, Toggle} from "@/ui/Kit"
 
 const RESOLUTIONS = [
   {value: "auto", label: "Auto"},
@@ -15,18 +14,9 @@ const RESOLUTIONS = [
 ]
 const FRAME_RATES = [5, 15, 30, 60, 120]
 const PHONE_DEFAULTS: StreamQuality = {resolution: null, fps: 60, bitrateAuto: true, bitrateMbps: 8}
-const SELECT =
-  "cursor-pointer appearance-none rounded-md border border-border bg-background py-1 pr-8 pl-3 text-[12px] text-foreground outline-none"
 
-function Select({children, ...props}: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <span className="relative inline-flex shrink-0 items-center">
-      <select {...props} className={SELECT}>
-        {children}
-      </select>
-      <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-2.5 text-muted" />
-    </span>
-  )
+export function resolutionLabel(resolution: number | null) {
+  return RESOLUTIONS.find((r) => r.value === resolution?.toString())?.label ?? "Auto"
 }
 
 export function QualityRows() {

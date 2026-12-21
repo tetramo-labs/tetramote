@@ -21,21 +21,12 @@ export function Footer() {
               : null
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 border-t border-border/70 pt-2.5">
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1 px-1 text-[11px] text-muted">
-          <div>Version {version}</div>
-          {updateText && <div>{updateText}</div>}
-        </div>
-        {updates.phase === "available" ? (
-          <Button onClick={() => void updates.install()}>Install</Button>
-        ) : updates.phase === "installed" || updates.phase === "installing" ? null : (
-          <Button kind="secondary" disabled={updates.phase === "checking"} onClick={() => void updates.check()}>
-            Check for updates
-          </Button>
-        )}
-        <Button kind="destructive" onClick={() => void api.quit()}>
-          Quit
+        <div className="min-w-0 flex-1 px-1 text-[11px] text-muted">{updateText ?? `v${version ?? ""}`}</div>
+        {updates.phase === "available" ? <Button onClick={() => void updates.install()}>Install</Button> : null}
+        <Button kind="link" className="!text-muted" onClick={() => void api.quit()}>
+          Quit Tetramote
         </Button>
       </div>
       {updates.error && <div className="px-1 text-[11px] text-destructive">{updates.error}</div>}

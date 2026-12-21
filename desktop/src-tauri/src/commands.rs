@@ -50,6 +50,7 @@ impl Drop for PopoverFocusGuard<'_> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsView {
+    computer_name: String,
     relay_url: String,
     version: String,
     os: &'static str,
@@ -87,6 +88,7 @@ pub fn request_permission(kind: String) {
 #[tauri::command]
 pub fn settings_get(app: AppHandle, state: State<AppState>) -> SettingsView {
     SettingsView {
+        computer_name: crate::system::computer_name(),
         relay_url: state.store.get().relay_url,
         version: app.package_info().version.to_string(),
         os: std::env::consts::OS,

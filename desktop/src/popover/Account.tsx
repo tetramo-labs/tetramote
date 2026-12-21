@@ -1,11 +1,9 @@
-import {ChevronLeft, ChevronRight, Monitor} from "lucide-react"
-import {useEffect, useState, type Ref} from "react"
+import {CircleUserRound, Monitor} from "lucide-react"
+import {useState} from "react"
 
 import {api, type AccountState} from "@/ipc"
 import {useAppStore} from "@/store"
-import {Button, Group, GroupTitle, Row} from "@/ui/Kit"
-
-const TITLE = "Account"
+import {Button, Disclosure, Group, GroupTitle, Row} from "@/ui/Kit"
 
 export function ago(at: number, now = Date.now()) {
   const minutes = Math.floor((now - at) / 60_000)
@@ -23,30 +21,6 @@ function syncText(account: AccountState) {
     return `Checked ${ago(account.lastSyncAt)}, no computer answered`
   }
   return `Synced ${ago(account.lastSyncAt)}`
-}
-
-export function AccountRow({onOpen, ref}: {onOpen: () => void; ref: Ref<HTMLButtonElement>}) {
-  const account = useAppStore((s) => s.account)
-  if (!account) return null
-  const subtitle = !account.key
-    ? "Sync saved devices"
-    : account.syncing
-      ? "Syncing…"
-      : account.lastSyncAt === null
-        ? "Signed in"
-        : `Synced ${ago(account.lastSyncAt)}`
-  return (
-    <button
-      ref={ref}
-      onClick={onOpen}
-      className="flex items-center gap-3 rounded-2xl bg-surface px-3.5 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary active:opacity-75">
-      <div className="min-w-0 flex-1">
-        <div className="text-[13px]">{TITLE}</div>
-        <div className="truncate text-[11px] text-muted">{subtitle}</div>
-      </div>
-      <ChevronRight size={16} className="shrink-0 text-muted" />
-    </button>
-  )
 }
 
 function SignedOut() {
@@ -127,7 +101,7 @@ function SignedIn({account}: {account: AccountState & {key: string}}) {
             />
           )}
         </div>
-        <div className="font-mono text-[13px] tracking-wide select-all">{account.key}</div>
+        <div className="font-mono text-[12px] break-all select-all">{account.key}</div>
         <Button kind="secondary" onClick={() => void copy()}>
           {copied ? "Copied" : "Copy key"}
         </Button>
@@ -178,29 +152,23 @@ function SignedIn({account}: {account: AccountState & {key: string}}) {
   )
 }
 
-export function Account({onBack}: {onBack: () => void}) {
+export function Account() {
   const account = useAppStore((s) => s.account)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onBack()
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [onBack])
-
   if (!account) return null
+  const detail = !account.key
+    ? "Sign in"
+    : account.syncing
+      ? "Syncing…"
+      : account.error
+        ? "Sync failed"
+        : account.reached.length
+          ? "Synced"
+          : "Signed in"
   return (
-    <>
-      <div className="flex items-center gap-1.5">
-        <button
-          autoFocus
-          aria-label="Back"
-          onClick={onBack}
-          className="-ml-1.5 rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary active:opacity-75">
-          <ChevronLeft size={20} />
-        </button>
-        <div className="min-w-0 truncate text-[16px] font-semibold">{TITLE}</div>
+    <Disclosure icon={CircleUserRound} title="Account & sync" detail={detail}>
+      <div className="flex flex-col gap-2.5 bg-background/50 p-2.5">
+        {account.key ? <SignedIn account={{...account, key: account.key}} /> : <SignedOut />}
       </div>
-      {account.key ? <SignedIn account={{...account, key: account.key}} /> : <SignedOut />}
-    </>
+    </Disclosure>
   )
 }

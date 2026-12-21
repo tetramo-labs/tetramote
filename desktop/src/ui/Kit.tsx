@@ -1,38 +1,86 @@
-import type {ButtonHTMLAttributes, ReactNode} from "react"
+import {ChevronDown, ChevronRight, type LucideIcon} from "lucide-react"
+import type {ComponentPropsWithRef, ReactNode, SelectHTMLAttributes} from "react"
 
-type Kind = "default" | "secondary" | "destructive"
+type Kind = "default" | "secondary" | "destructive" | "primary" | "link"
 
 const kinds: Record<Kind, string> = {
   default: "bg-foreground text-background",
-  secondary: "bg-surface text-foreground border border-border",
+  secondary: "bg-background text-foreground border border-border",
+  primary: "bg-primary text-white dark:bg-brand-secondary dark:text-black",
+  link: "text-primary dark:text-brand-secondary !px-0 !py-0.5",
   destructive: "bg-destructive text-white",
 }
 
-export function Button({
-  kind = "default",
-  className = "",
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & {kind?: Kind}) {
+export function Button({kind = "default", className = "", ...rest}: ComponentPropsWithRef<"button"> & {kind?: Kind}) {
   return (
     <button
       {...rest}
-      className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-opacity active:opacity-75 disabled:opacity-40 ${kinds[kind]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-medium transition-opacity hover:opacity-80 active:opacity-60 disabled:opacity-40 ${kinds[kind]} ${className}`}
     />
   )
 }
 
-export function GroupTitle({children}: {children: ReactNode}) {
-  return <div className="mt-1 mb-1.5 px-1 text-[13px] text-muted">{children}</div>
-}
-
-export function Group({children}: {children: ReactNode}) {
+export function GroupTitle({children, action}: {children: ReactNode; action?: ReactNode}) {
   return (
-    <div className="flex flex-col gap-1 [&>*:first-child]:rounded-t-2xl [&>*:last-child]:rounded-b-2xl">{children}</div>
+    <div className="mb-1.5 flex min-h-5 items-center justify-between gap-2 px-1 text-[13px] font-medium text-muted">
+      <h2>{children}</h2>
+      {action}
+    </div>
   )
 }
 
+export function Group({children}: {children: ReactNode}) {
+  return <div className="divide-y divide-border/70 overflow-hidden rounded-2xl bg-surface">{children}</div>
+}
+
 export function Row({children, className = ""}: {children: ReactNode; className?: string}) {
-  return <div className={`flex items-center gap-3 rounded-[4px] bg-surface px-3.5 py-2.5 ${className}`}>{children}</div>
+  return <div className={`flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-[13px] ${className}`}>{children}</div>
+}
+
+export function Disclosure({
+  icon: Icon,
+  title,
+  detail,
+  children,
+}: {
+  icon: LucideIcon
+  title: string
+  detail?: string
+  children: ReactNode
+}) {
+  return (
+    <details
+      className="group scroll-my-3"
+      onToggle={({currentTarget}) => {
+        if (currentTarget.open) currentTarget.scrollIntoView({block: "nearest"})
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !e.currentTarget.open) return
+        e.currentTarget.open = false
+        e.currentTarget.querySelector("summary")?.focus()
+      }}>
+      <summary className="flex min-h-11 list-none items-center gap-2.5 px-3 py-2.5 text-[13px] outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-brand-secondary focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+        <Icon size={16} className="shrink-0" />
+        <span className="shrink-0">{title}</span>
+        <span className="ml-auto truncate text-[11px] text-muted">{detail}</span>
+        <ChevronRight size={15} className="shrink-0 text-muted group-open:rotate-90" />
+      </summary>
+      <div className="divide-y divide-border/70 border-t border-border/70">{children}</div>
+    </details>
+  )
+}
+
+export function Select({children, ...props}: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="relative inline-flex shrink-0 items-center">
+      <select
+        {...props}
+        className="min-w-20 cursor-pointer appearance-none rounded-lg border border-border bg-background py-1.5 pr-10 pl-3 text-[12px] text-foreground outline-none focus-visible:border-brand-secondary">
+        {children}
+      </select>
+      <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-3 text-muted" />
+    </span>
+  )
 }
 
 export function Toggle({
@@ -53,7 +101,7 @@ export function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-brand-secondary" : "bg-border"}`}>
+      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-primary dark:bg-brand-secondary" : "bg-border"}`}>
       <span
         className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-background shadow transition-[left] ${checked ? "left-[18px]" : "left-[2px]"}`}
       />

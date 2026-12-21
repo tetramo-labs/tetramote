@@ -90,6 +90,7 @@ export interface AccountState {
 }
 
 export interface SettingsView {
+  computerName: string
   relayUrl: string
   version: string
   os: string
