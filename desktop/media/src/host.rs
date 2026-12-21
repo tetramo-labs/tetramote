@@ -147,7 +147,6 @@ impl ClickTimer {
         }
     }
 
-    /// Call on every button press; returns how many whole clicks to post first.
     pub fn extra_clicks(&mut self, button: u8, clicks: u8, now: Instant) -> u8 {
         let natural = match self.last {
             Some((last, at, count))

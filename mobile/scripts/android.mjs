@@ -1,5 +1,4 @@
 #!/usr/bin/env zx
-// bun android [--prebuild] [--build-core] [--release] [--emulator]
 import {existsSync} from "node:fs"
 
 import {$, argv, cd, path} from "zx"

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Builds core/ into the phone app's native module (the desktop app links it as a crate). Needs the iOS and Android
-# rustup targets below, cargo-ndk, and an Android NDK under $ANDROID_HOME/ndk.
 set -euo pipefail
 
 # More parallel rustc jobs than this corrupt freshly built proc-macro dylibs

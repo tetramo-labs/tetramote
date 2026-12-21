@@ -212,7 +212,6 @@ impl Store {
         }
     }
 
-    /// Beside this profile's settings, so a test profile's relaunch never reaches the real app.
     pub fn relaunch_path(&self) -> PathBuf {
         self.path.with_extension("relaunch.json")
     }

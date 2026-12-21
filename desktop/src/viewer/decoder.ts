@@ -8,7 +8,6 @@ interface Callbacks {
   onError: (message: string) => void
 }
 
-/** After an error or a backed-up queue it drops everything up to the next keyframe and asks the host for one. */
 export class RemoteDecoder {
   private decoder: VideoDecoder | null = null
   private codec: string | null = null

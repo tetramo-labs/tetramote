@@ -1,5 +1,3 @@
-# Usage:
-#   - runFlow: {file: ../helpers/_capture.yaml, env: {SHOT: "01-session"}}
 appId: ${MAESTRO_APP_ID}
 ---
 - waitForAnimationToEnd:

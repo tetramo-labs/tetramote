@@ -1,5 +1,4 @@
 #!/usr/bin/env zx
-// zx scripts/frame-screenshots.mjs [--sets iphone-6.9,iphone-duo]
 import {$, argv, cd, chalk, fs, os, path} from "zx"
 
 $.verbose = false

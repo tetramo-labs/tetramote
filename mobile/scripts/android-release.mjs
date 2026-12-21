@@ -1,5 +1,4 @@
 #!/usr/bin/env zx
-// bun android-release [--skip-core]
 import {existsSync} from "node:fs"
 
 import {$, argv, cd, fs, path} from "zx"

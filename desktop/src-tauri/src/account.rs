@@ -184,7 +184,6 @@ pub fn normalize(text: &str) -> Option<String> {
         .map(|k| sync::format_key(&k))
 }
 
-/// Dated by their last connection so newer changes elsewhere win.
 pub fn seed(hosts: &[SavedHost]) -> Vec<Computer> {
     hosts
         .iter()

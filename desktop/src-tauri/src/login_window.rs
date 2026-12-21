@@ -1,6 +1,3 @@
-//! A launch agent limited to the LoginWindow session runs this binary as a headless host at the login window;
-//! the key it uses sits in the app's config dir, readable only by this user and root.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -127,7 +124,6 @@ pub fn disable(store: &Store) -> Result<(), String> {
     Ok(())
 }
 
-/// Logs its status to `LOG`, never the link.
 pub fn run(config_dir: PathBuf) {
     let Some(store) = Store::open_login_window(config_dir) else {
         eprintln!("Open at boot is off; exiting.");

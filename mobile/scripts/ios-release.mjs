@@ -1,5 +1,4 @@
 #!/usr/bin/env zx
-// bun ios-release [--upload] [--archive-only] [--skip-build] [--skip-core]
 // Signing comes from asc (`asc doctor`), not an Xcode account: the distribution key must be in a keychain.
 import {existsSync} from "node:fs"
 

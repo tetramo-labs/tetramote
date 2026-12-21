@@ -4,7 +4,6 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import {defineConfig} from "vite"
 
-/** Unknown page URLs get public/404.html with a 404 locally, as Cloudflare Pages serves them. */
 function notFound(server) {
   server.middlewares.use((request, response, next) => {
     const {pathname} = new URL(request.url, "http://localhost")

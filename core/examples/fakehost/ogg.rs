@@ -1,10 +1,5 @@
-//! Ogg Opus demuxing (RFC 3533 pages, RFC 7845 headers) for `--opus`. Expects
-//! a single logical stream, as ffmpeg writes it, and does not check page CRCs.
-
 const PAGE_HEADER_LEN: usize = 27;
 
-/// Returns the file's audio packets in order, without its OpusHead and
-/// OpusTags header packets.
 pub fn opus_packets(data: &[u8]) -> Result<Vec<Vec<u8>>, String> {
     let mut packets = Vec::new();
     let mut current = Vec::new();

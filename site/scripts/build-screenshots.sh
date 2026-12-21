@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Regenerates public/screenshots from scripts/screenshots (needs Helium or Chrome, or CHROME set to a Chromium
-# binary, and cwebp). Edit desktop.html, the frame pages or the *-app.webp captures, never the outputs.
 set -euo pipefail
 cd "$(dirname "$0")/screenshots"
 browser=${CHROME:-}

@@ -186,7 +186,6 @@ mod tests {
         }
     }
 
-    /// Needs a running PipeWire with a default sink; run with `--ignored`.
     #[test]
     #[ignore]
     fn packets_the_default_sinks_monitor() {

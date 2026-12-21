@@ -1,5 +1,3 @@
-//! What the other side sent is never echoed back.
-
 const MAX_BYTES: usize = 512 * 1024;
 
 pub fn read() -> Option<String> {
