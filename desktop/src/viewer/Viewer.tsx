@@ -19,6 +19,8 @@ export function Viewer() {
   const queue = useRef<ViewerInput[]>([])
   const load = useAppStore((s) => s.load)
   const client = useAppStore((s) => s.client)
+  const access = client?.guestAccess
+  const readOnly = access === "pending" || access === "view"
   const [fps, setFps] = useState(0)
   const [decodeError, setDecodeError] = useState<string | null>(
     RemoteDecoder.supported()
@@ -74,6 +76,7 @@ export function Viewer() {
   }, [])
 
   useEffect(() => {
+    if (readOnly) return
     let raf = 0
     const flush = () => {
       raf = 0
@@ -135,10 +138,10 @@ export function Viewer() {
       window.removeEventListener("keyup", key)
       if (raf) cancelAnimationFrame(raf)
     }
-  }, [])
+  }, [readOnly])
 
   const pointer = client?.pointer ?? null
-  const hidePointer = client?.hideLocalPointer ?? false
+  const hidePointer = !access && (client?.hideLocalPointer ?? false)
   const cursor = useMemo(
     () => pointerCursor(pointer, hidePointer, (value) => CSS.supports("cursor", value)),
     [pointer, hidePointer],
@@ -177,15 +180,21 @@ export function Viewer() {
           }
         />
         <span className="font-medium">{name}</span>
-        <button
-          type="button"
-          title="Stream quality"
-          aria-expanded={qualityOpen}
-          onClick={() => setQualityOpen((open) => !open)}
-          className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[#a3a3a3] hover:bg-[#2e2e2e]">
-          {[path, rtt, connected ? `${fps} fps` : null].filter(Boolean).join(" · ")}
-          <ChevronDown size={12} />
-        </button>
+        {access ? (
+          <span>
+            {access === "pending" ? "Waiting for approval" : access === "view" ? "View only" : "Guest control"}
+          </span>
+        ) : (
+          <button
+            type="button"
+            title="Stream quality"
+            aria-expanded={qualityOpen}
+            onClick={() => setQualityOpen((open) => !open)}
+            className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[#a3a3a3] hover:bg-[#2e2e2e]">
+            {[path, rtt, connected ? `${fps} fps` : null].filter(Boolean).join(" · ")}
+            <ChevronDown size={12} />
+          </button>
+        )}
         <div className="flex-1" />
         {connected && client?.apps && client.apps.length > 0 && (
           <select
@@ -218,7 +227,7 @@ export function Viewer() {
             ))}
           </select>
         )}
-        {client && (
+        {client && !access && (
           <Button
             kind="secondary"
             className="!border-[#525252] !bg-[#2e2e2e] !text-[#fafafa]"
@@ -242,11 +251,17 @@ export function Viewer() {
             <div className="max-w-[420px] rounded-3xl bg-[#2e2e2e] px-6 py-5 text-center text-[13px] text-[#fafafa]">
               {status?.kind === "failed"
                 ? status.message
-                : (decodeError ?? blocked ?? (connected ? "Waiting for the screen…" : `Connecting to ${name}…`))}
+                : (decodeError ??
+                  blocked ??
+                  (access === "pending"
+                    ? "Waiting for host approval…"
+                    : connected
+                      ? "Waiting for the screen…"
+                      : `Connecting to ${name}…`))}
             </div>
           </div>
         )}
-        {qualityOpen && (
+        {!access && qualityOpen && (
           <>
             <div className="absolute inset-0" onMouseDown={() => setQualityOpen(false)} />
             <div className="absolute top-2 left-2 w-[300px] rounded-3xl bg-[#1f1f1f] p-3 text-[#fafafa] shadow-xl">

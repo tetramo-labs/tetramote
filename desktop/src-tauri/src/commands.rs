@@ -62,6 +62,36 @@ pub fn host_state(state: State<AppState>) -> HostState {
 }
 
 #[tauri::command]
+pub async fn guest_sources() -> Result<Vec<crate::host::guests::Source>, String> {
+    tauri::async_runtime::spawn_blocking(crate::host::guests::sources)
+        .await
+        .map_err(|_| "Couldn’t list windows. Refresh and try again.".to_string())?
+}
+
+#[tauri::command]
+pub async fn guest_create(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    options: crate::host::guests::Options,
+) -> Result<String, String> {
+    let host = state.host.clone();
+    let _guard = PopoverFocusGuard::acquire(&app, &state);
+    tauri::async_runtime::spawn_blocking(move || host.create_guest(options))
+        .await
+        .map_err(|_| "Couldn’t start sharing. Create the link again.".to_string())?
+}
+
+#[tauri::command]
+pub fn guest_stop(state: State<AppState>, id: String) {
+    state.host.stop_guest(&id)
+}
+
+#[tauri::command]
+pub fn guest_decide(state: State<AppState>, id: String, guest: u64, allow: bool) {
+    state.host.decide_guest(&id, guest, allow)
+}
+
+#[tauri::command]
 pub fn host_new_link(state: State<AppState>) -> Result<(), String> {
     state.host.new_link()
 }

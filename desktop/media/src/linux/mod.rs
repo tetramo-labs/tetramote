@@ -1,6 +1,7 @@
 mod audio;
 pub mod awake;
 mod capture;
+pub(crate) mod guest;
 mod input;
 mod portal;
 

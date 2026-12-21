@@ -36,7 +36,9 @@ export function RemoteSurface({zoomControls, onThreeFingerTap}: RemoteSurfacePro
   const [showLocalPointer] = useSetting("show_local_pointer")
   const [pointerSize] = useSetting("pointer_size")
   const absolute = pointerMode === "absolute"
-  const painted = absolute && showLocalPointer && inputMode === "trackpad" && video !== null
+  const access = useSessionStore((s) => s.guestAccess)
+  const painted =
+    (!access || access === "control") && absolute && showLocalPointer && inputMode === "trackpad" && video !== null
   const [container, setContainer] = useState({width: 0, height: 0})
   const {zoom, offsetX, offsetY} = zoomControls
   const frame = fit(container.width, container.height, video ? video.width / video.height : DEFAULT_ASPECT)

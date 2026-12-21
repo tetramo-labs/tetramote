@@ -21,7 +21,11 @@ export function Popover() {
     void load()
     scheduleUpdateChecks(() => {
       const {host, client} = useAppStore.getState()
-      return host?.status.kind === "connected" || (client !== null && client.status.kind !== "idle")
+      return (
+        Boolean(host?.links.length) ||
+        host?.status.kind === "connected" ||
+        (client !== null && client.status.kind !== "idle")
+      )
     })
   }, [load])
 

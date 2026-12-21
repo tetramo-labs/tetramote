@@ -12,18 +12,21 @@ export function SessionOverlay({onBack}: {onBack: () => void}) {
   const {theme} = useAppTheme()
   const {insetLeft, insetRight} = useLayout()
   const phase = useSessionStore((s) => s.phase)
+  const pending = useSessionStore((s) => s.guestAccess === "pending")
   const error = useSessionStore((s) => s.error)
   const name = useSessionStore((s) => s.target?.name ?? "")
   const hasVideo = useSessionStore((s) => s.stats !== null && s.stats.fps > 0)
 
-  if (phase === "connected" && hasVideo) return null
+  if (phase === "connected" && !pending && hasVideo) return null
 
   const failed = phase === "failed"
   const tx =
     phase === "reconnecting"
       ? "session:reconnecting"
       : phase === "connected"
-        ? "session:waitingForVideo"
+        ? pending
+          ? "session:waitingForApproval"
+          : "session:waitingForVideo"
         : "session:connecting"
 
   return (

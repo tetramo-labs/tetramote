@@ -230,6 +230,25 @@ pub fn start(config: StreamConfig, sink: Arc<dyn StreamSink>) -> Result<Box<dyn 
             )
         })?;
     let info = display(target.display_id());
+    let filter = SCContentFilter::create()
+        .with_display(target)
+        .with_excluding_windows(&[])
+        .build()
+        .map_err(|error| {
+            MediaError::Failed(format!(
+                "Screen capture couldn't target that display ({error}). Share again."
+            ))
+        })?;
+    start_filter(config, sink, info, filter, false)
+}
+
+pub(super) fn start_filter(
+    config: StreamConfig,
+    sink: Arc<dyn StreamSink>,
+    info: crate::DisplayInfo,
+    filter: SCContentFilter,
+    window: bool,
+) -> Result<Box<dyn ScreenStream>> {
     let (width, height) = stream_size(info.width, info.height, config.max_long_edge);
     let fps = config.fps.max(1);
 
@@ -268,15 +287,6 @@ pub fn start(config: StreamConfig, sink: Arc<dyn StreamSink>) -> Result<Box<dyn 
         None
     };
 
-    let filter = SCContentFilter::create()
-        .with_display(target)
-        .with_excluding_windows(&[])
-        .build()
-        .map_err(|error| {
-            MediaError::Failed(format!(
-                "Screen capture couldn't target that display ({error}). Share again."
-            ))
-        })?;
     let capture = SCStreamConfiguration::new()
         .with_width(width)
         .with_height(height)
@@ -288,6 +298,13 @@ pub fn start(config: StreamConfig, sink: Arc<dyn StreamSink>) -> Result<Box<dyn 
         .with_sample_rate(OPUS_SAMPLE_RATE as i32)
         .with_channel_count(OPUS_CHANNELS as i32)
         .with_excludes_current_process_audio(true);
+    let capture = if window {
+        capture
+            .with_ignores_shadows_single_window(true)
+            .map_err(|_| crate::guest::unavailable())?
+    } else {
+        capture
+    };
     let stopped_by_macos = {
         let shared = shared.clone();
         ErrorHandler::new(move |error| {

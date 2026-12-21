@@ -1,6 +1,7 @@
 mod audio;
 mod capture;
 mod display;
+pub(crate) mod guest;
 mod input;
 mod permissions;
 mod pointer;

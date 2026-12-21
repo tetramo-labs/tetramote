@@ -101,6 +101,9 @@ const en = {
 
     connecting: "Connecting to {{name}}…",
     reconnecting: "Reconnecting to {{name}}…",
+    waitingForApproval: "Waiting for host approval…",
+    viewOnly: "View only",
+    guestControl: "Guest control",
     waitingForVideo: "Waiting for the screen…",
     direct: "Direct",
     relay: "Relay",
@@ -139,6 +142,7 @@ const en = {
       "Allow Accessibility for Tetramote in System Settings › Privacy & Security on the computer so this iPhone can control it.",
   },
   errors: {
+    shareEnded: "Guest access ended. Ask the host to let you in or send a new link.",
     notPaired: "This iPhone isn't paired with the computer anymore. Scan its code or paste its link to pair again.",
     badSecret:
       "That link no longer works because the computer made a new one. Scan the current code or copy the current link from Tetramote on the computer.",

@@ -174,3 +174,83 @@ bool tetra_media_key(unsigned key) {
         return true;
     }
 }
+
+#import <dlfcn.h>
+
+static id childAt(AXUIElementRef parent, CGPoint point, unsigned depth, unsigned *remaining) {
+    if (!depth || !*remaining) return nil;
+    NSArray *children = attribute(parent, kAXChildrenAttribute);
+    if (![children isKindOfClass:NSArray.class]) return nil;
+    for (id child in children) {
+        if (!*remaining) break;
+        (*remaining)--;
+        if (CFGetTypeID((__bridge CFTypeRef)child) != AXUIElementGetTypeID()) continue;
+        AXUIElementRef element = (__bridge AXUIElementRef)child;
+        CGRect bounds;
+        if (frameOf(element, &bounds) && CGRectContainsPoint(bounds, point))
+            return childAt(element, point, depth - 1, remaining) ?: child;
+    }
+    return nil;
+}
+
+bool tetra_window_action(pid_t pid, uint32_t ident, float x, float y, const uint8_t *bytes, size_t length, int action) {
+    @autoreleasepool {
+        typedef AXError (*WindowID)(AXUIElementRef, CGWindowID *);
+        WindowID windowID = (WindowID)dlsym(RTLD_DEFAULT, "_AXUIElementGetWindow");
+        if (!windowID || !AXIsProcessTrusted()) return false;
+        id owner = CFBridgingRelease(AXUIElementCreateApplication(pid));
+        AXUIElementRef app = (__bridge AXUIElementRef)owner;
+        AXUIElementSetMessagingTimeout(app, 0.25);
+        id selected = nil;
+        for (id item in attribute(app, kAXWindowsAttribute)) {
+            CGWindowID number = 0;
+            if (windowID((__bridge AXUIElementRef)item, &number) == kAXErrorSuccess && number == ident) {
+                selected = item;
+                break;
+            }
+        }
+        if (!selected) return false;
+        if (action == 0) return true;
+        AXUIElementRef window = (__bridge AXUIElementRef)selected;
+        id target;
+        if (action == 2 || action == 3) {
+            target = attribute(app, kAXFocusedUIElementAttribute);
+        } else {
+            CGRect frame;
+            if (!frameOf(window, &frame)) return false;
+            AXUIElementRef hit = NULL;
+            CGPoint point = CGPointMake(frame.origin.x + x * (frame.size.width - 1), frame.origin.y + y * (frame.size.height - 1));
+            AXUIElementCopyElementAtPosition(app, point.x, point.y, &hit);
+            target = CFBridgingRelease(hit);
+            id hitWindow = target ? attribute((__bridge AXUIElementRef)target, kAXWindowAttribute) : nil;
+            if (!hitWindow || !CFEqual((__bridge CFTypeRef)hitWindow, window)) {
+                unsigned remaining = 256;
+                target = childAt(window, point, 16, &remaining);
+            }
+        }
+        if (!target) return false;
+        AXUIElementRef element = (__bridge AXUIElementRef)target;
+        id parent = attribute(element, kAXWindowAttribute);
+        if (!parent || !CFEqual((__bridge CFTypeRef)parent, window)) return false;
+        if (action == 1) {
+            if (AXUIElementPerformAction(element, kAXPressAction) == kAXErrorSuccess) return true;
+            return AXUIElementSetAttributeValue(element, kAXFocusedAttribute, kCFBooleanTrue) == kAXErrorSuccess;
+        }
+        if (action == 4 || action == 5)
+            return AXUIElementPerformAction(element, action == 4 ? CFSTR("AXScrollDownByPage") : CFSTR("AXScrollUpByPage")) == kAXErrorSuccess;
+        if (action == 3) {
+            id value = attribute(element, kAXSelectedTextRangeAttribute);
+            CFRange range;
+            if (!value || CFGetTypeID((__bridge CFTypeRef)value) != AXValueGetTypeID()
+                || !AXValueGetValue((__bridge AXValueRef)value, kAXValueCFRangeType, &range)) return false;
+            if (!range.length && range.location > 0) {
+                range.location--;
+                range.length++;
+                id changed = CFBridgingRelease(AXValueCreate(kAXValueCFRangeType, &range));
+                if (AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute, (__bridge CFTypeRef)changed) != kAXErrorSuccess) return false;
+            }
+        }
+        NSString *text = [[NSString alloc] initWithBytes:bytes length:length encoding:NSUTF8StringEncoding];
+        return text && AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute, (__bridge CFStringRef)text) == kAXErrorSuccess;
+    }
+}

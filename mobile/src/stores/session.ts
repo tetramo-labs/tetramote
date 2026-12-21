@@ -30,6 +30,7 @@ export interface PointerShape {
 }
 
 interface SessionState {
+  guestAccess: "pending" | "view" | "control" | null
   pickingFile: boolean
   practice: boolean
   tools: Extract<HostMessage, {t: "tools"}> | null
@@ -63,6 +64,7 @@ interface SessionState {
 }
 
 const empty = {
+  guestAccess: null,
   pickingFile: false,
   practice: false,
   tools: null,
@@ -90,10 +92,21 @@ export const useSessionStore = create<SessionState>()((set) => ({
   fullScreen: false,
   setPhase: (phase, error = null) =>
     set({phase, error, ...(phase !== "connected" && {tools: null, apps: [], fitted: null})}),
-  begin: (target, inputMode, fullScreen) => set({...empty, phase: "connecting", target, inputMode, fullScreen}),
+  begin: (target, inputMode, fullScreen) =>
+    set({
+      ...empty,
+      phase: "connecting",
+      target,
+      inputMode,
+      fullScreen,
+      guestAccess: target.pairingSecret?.startsWith("guest-") ? "pending" : null,
+    }),
   setPath: (path, rttMs) => set({path, rttMs}),
   applyHostMessage: (message) => {
     switch (message.t) {
+      case "guestAccess":
+        set((s) => (s.guestAccess ? {guestAccess: message.access} : {}))
+        break
       case "tools":
         set({tools: message})
         break

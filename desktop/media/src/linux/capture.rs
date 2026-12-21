@@ -34,7 +34,14 @@ const FIRST_FRAME_TIMEOUT: Duration = Duration::from_secs(10);
 const STILL_KEYFRAME_AFTER: Duration = Duration::from_millis(100);
 
 pub fn start(config: StreamConfig, sink: Arc<dyn StreamSink>) -> Result<Box<dyn ScreenStream>> {
-    let portal = Portal::shared()?;
+    start_portal(Portal::shared()?, config, sink)
+}
+
+pub(super) fn start_portal(
+    portal: Arc<Portal>,
+    config: StreamConfig,
+    sink: Arc<dyn StreamSink>,
+) -> Result<Box<dyn ScreenStream>> {
     let screen = portal.screen(config.display_id).ok_or_else(|| {
         MediaError::Unsupported(
             "The screen share has no screen. Reconnect and pick a screen to share.".into(),
@@ -54,6 +61,56 @@ pub fn start(config: StreamConfig, sink: Arc<dyn StreamSink>) -> Result<Box<dyn 
             .map_err(|e| log::warn!("streaming without system audio: {e}"))
             .ok();
     }
+    Ok(Box::new(stream))
+}
+
+pub(super) fn view_only(
+    window: bool,
+    config: StreamConfig,
+    sink: Arc<dyn StreamSink>,
+) -> Result<Box<dyn ScreenStream>> {
+    use ashpd::desktop::{
+        screencast::{CursorMode, Screencast, SourceType},
+        PersistMode,
+    };
+    let selected = super::portal::run(async move {
+        let service = Screencast::new().await?;
+        let session = service.create_session().await?;
+        let kind = if window {
+            SourceType::Window
+        } else {
+            SourceType::Monitor
+        };
+        service
+            .select_sources(
+                &session,
+                CursorMode::Embedded,
+                kind.into(),
+                false,
+                None,
+                PersistMode::DoNot,
+            )
+            .await?
+            .response()?;
+        let streams = service.start(&session, None).await?.response()?;
+        let node = streams
+            .streams()
+            .first()
+            .filter(|s| s.source_type().is_none_or(|t| t == kind))
+            .map(|s| s.pipe_wire_node_id());
+        let fd = service.open_pipe_wire_remote(&session).await?;
+        Ok::<_, ashpd::Error>((session, node, fd))
+    })?
+    .map_err(|_| crate::guest::unavailable())?;
+    let (session, node, fd) = selected;
+    let mut stream = capture_node(
+        fd,
+        node.ok_or_else(crate::guest::unavailable)?,
+        &config,
+        sink,
+        || {},
+    )?;
+    stream.cast = Some(session);
     Ok(Box::new(stream))
 }
 
@@ -109,6 +166,7 @@ fn capture_node(
         threads: vec![pipewire],
         _audio: None,
         _portal: None,
+        cast: None,
     };
     let (pixel_width, pixel_height) = match ready_rx.recv_timeout(FIRST_FRAME_TIMEOUT) {
         Ok(result) => result?,
@@ -150,6 +208,7 @@ struct LinuxStream {
     threads: Vec<JoinHandle<()>>,
     _audio: Option<audio::AudioCapture>,
     _portal: Option<Arc<Portal>>,
+    cast: Option<ashpd::desktop::Session<'static, ashpd::desktop::screencast::Screencast<'static>>>,
 }
 
 impl ScreenStream for LinuxStream {
@@ -174,6 +233,13 @@ impl ScreenStream for LinuxStream {
 
 impl Drop for LinuxStream {
     fn drop(&mut self) {
+        if let Some(session) = self.cast.take() {
+            if let Ok(runtime) = super::portal::runtime() {
+                runtime.spawn(async move {
+                    let _ = session.close().await;
+                });
+            }
+        }
         self.shared.lock().stop = true;
         self.shared.wake.notify_all();
         let _ = self.quit.send(());

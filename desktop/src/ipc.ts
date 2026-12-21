@@ -13,7 +13,26 @@ export interface PairedDevice {
   pairedAt: number
 }
 
+export interface GuestSource {
+  id: string
+  name: string
+  window: boolean
+  controllable: boolean
+}
+
+export interface GuestLink {
+  id: string
+  name: string
+  url: string
+  control: boolean
+  approval: boolean
+  expiresAt: number | null
+  guests: {id: number; name: string; pending: boolean}[]
+}
+
 export interface HostState {
+  links: GuestLink[]
+  guestError: string | null
   status: HostStatus
   pairingUrl: string | null
   qrSvg: string | null
@@ -47,6 +66,7 @@ export interface RemoteDisplay {
 }
 
 export interface ClientState {
+  guestAccess: "pending" | "view" | "control" | null
   status: ClientStatus
   hosts: SavedHost[]
   apps: {id: number; name: string; active: boolean}[] | null
@@ -104,6 +124,11 @@ export type ViewerInput =
   | {kind: "text"; text: string}
 
 export const api = {
+  guestSources: () => invoke<GuestSource[]>("guest_sources"),
+  guestCreate: (options: {source: string; minutes: number | null; control: boolean; approval: boolean}) =>
+    invoke<string>("guest_create", {options}),
+  guestStop: (id: string) => invoke<void>("guest_stop", {id}),
+  guestDecide: (id: string, guest: number, allow: boolean) => invoke<void>("guest_decide", {id, guest, allow}),
   hostState: () => invoke<HostState>("host_state"),
   hostNewLink: () => invoke<void>("host_new_link"),
   loginWindowGet: () => invoke<boolean>("login_window_get"),

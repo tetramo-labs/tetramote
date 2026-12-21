@@ -354,3 +354,21 @@ describe("application dock", () => {
     ).toBe("overlay")
   })
 })
+
+it("keeps a view-only guest off the folded rail without showing a trackpad", () => {
+  expect(
+    sessionLayout({
+      width: 466,
+      height: 678,
+      insets: {top: 0, bottom: 20, left: 0, right: 84},
+      rail: "right",
+      aspect: 1.6,
+      fold: null,
+      viewOnly: true,
+    }),
+  ).toEqual({
+    kind: "overlay",
+    toolbar: "rail",
+    video: {x: 0, y: 209.625, width: 382, height: 238.75},
+  })
+})

@@ -162,6 +162,43 @@ pub fn windows_extended(mac: u16) -> bool {
     )
 }
 
+pub fn printable(mac: u16, flags: u32) -> Option<char> {
+    use tetra_core::input::{FLAG_COMMAND, FLAG_CONTROL, FLAG_OPTION, FLAG_SHIFT};
+    if flags & (FLAG_CONTROL | FLAG_COMMAND | FLAG_OPTION) != 0 {
+        return None;
+    }
+    let shift = flags & FLAG_SHIFT != 0;
+    let code = KEYS.iter().find(|key| key.mac == mac)?.dom;
+    if let Some(letter) = code.strip_prefix("Key") {
+        let ch = letter.chars().next()?;
+        return Some(if shift { ch } else { ch.to_ascii_lowercase() });
+    }
+    if let Some(digit) = code.strip_prefix("Digit") {
+        return if shift {
+            ")!@#$%^&*(".chars().nth(digit.parse().ok()?)
+        } else {
+            digit.chars().next()
+        };
+    }
+    let pair = match code {
+        "Space" => "  ",
+        "Enter" => "\n\n",
+        "Period" => ".>",
+        "Comma" => ",<",
+        "Minus" => "-_",
+        "Equal" => "=+",
+        "Slash" => "/?",
+        "Semicolon" => ";:",
+        "Quote" => "'\"",
+        "BracketLeft" => "[{",
+        "BracketRight" => "]}",
+        "Backslash" => "\\|",
+        "Backquote" => "`~",
+        _ => return None,
+    };
+    pair.chars().nth(shift as usize)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

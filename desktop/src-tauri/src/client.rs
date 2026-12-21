@@ -50,6 +50,7 @@ pub struct RemotePointer {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClientState {
+    pub guest_access: Option<String>,
     pub status: ClientStatus,
     pub hosts: Vec<SavedHost>,
     pub apps: Option<Vec<Value>>,
@@ -123,6 +124,7 @@ impl ViewerInput {
 }
 
 struct Target {
+    guest_access: Option<String>,
     id: Option<String>,
     name: String,
     ticket: String,
@@ -234,6 +236,7 @@ impl ClientService {
         let inner = self.inner.lock().unwrap();
         let settings = self.store.get();
         ClientState {
+            guest_access: inner.target.as_ref().and_then(|t| t.guest_access.clone()),
             status: inner.status.clone(),
             hosts: settings.hosts,
             apps: inner.apps.clone(),
@@ -272,6 +275,7 @@ impl ClientService {
             return Err("That's this computer's own link. Open it on the computer you want to control from.".into());
         }
         self.spawn_begin(Target {
+            guest_access: link.secret.starts_with("guest-").then(|| "pending".into()),
             id: Some(id),
             name: link.name,
             ticket: String::new(),
@@ -290,6 +294,7 @@ impl ClientService {
             .find(|h| h.id == id)
             .ok_or("That computer isn't paired anymore. Pair it again with its link.")?;
         self.spawn_begin(Target {
+            guest_access: None,
             id: Some(host.id),
             name: host.name,
             ticket: host.ticket,
@@ -303,7 +308,9 @@ impl ClientService {
         let own = (self.own_endpoint)();
         let links: Vec<_> = links
             .into_iter()
-            .filter(|l| own.as_deref() != Some(l.endpoint_id.as_str()))
+            .filter(|l| {
+                !l.secret.starts_with("guest-") && own.as_deref() != Some(l.endpoint_id.as_str())
+            })
             .collect();
         let count = links.len();
         let mut changes: Vec<Computer> = links
@@ -384,7 +391,19 @@ impl ClientService {
         self.send_control(&json!({"t": "keyframe"}));
     }
 
+    fn guest_access(&self) -> Option<String> {
+        self.inner
+            .lock()
+            .unwrap()
+            .target
+            .as_ref()
+            .and_then(|t| t.guest_access.clone())
+    }
+
     pub fn input(&self, events: &[ViewerInput]) {
+        if self.guest_access().is_some_and(|a| a != "control") {
+            return;
+        }
         let bytes: Vec<u8> = events
             .iter()
             .filter_map(ViewerInput::record)
@@ -399,6 +418,9 @@ impl ClientService {
     }
 
     pub fn send_control(&self, message: &Value) {
+        if self.guest_access().is_some() && message["t"] != "keyframe" {
+            return;
+        }
         if let Some(client) = self.inner.lock().unwrap().client.clone() {
             client.send_control(message.to_string().as_bytes());
         }
@@ -514,7 +536,7 @@ impl ClientService {
             endpoint_id: target.id.clone().unwrap_or_default(),
             pairing_secret: target.secret.clone(),
             device_name: system::computer_name(),
-            guest: false,
+            guest: target.guest_access.is_some(),
             stream: None,
             timeout_ms: 15_000,
         };
@@ -658,7 +680,8 @@ impl ClientService {
                 Some("connected") => {
                     let host_name = v["hostName"].as_str().unwrap_or(&name).to_string();
                     let id = v["endpointId"].as_str().unwrap_or_default().to_string();
-                    if let Some(target) = inner.target.as_mut() {
+                    if let Some(target) = inner.target.as_mut().filter(|t| t.guest_access.is_none())
+                    {
                         let offered = target.secret.take();
                         target.name = host_name.clone();
                         let ticket = target.ticket.clone();
@@ -726,10 +749,17 @@ impl ClientService {
                 }
                 Some("disconnected") => {
                     if inner.target.is_some() && v["reason"] != "local" {
-                        let message = format!(
-                            "The connection ended ({}). Check that Tetramote is running on the other computer, then try again.",
-                            v["reason"].as_str().unwrap_or("unknown reason")
-                        );
+                        let message = if inner
+                            .target
+                            .as_ref()
+                            .is_some_and(|t| t.guest_access.is_some())
+                        {
+                            "Guest access ended. Ask the host to let you in or send a new link."
+                                .into()
+                        } else {
+                            let reason = v["reason"].as_str().unwrap_or("unknown reason");
+                            format!("The connection ended ({reason}). Check that Tetramote is running on the other computer, then try again.")
+                        };
                         inner.status = ClientStatus::Failed { name, message };
                     }
                     inner.audio = None;
@@ -747,6 +777,27 @@ impl ClientService {
         {
             let mut inner = self.inner.lock().unwrap();
             match v["t"].as_str() {
+                Some("guestAccess") => {
+                    if let Some(target) = inner.target.as_mut().filter(|t| t.guest_access.is_some())
+                    {
+                        target.guest_access = Some(
+                            if v["access"] == "control" {
+                                "control"
+                            } else {
+                                "view"
+                            }
+                            .into(),
+                        );
+                    }
+                }
+                _ if inner
+                    .target
+                    .as_ref()
+                    .is_some_and(|t| t.guest_access.is_some())
+                    && v["t"] != "video" =>
+                {
+                    return
+                }
                 Some("tools") if v["platform"] == "macos" => inner.apps = Some(Vec::new()),
                 Some("apps") => {
                     inner.apps = v["apps"].as_array().map(|apps| {
@@ -782,7 +833,7 @@ impl ClientService {
             self.inner.lock().unwrap().status,
             ClientStatus::Connected { .. }
         );
-        if !connected {
+        if !connected || self.guest_access().is_some() {
             return;
         }
         if let Some(text) = self.clipboard.lock().unwrap().changed() {
@@ -793,6 +844,7 @@ impl ClientService {
 
 fn rejection(reason: Option<&str>) -> String {
     match reason {
+        Some("shareEnded") => "This guest link has ended. Ask the host for a new link.".into(),
         Some("notPaired") => {
             "That computer doesn't know this one. Copy a new link from it and connect again.".into()
         }

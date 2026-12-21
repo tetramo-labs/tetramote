@@ -1,6 +1,6 @@
 export type PathKind = "direct" | "relay"
 
-export type RejectReason = "notPaired" | "badSecret" | "version" | "badHello"
+export type RejectReason = "shareEnded" | "notPaired" | "badSecret" | "version" | "badHello"
 
 export type RemoteState =
   | {type: "connecting"}
@@ -34,6 +34,7 @@ export interface RemoteApp {
 export type MediaKey = "quieter" | "mute" | "louder" | "previous" | "play" | "next"
 
 export type HostMessage =
+  | {t: "guestAccess"; access: "view" | "control"}
   | {t: "tools"; platform: "macos" | "windows" | "linux"; files: boolean}
   | {t: "apps"; apps: RemoteApp[]}
   | {t: "window"; rect: [number, number, number, number] | null; displayId?: number}
@@ -91,6 +92,7 @@ export interface ConnectRequest {
   ticket: string | null
   endpointId: string
   pairingSecret: string | null
+  guest?: boolean
   deviceName: string
   stream?: StreamPrefs
 }

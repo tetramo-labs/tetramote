@@ -56,3 +56,9 @@ describe("makePairingUrl", () => {
     expect(parsePairingUrl(odd)?.name).toBe("It's (mine)!")
   })
 })
+
+it("preserves guest access through a universal link", () => {
+  const path = `https://remote.tetramote.com/#id=${ID}&secret=guest-${SECRET}&name=Studio`
+  expect(redirectSystemPath({path, initial: true})).toBe(`/pair?id=${ID}&secret=guest-${SECRET}&name=Studio`)
+  expect(parsePairingUrl(`remote.tetramote.com/#id=${ID}&secret=guest-x`)).toBeNull()
+})

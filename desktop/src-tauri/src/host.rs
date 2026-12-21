@@ -1,3 +1,4 @@
+pub mod guests;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -108,6 +109,8 @@ pub enum HostStatus {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HostState {
+    pub links: Vec<guests::LinkState>,
+    pub guest_error: Option<String>,
     pub status: HostStatus,
     pub pairing_url: Option<String>,
     pub qr_svg: Option<String>,
@@ -125,6 +128,8 @@ struct Peer {
 }
 
 struct Inner {
+    links: Vec<guests::Link>,
+    guest_error: Option<String>,
     host: Option<Arc<Host>>,
     generation: u64,
     endpoint_id: Option<String>,
@@ -169,6 +174,8 @@ impl HostService {
             notify,
             store,
             inner: Mutex::new(Inner {
+                links: Vec::new(),
+                guest_error: None,
                 host: None,
                 generation: 0,
                 endpoint_id: None,
@@ -319,6 +326,8 @@ impl HostService {
             )
         });
         HostState {
+            links: inner.links.iter().map(guests::Link::state).collect(),
+            guest_error: inner.guest_error.clone(),
             status: inner.status.clone(),
             qr_svg: pairing_url.as_deref().map(qr_svg),
             pairing_url,

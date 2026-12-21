@@ -7,7 +7,7 @@ export interface PairingCode {
 
 const HOST = "remote.tetramote.com"
 const ID = /^[0-9a-f]{64}$/
-const SECRET = /^[0-9a-f]{32}$/
+const SECRET = /^(?:guest-)?[0-9a-f]{32}$/
 const MACHINE = /^[0-9a-f]{16}$/
 
 function fragmentParams(raw: string): Map<string, string> | null {

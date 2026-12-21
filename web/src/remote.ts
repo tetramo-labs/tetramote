@@ -22,6 +22,7 @@ export interface Display {
 }
 
 export type HostMessage =
+  | {t: "guestAccess"; access: "view" | "control"}
   | {t: "tools"; platform: string; files: boolean}
   | {t: "apps"; apps: {id: number; name: string; active: boolean; icon: string}[]}
   | {t: "actionFailed"; action: string}

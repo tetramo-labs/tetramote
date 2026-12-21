@@ -41,7 +41,7 @@ impl Portal {
         if let Some(portal) = Self::current() {
             return Ok(portal);
         }
-        let portal = Arc::new(open()?);
+        let portal = Arc::new(open(true)?);
         *CURRENT.lock().unwrap_or_else(|e| e.into_inner()) = Arc::downgrade(&portal);
         Ok(portal)
     }
@@ -179,8 +179,8 @@ where
     })
 }
 
-fn open() -> Result<Portal> {
-    let token = restore_token();
+pub(super) fn open(remember: bool) -> Result<Portal> {
+    let token = remember.then(restore_token).flatten();
     let opened = run(async move {
         let remote = RemoteDesktop::new().await?;
         let screencast = Screencast::new().await?;
@@ -190,7 +190,11 @@ fn open() -> Result<Portal> {
                 &session,
                 DeviceType::Keyboard | DeviceType::Pointer,
                 token.as_deref(),
-                PersistMode::ExplicitlyRevoked,
+                if remember {
+                    PersistMode::ExplicitlyRevoked
+                } else {
+                    PersistMode::DoNot
+                },
             )
             .await?
             .response()?;
@@ -216,7 +220,7 @@ fn open() -> Result<Portal> {
             "The desktop portal couldn't start screen sharing ({other}). Install xdg-desktop-portal with your desktop's backend (GNOME or KDE), log in to a Wayland or X11 desktop session, then reconnect."
         )),
     })?;
-    if let Some(token) = selected.restore_token() {
+    if let Some(token) = selected.restore_token().filter(|_| remember) {
         save_restore_token(token);
     }
     let screens: Vec<Screen> = selected

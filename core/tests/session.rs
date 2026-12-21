@@ -273,3 +273,158 @@ async fn files_round_trip_without_overwrite_or_control_stream_payloads() {
     client.close().await;
     host.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn independent_guest_shares_do_not_replace_a_paired_session_or_grant_trust() {
+    use tetra_core::host::guests::{GuestEvent, GuestShare};
+    let (host, hr) = host(vec![], Some("pair")).await;
+    let (phone, pr) = client(21).await;
+    phone.connect(request(&host, Some("pair")));
+    wait_for(&pr, |k, b| state_type(k, b, "connected"));
+    wait_for(&hr, |k, b| state_type(k, b, "peerConnected"));
+    let (view, vr) = GuestShare::new("guest-view".into(), None, false, false);
+    let (edit, er) = GuestShare::new("guest-edit".into(), None, true, true);
+    host.publish_guest(&view, serde_json::json!({"t":"video","width":800}));
+    host.publish_guest(&edit, serde_json::json!({"t":"video","width":600}));
+    let (a, ar) = client(22).await;
+    let (b, br) = client(23).await;
+    let (c, cr) = client(24).await;
+    a.connect(guest_request(&host, "guest-view"));
+    b.connect(request(&host, Some("guest-view")));
+    c.connect(guest_request(&host, "guest-edit"));
+    for rx in [&ar, &br] {
+        let event = wait_for(rx, |k, b| state_type(k, b, "connected"));
+        assert_eq!(json(&event[1..])["paired"], false);
+        wait_for(rx, |k, b| k == EVENT_CONTROL && json(b)["access"] == "view");
+    }
+    wait_for(&cr, |k, b| {
+        k == EVENT_CONTROL && json(b)["guestAccess"] == "pending"
+    });
+    assert_eq!(view.guests().len(), 2);
+    let id = edit.guests()[0].id;
+    assert!(!edit.watching());
+    assert!(!edit.can_input(id));
+    let input = [0, 4, 3, 0, 1, 1];
+    a.send_input(&input);
+    c.send_input(&input);
+    for msg in [
+        r#"{"t":"getClipboard"}"#,
+        r#"{"t":"selectDisplay","id":4}"#,
+        r#"{"t":"activateApp","id":1}"#,
+    ] {
+        a.send_control(msg.as_bytes());
+    }
+    view.video(100, true, b"view");
+    edit.video(101, true, b"hidden");
+    for rx in [&ar, &br] {
+        assert_eq!(&wait_for(rx, |k, _| k == EVENT_VIDEO)[14..], b"view");
+    }
+    assert!(!vr
+        .try_iter()
+        .chain(er.try_iter())
+        .any(|e| matches!(e, GuestEvent::Input(..))));
+    assert!(!hr.try_iter().any(
+        |e| matches!(e[0], EVENT_INPUT | EVENT_CONTROL) || state_type(e[0], &e[1..], "paired")
+    ));
+    edit.decide(id, true);
+    wait_for(&cr, |k, b| {
+        k == EVENT_CONTROL && json(b)["access"] == "control"
+    });
+    edit.video(102, true, b"edit");
+    assert_eq!(&wait_for(&cr, |k, _| k == EVENT_VIDEO)[14..], b"edit");
+    c.send_input(&input);
+    while !matches!(er.recv_timeout(Duration::from_secs(3)).unwrap(), GuestEvent::Input(i,_) if i == id)
+    {
+    }
+    view.stop();
+    for rx in [&ar, &br] {
+        wait_for(rx, |k, b| state_type(k, b, "disconnected"));
+    }
+    b.connect(request(&host, None));
+    wait_for(&br, |k, b| state_type(k, b, "rejected"));
+    a.connect(guest_request(&host, "guest-view"));
+    wait_for(&ar, |k, b| {
+        state_type(k, b, "rejected") && json(b)["reason"] == "shareEnded"
+    });
+    assert!(edit.watching());
+    edit.decide(id, false);
+    assert!(!edit.can_input(id));
+    wait_for(&cr, |k, b| state_type(k, b, "disconnected"));
+    host.send_video(105, FLAG_KEYFRAME, b"private");
+    assert_eq!(&wait_for(&pr, |k, _| k == EVENT_VIDEO)[14..], b"private");
+    host.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn expiry_disconnects_pending_guests_and_blocks_reentry() {
+    let (host, _) = host(vec![], None).await;
+    let (share, _) = tetra_core::host::guests::GuestShare::new(
+        "guest-short".into(),
+        Some(tetra_core::sync::now_ms() + 1000),
+        true,
+        true,
+    );
+    host.publish_guest(&share, serde_json::json!({"t":"video"}));
+    let (a, rx) = client(25).await;
+    a.connect(guest_request(&host, "guest-short"));
+    wait_for(&rx, |k, b| state_type(k, b, "connected"));
+    wait_for(&rx, |k, b| state_type(k, b, "disconnected"));
+    assert!(!share.active());
+    a.connect(guest_request(&host, "guest-short"));
+    wait_for(&rx, |k, b| state_type(k, b, "rejected"));
+    host.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn collaborators_have_separate_approvals_even_for_a_trusted_endpoint() {
+    use tetra_core::host::guests::{GuestEvent, GuestShare};
+    let (a, ar) = client(31).await;
+    let (b, br) = client(32).await;
+    let (host, hr) = host(vec![a.endpoint().id().to_string()], Some("pair")).await;
+    let (share, rx) = GuestShare::new("guest-team".into(), None, true, true);
+    host.publish_guest(&share, serde_json::json!({"t":"video"}));
+    a.connect(request(&host, Some("guest-team")));
+    wait_for(&ar, |k, b| state_type(k, b, "connected"));
+    while !matches!(
+        rx.recv_timeout(Duration::from_secs(3)).unwrap(),
+        GuestEvent::Changed
+    ) {}
+    let first = share.guests()[0].id;
+    share.decide(first, true);
+    wait_for(&ar, |k, b| {
+        k == EVENT_CONTROL && json(b)["access"] == "control"
+    });
+    b.connect(guest_request(&host, "guest-team"));
+    wait_for(&br, |k, b| state_type(k, b, "connected"));
+    while share.guests().len() < 2 {
+        rx.recv_timeout(Duration::from_secs(3)).unwrap();
+    }
+    let second = share.guests().iter().find(|g| g.pending).unwrap().id;
+    assert_ne!(first, second);
+    assert!(share.can_input(first));
+    assert!(!share.can_input(second));
+    share.decide(second, true);
+    wait_for(&br, |k, b| {
+        k == EVENT_CONTROL && json(b)["access"] == "control"
+    });
+    a.send_input(&[0, 4, 3, 0, 1, 1]);
+    b.send_input(&[0, 4, 3, 1, 1, 1]);
+    let mut ids = Vec::new();
+    while ids.len() < 2 {
+        if let GuestEvent::Input(id, _) = rx.recv_timeout(Duration::from_secs(3)).unwrap() {
+            ids.push(id);
+        }
+    }
+    ids.sort();
+    assert_eq!(ids, [first, second]);
+    assert!(!hr
+        .try_iter()
+        .any(|e| state_type(e[0], &e[1..], "peerConnected")));
+    share.stop();
+    wait_for(&ar, |k, b| state_type(k, b, "disconnected"));
+    a.connect(guest_request(&host, "guest-team"));
+    wait_for(&ar, |k, b| {
+        state_type(k, b, "rejected") && json(b)["reason"] == "shareEnded"
+    });
+    host.close().await;
+}

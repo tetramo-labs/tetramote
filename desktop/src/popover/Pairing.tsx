@@ -2,6 +2,7 @@ import {Copy, QrCode, RefreshCw} from "lucide-react"
 import {useState} from "react"
 
 import {api} from "@/ipc"
+import {GuestLinks} from "@/popover/GuestLinks"
 import {SharedDevices} from "@/popover/SharedDevices"
 import {useAppStore} from "@/store"
 import {Button, Disclosure, Group, GroupTitle, Row} from "@/ui/Kit"
@@ -37,7 +38,7 @@ export function Pairing() {
           host.status.kind !== "connected" && (
             <Button kind="link" disabled={!host.pairingUrl} onClick={() => void copy()}>
               <Copy size={13} />
-              {copied ? "Copied" : "Copy link"}
+              {copied ? "Copied" : "Copy pairing link"}
             </Button>
           )
         }>
@@ -87,6 +88,7 @@ export function Pairing() {
             </div>
           </Disclosure>
         )}
+        <GuestLinks />
         <SharedDevices />
       </Group>
       {linkError && <div className="mt-1.5 px-1 text-[12px] text-destructive">{linkError}</div>}

@@ -93,6 +93,8 @@ function SessionBody() {
   const goHome = useNavigationStore((s) => s.goHome)
   const push = useNavigationStore((s) => s.push)
   const video = useSessionStore((s) => s.video)
+  const access = useSessionStore((s) => s.guestAccess)
+  const viewOnly = access === "pending" || access === "view"
   const phase = useSessionStore((s) => s.phase)
   const fullScreen = useSessionStore((s) => s.fullScreen)
   const [autoHide] = useSetting("auto_hide_controls")
@@ -108,7 +110,7 @@ function SessionBody() {
   const pickingFile = useSessionStore((s) => s.pickingFile)
   const hasPath = useSessionStore((s) => s.path !== null)
   const practice = useSessionStore((s) => s.practice)
-  const keyboardTrackpad = practice || showKeyboard
+  const keyboardTrackpad = !access && (practice || showKeyboard)
   const clipboardSheet = useRef<BottomSheetModal>(null)
   const streamSheet = useRef<BottomSheetModal>(null)
   const [zoomed, setZoomed] = useState(false)
@@ -168,7 +170,8 @@ function SessionBody() {
     fold,
     halfOpen,
     fullScreen,
-    dock: phase === "connected",
+    dock: !access && phase === "connected",
+    viewOnly,
     status: connectionDetails && hasPath,
     keyboard: keyboardTrackpad,
   })
@@ -203,7 +206,14 @@ function SessionBody() {
 
   const status = (centered: boolean) => (
     <Fade visible={controls.visible} style={{gap: 8, alignItems: centered ? "center" : "flex-start"}}>
-      {connectionDetails && <StatusPill onPress={() => streamSheet.current?.present()} />}
+      {access && access !== "pending" && (
+        <Text
+          tx={access === "view" ? "session:viewOnly" : "session:guestControl"}
+          size="xs"
+          className="rounded-full bg-primary-foreground text-foreground px-3 py-1"
+        />
+      )}
+      {!access && connectionDetails && <StatusPill onPress={() => streamSheet.current?.present()} />}
       <PermissionBanner />
     </Fade>
   )
@@ -361,7 +371,7 @@ function SessionBody() {
       <HingeObserver onHalfOpenChange={setHalfOpen} />
       {!practice && <SessionOverlay onBack={leave} />}
       <KeyboardInput ref={keyboard} dockTop={laptop ? plan.panel.y : null} />
-      <HardwareTextInput />
+      {!viewOnly && <HardwareTextInput />}
       <DisplaySheet ref={displaySheet} />
       <ActionSheet ref={actionSheet} video={plan.video} onSwitch={resetZoom} onClipboard={openClipboard} />
       <ClipboardSheet ref={clipboardSheet} />

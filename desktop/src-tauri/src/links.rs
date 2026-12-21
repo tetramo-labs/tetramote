@@ -45,7 +45,10 @@ pub fn parse_links_json(text: &str) -> Vec<Link> {
     let mut links = BTreeMap::new();
     for item in items {
         let text = item.as_str().or_else(|| item["link"].as_str());
-        if let Some(parsed) = text.and_then(link::parse) {
+        if let Some(parsed) = text
+            .and_then(link::parse)
+            .filter(|l| !l.secret.starts_with("guest-"))
+        {
             links.insert(parsed.endpoint_id.clone(), parsed);
         }
     }

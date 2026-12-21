@@ -35,6 +35,7 @@ function deviceName(): string {
 }
 
 const KNOWN_ERRORS: Record<ConnectionError, TxKeyPath> = {
+  shareEnded: "errors:shareEnded",
   notPaired: "errors:notPaired",
   badSecret: "errors:badSecret",
   version: "errors:version",
@@ -47,6 +48,7 @@ function knownError(reason: string): ConnectionError | null {
 }
 
 function errorText(reason: string): string {
+  if (reason.includes("shareEnded") || reason.includes("guestDenied")) return translate("errors:shareEnded")
   const known = knownError(reason)
   return known ? translate(KNOWN_ERRORS[known]) : translate("errors:generic", {message: reason})
 }
@@ -99,7 +101,7 @@ function handleState(state: RemoteState) {
       reconnectAttempt = 0
       connectedOnce = true
       const target = session.target
-      if (target) {
+      if (target && !session.guestAccess) {
         useHostsStore.getState().upsert({
           id: state.endpointId,
           name: state.hostName,
@@ -124,7 +126,7 @@ function handleState(state: RemoteState) {
       break
     case "disconnected":
       if (state.reason === "local") break
-      if (wantSession && connectedOnce && session.target?.id) scheduleReconnect()
+      if (wantSession && !session.guestAccess && connectedOnce && session.target?.id) scheduleReconnect()
       else failed(state.reason)
       break
   }
@@ -160,6 +162,7 @@ function dial(ticket: string, endpointId: string | null, pairingSecret: string |
     ticket: ticket || null,
     endpointId: endpointId ?? "",
     pairingSecret,
+    ...(pairingSecret?.startsWith("guest-") ? {guest: true} : {}),
     deviceName: deviceName(),
     stream: streamPrefs(),
   })
@@ -243,8 +246,9 @@ async function startSession(target: SessionTarget) {
   if (reconnectTimer) clearTimeout(reconnectTimer)
   const session = useSessionStore.getState()
   session.begin(target, getSetting("default_input_mode"), getSetting("start_full_screen"))
-  session.setAudio(getSetting("play_audio"))
-  remote.setAudioEnabled(getSetting("play_audio"))
+  const audio = !target.pairingSecret?.startsWith("guest-") && getSetting("play_audio")
+  session.setAudio(audio)
+  remote.setAudioEnabled(audio)
   try {
     await ensureStarted()
   } catch (error) {
@@ -258,6 +262,7 @@ export function retry() {
   const target = useSessionStore.getState().target
   if (!target) return
   wantSession = true
+  if (target.pairingSecret?.startsWith("guest-")) useSessionStore.setState({guestAccess: "pending"})
   useSessionStore.getState().setPhase("connecting")
   dial(target.ticket, target.id, target.pairingSecret)
 }
@@ -281,11 +286,12 @@ export function send(message: PhoneMessage) {
       usePractice.setState({fitted: message.t === "fitWindow"})
     return
   }
-  remote.sendControl(JSON.stringify(message))
+  if (!session.guestAccess || message.t === "keyframe") remote.sendControl(JSON.stringify(message))
 }
 
 export function sendInput(events: InputEvent[]) {
-  if (events.length === 0) return
+  const access = useSessionStore.getState().guestAccess
+  if (events.length === 0 || (access && access !== "control")) return
   if (useSessionStore.getState().practice) {
     usePractice.setState((s) => practiceInput(s, events))
     return

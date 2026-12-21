@@ -108,7 +108,12 @@ pub fn parse(text: &str) -> Option<Link> {
         let value = decode(value)?;
         match key {
             "id" => id = hex_of_len(&value, 64),
-            "secret" => secret = hex_of_len(&value, 32),
+            "secret" => {
+                secret = match value.strip_prefix("guest-") {
+                    Some(token) => hex_of_len(token, 32).map(|s| format!("guest-{s}")),
+                    None => hex_of_len(&value, 32),
+                }
+            }
             "name" => name = Some(value),
             "machine" => machine = hex_of_len(&value, 16),
             _ => {}

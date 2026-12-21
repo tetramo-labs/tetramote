@@ -1,9 +1,8 @@
 # Tetramote
 
 Control your computers from your phone, another computer or a browser, over [iroh](https://iroh.computer).
-There's no account and no Tetramote server: a computer shares a link (also shown as a QR code), and anything
-that opens it can connect. The apps pair once and then find the computer by its key; a browser at
-remote.tetramote.com joins for as long as the link stays the same. Connections are end-to-end encrypted QUIC.
+No account or Tetramote server is required. Pair your own devices with the pairing link or QR code.
+For temporary access, create a guest link. Connections are end-to-end encrypted QUIC.
 They go direct (hole-punched) when they can, and fall back to n0's public relays, or a relay you run yourself,
 when they can't. Browsers always go through a relay.
 
@@ -15,6 +14,24 @@ Phone (Expo app)  or  desktop viewer (Tauri)                   Desktop host (Tau
   clipboard / displays ◄─ control JSON ────────┘            └─ clipboard, display list
             └──────── core/ (Rust, iroh 1.4): the same crate on every side ────────┘
 ```
+
+## Share with guests
+
+Open Tetramote in the menu bar or tray and choose **Create guest link**. Pick a screen or window,
+choose a duration (one hour by default, or **No expiration**) and select **Create and copy link**.
+Anyone with the link can join in a browser or paste the link into a Tetramote app. **Require approval**
+asks you about each new connection. Guests start with view-only access unless you select **Allow control**.
+
+Each link has its own guest list and settings. Multiple guests can watch and interact at once using a shared
+pointer and keyboard. Use **Disconnect** to remove one guest or **Stop** to invalidate the link for everyone.
+Links end when the host quits or restarts, even with no expiration. Guest sessions omit audio, file transfer
+and clipboard sync. They never pair or enter the list of saved computers.
+
+**Desktop control gives guests access to the whole computer**, even if you stream one monitor. Only give it
+to people you trust. Window control addresses the chosen window directly. On macOS it uses accessible
+actions and editable text fields. Windows and Linux X11 apps may ignore synthetic window messages.
+Linux's system window picker supports viewing only. For control, select a listed X11 window.
+If a window stops sharing after a resize, create a new link.
 
 ## Layout
 

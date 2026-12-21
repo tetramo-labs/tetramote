@@ -8,7 +8,7 @@ implements the framing; a change to either changes both in the same commit.
 
 ## Links and pairing
 
-A computer shares one link, as a QR code and as text:
+A computer offers one pairing link as a QR code and as text.
 
 ```
 https://remote.tetramote.com/#id=<endpoint id, 64 hex chars>&secret=<32 hex chars>&name=<url-encoded computer name>&machine=<16 hex chars>
@@ -31,6 +31,26 @@ A `hello` with the current secret either pairs or joins as a guest:
 - A browser at remote.tetramote.com sends `guest: true`. The computer admits it for that connection only and
   closes the connection with code 4 (`linkChanged`) when it makes a new link. Browsers can't send UDP, so they
   always reach the computer through an iroh relay.
+
+## Guest links
+
+A desktop can issue multiple guest links. Each uses the pairing URL format with a separate
+`secret=guest-<32 hex chars>` and no `machine`. The host generates each token independently.
+Browsers and native viewers send the whole prefixed value as `hello.secret` and set `guest: true`.
+The prefix always selects guest authorization before the trusted-device lookup, regardless of the
+`guest` flag. Unknown, revoked and expired guest tokens fail with `shareEnded`. A guest connection
+never pairs, updates a saved computer, or replaces another connection.
+
+Each link binds one capture source, a view or control permission, an optional expiration and an optional
+approval requirement. The host answers with `welcome` carrying `paired: false` and `guestAccess: "pending"`.
+It sends `guestAccess` followed by `video` on admission, immediately when approval is off. Pending
+connections receive no media and cannot send input. Approval lasts for the current connection only.
+Guests on a link share one encoder with independent frame sequences and queues. The only viewer
+control message the host accepts is `keyframe`. Only approved controllers can send input records.
+Window input targets that window directly. The host never forwards guest clipboard, audio, file,
+display selection, or workspace requests. Stopping or expiring a link closes its connections with
+code 4 (`shareEnded`). Denial or removal closes only that connection with code 4 (`guestDenied`).
+Guest links live in memory until the host stops. Changing the pairing link does not affect them.
 
 ## Account sync
 
@@ -83,13 +103,14 @@ names the message.
 
 The phone's first message is `hello`. The Mac answers it with `welcome` or with `rejected`, and closes
 the connection after `rejected`. The Mac closes a connection with code 1 after `rejected`, 2 when another
-device's connection replaces it, 3 when the device is removed, and 4 when the link a guest used changes.
+device's connection replaces it, 3 when the device is removed, and 4 when guest access ends.
 
 | `t` | Direction | Fields |
 | --- | --- | --- |
-| `hello` | phone → Mac | `v` (2), `name` (device name), `secret` (the link's secret, when not yet trusted), `guest` (true from a browser), `stream` (optional: `maxLongEdge`, the viewer's display size in pixels; `resolution`, a long edge in pixels that overrides it; `bitrate`, a maximum in bits per second, without which the Mac adapts between 1.5 and 20 Mbps; `fps`, a maximum frame rate from 1 to 120, 60 when absent; `cursor`, whether the Mac draws its pointer into the video from the start, like `cursor`'s `shown`, true when absent) |
-| `welcome` | Mac → phone | `v`, `hostName`, `paired` (true when this hello paired the phone) |
-| `rejected` | Mac → phone | `reason`: `notPaired`, `badSecret`, `version` or `badHello` |
+| `hello` | phone → Mac | `v` (2), `name` (device name), `secret` (the link's secret, when not yet trusted), `guest` (true from a browser or a guest link), `stream` (optional: `maxLongEdge`, the viewer's display size in pixels; `resolution`, a long edge in pixels that overrides it; `bitrate`, a maximum in bits per second, without which the Mac adapts between 1.5 and 20 Mbps; `fps`, a maximum frame rate from 1 to 120, 60 when absent; `cursor`, whether the Mac draws its pointer into the video from the start, like `cursor`'s `shown`, true when absent) |
+| `welcome` | Mac → phone | `v`, `hostName`, `paired` (true when this hello paired the phone), `guestAccess` (`pending` for guest links) |
+| `guestAccess` | host → viewer | `access` (`view` or `control`) |
+| `rejected` | Mac → phone | `reason`: `notPaired`, `badSecret`, `version`, `badHello` or `shareEnded` |
 | `status` | Mac → phone | `screenRecording`, `accessibility` (Mac permissions granted) |
 | `displays` | Mac → phone | `displays` (`[{id, name, width, height, main}]`), `active` (display id) |
 | `video` | Mac → phone | `codec` (`h264`), `width`, `height` (stream pixels), `pointWidth`, `pointHeight` (display size in Mac points), `displayId`; sent whenever the stream changes |

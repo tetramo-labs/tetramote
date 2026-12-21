@@ -55,6 +55,7 @@ export function useSessionActions({
   const fullScreen = useSessionStore((s) => s.fullScreen)
   const setFullScreen = useSessionStore((s) => s.setFullScreen)
   const audio = useSessionStore((s) => s.audio)
+  const access = useSessionStore((s) => s.guestAccess)
   const practice = useSessionStore((s) => s.practice)
   const displays = useSessionStore((s) => s.displays.length)
   const used = (fn: () => void) => () => {
@@ -104,6 +105,12 @@ export function useSessionActions({
       })
     actions.push(disconnect)
   } else actions.unshift(disconnect)
+  if (access)
+    return actions.filter(
+      (a) =>
+        ["disconnect", "zoom", "fullScreen"].includes(a.key) ||
+        (access === "control" && ["mode", "keyboard"].includes(a.key)),
+    )
   return practice ? actions.filter((a) => a.key !== "audio") : actions
 }
 

@@ -47,6 +47,7 @@ export interface SessionLayoutInput {
   fold: Rect | null
   halfOpen?: boolean
   fullScreen?: boolean
+  viewOnly?: boolean
   dock?: boolean
   keyboard?: boolean
   status?: boolean
@@ -172,6 +173,7 @@ function baseLayout({
   fold,
   halfOpen,
   fullScreen,
+  viewOnly,
   keyboard,
 }: SessionLayoutInput): SessionLayout {
   if (fullScreen) {
@@ -183,6 +185,10 @@ function baseLayout({
     y: insets.top,
     width: Math.max(0, width - insets.left - insets.right),
     height: Math.max(0, height - insets.top - insets.bottom),
+  }
+  if (viewOnly) {
+    const video = fitInside(content, aspect)
+    return {kind: "overlay", video, toolbar: rail ? "rail" : "floating"}
   }
   if (halfOpen && height > width) {
     const hinge = horizontalFold(fold, content) ?? {x: 0, y: height / 2, width, height: 0}

@@ -43,7 +43,10 @@ pub struct Injector {
 
 impl Injector {
     pub fn new() -> Result<Self> {
-        let portal = Portal::shared()?;
+        Self::with_portal(Portal::shared()?)
+    }
+
+    pub fn with_portal(portal: Arc<Portal>) -> Result<Self> {
         let (tx, rx) = mpsc::channel();
         let failed = Arc::new(AtomicBool::new(false));
         let worker = {

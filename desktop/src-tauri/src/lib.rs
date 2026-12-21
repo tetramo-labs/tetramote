@@ -156,6 +156,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::host_state,
+            commands::guest_sources,
+            commands::guest_create,
+            commands::guest_stop,
+            commands::guest_decide,
             commands::host_new_link,
             commands::host_remove,
             commands::host_disconnect,

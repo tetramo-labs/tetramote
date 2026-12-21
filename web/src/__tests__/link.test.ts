@@ -52,3 +52,10 @@ describe("parseAccountFragment", () => {
     expect(parseAccountFragment("#account=")).toBeNull()
   })
 })
+
+it("keeps guest credentials distinct when opening a pasted link", () => {
+  const guest = parseLink(`https://remote.tetramote.com/#id=${ID}&secret=guest-${SECRET}&name=Studio`)
+  expect(guest?.secret).toBe("guest-0123456789abcdef0123456789abcdef")
+  expect(fragmentFor(guest!)).toBe(`#id=${ID}&secret=guest-${SECRET}&name=Studio`)
+  expect(parseFragment(`#id=${ID}&secret=guest-123`)).toBeNull()
+})

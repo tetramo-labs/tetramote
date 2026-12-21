@@ -101,6 +101,9 @@ function BarButton({
 }
 
 export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) {
+  const guest = link.secret.startsWith("guest-")
+  const [access, setAccess] = useState<"pending" | "view" | "control">(guest ? "pending" : "control")
+  const canControl = access === "control"
   const canvas = useRef<HTMLCanvasElement>(null)
   const typing = useRef<HTMLTextAreaElement>(null)
   const remote = useRef<Remote | null>(null)
@@ -154,26 +157,30 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
     toastTimer.current = setTimeout(() => setToast(null), 2600)
   }, [])
 
-  const send = useCallback((events: InputEvent[], now = false) => {
-    const q = queue.current
-    for (const e of events) {
-      const last = q[q.length - 1]
-      if (e.kind === "moveTo" && last?.kind === "moveTo") q[q.length - 1] = e
-      else if (e.kind === "move" && last?.kind === "move")
-        q[q.length - 1] = {...e, dx: last.dx + e.dx, dy: last.dy + e.dy}
-      else q.push(e)
-    }
-    const flush = () => {
-      raf.current = 0
-      const batch = queue.current
-      queue.current = []
-      remote.current?.input(encodeRecords(batch))
-    }
-    if (now) {
-      if (raf.current) cancelAnimationFrame(raf.current)
-      flush()
-    } else if (!raf.current) raf.current = requestAnimationFrame(flush)
-  }, [])
+  const send = useCallback(
+    (events: InputEvent[], now = false) => {
+      if (!canControl) return
+      const q = queue.current
+      for (const e of events) {
+        const last = q[q.length - 1]
+        if (e.kind === "moveTo" && last?.kind === "moveTo") q[q.length - 1] = e
+        else if (e.kind === "move" && last?.kind === "move")
+          q[q.length - 1] = {...e, dx: last.dx + e.dx, dy: last.dy + e.dy}
+        else q.push(e)
+      }
+      const flush = () => {
+        raf.current = 0
+        const batch = queue.current
+        queue.current = []
+        remote.current?.input(encodeRecords(batch))
+      }
+      if (now) {
+        if (raf.current) cancelAnimationFrame(raf.current)
+        flush()
+      } else if (!raf.current) raf.current = requestAnimationFrame(flush)
+    },
+    [canControl],
+  )
 
   const longEdge = useCallback(() => {
     const rect = canvas.current?.getBoundingClientRect()
@@ -228,6 +235,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
     const onState = (state: RemoteState) => {
       switch (state.type) {
         case "connecting":
+          if (guest) setAccess("pending")
           setApps(null)
           setPhase("connecting")
           break
@@ -237,6 +245,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
           setRttMs(state.rttMs)
           setFailure(null)
           setPhase("connected")
+          if (guest) break
           remote.current?.send({t: "setAudio", enabled: soundOn.current})
           remote.current?.send({t: "cursor", shown: remotePointer.current})
           remote.current?.send({t: "getClipboard"})
@@ -249,13 +258,20 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
           if (state.type === "disconnected" && state.reason === "local") break
           pictured.current = false
           setHasPicture(false)
-          setFailure(failureText(state.reason, name.current))
+          setFailure(
+            guest && (state.reason.includes("shareEnded") || state.reason.includes("guestDenied"))
+              ? "Guest access ended. Ask the host to let you in or send a new link."
+              : failureText(state.reason, name.current),
+          )
           setPhase("failed")
           break
       }
     }
     const onMessage = (message: HostMessage) => {
       switch (message.t) {
+        case "guestAccess":
+          if (guest) setAccess(message.access)
+          break
         case "tools":
           if (message.platform === "macos") setApps([])
           break
@@ -315,11 +331,11 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
       audio.current?.close()
       audio.current = null
     }
-  }, [link, prefs, say])
+  }, [link, prefs, say, guest])
 
   useEffect(() => {
     const c = canvas.current
-    if (!c) return
+    if (!c || !canControl) return
     const touch = new TouchGestures(send, geometry)
     gestures.current = touch
     const point = (e: MouseEvent) =>
@@ -384,7 +400,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
       if (raf.current) cancelAnimationFrame(raf.current)
       raf.current = 0
     }
-  }, [send, geometry])
+  }, [send, geometry, canControl])
 
   useEffect(() => {
     if (gestures.current) gestures.current.mode = touchMode
@@ -392,7 +408,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
 
   useEffect(() => {
     const c = canvas.current
-    if (!c || phase !== "connected") return
+    if (guest || !c || phase !== "connected") return
     let timer: ReturnType<typeof setTimeout> | undefined
     const observer = new ResizeObserver(() => {
       clearTimeout(timer)
@@ -406,7 +422,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
       observer.disconnect()
       clearTimeout(timer)
     }
-  }, [phase, longEdge, prefs])
+  }, [phase, longEdge, prefs, guest])
 
   useEffect(() => {
     if (!qualityOpen) return
@@ -418,7 +434,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
   }, [qualityOpen])
 
   useEffect(() => {
-    if (phase !== "connected" || qualityOpen) return
+    if (!canControl || phase !== "connected" || qualityOpen) return
     const held = new Map<string, number>()
     const key = (down: boolean) => (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
@@ -445,7 +461,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
       window.removeEventListener("blur", release)
       release()
     }
-  }, [phase, qualityOpen, send])
+  }, [phase, qualityOpen, send, canControl])
 
   const pressKey = useCallback(
     (keyCode: number) => {
@@ -607,9 +623,11 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
       : (decodeError ??
         blocked ??
         (phase === "connected"
-          ? hasPicture
-            ? null
-            : `Waiting for ${hostName}'s screen…`
+          ? access === "pending"
+            ? "Waiting for host approval…"
+            : hasPicture
+              ? null
+              : `Waiting for ${hostName}'s screen…`
           : `Connecting to ${hostName}…`))
   const connected = phase === "connected"
 
@@ -619,9 +637,9 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
         <div className="flex h-12 min-w-0 flex-1 items-center">
           <button
             type="button"
-            title="Stream quality"
+            title={guest ? "Guest session" : "Stream quality"}
             aria-expanded={qualityOpen}
-            disabled={phase === "connecting"}
+            disabled={guest || phase === "connecting"}
             onClick={() => {
               typing.current?.blur()
               setQualityOpen((open) => !open)
@@ -637,11 +655,16 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
                 {["Relay", rttMs !== null ? `${rttMs} ms` : null, `${fps} fps`].filter(Boolean).join(" · ")}
               </span>
             )}
-            {phase !== "connecting" && (
+            {!guest && phase !== "connecting" && (
               <ChevronDown size={14} aria-hidden="true" className="hidden shrink-0 text-muted sm:block" />
             )}
           </button>
         </div>
+        {connected && guest && (
+          <span className="shrink-0 text-[12px] text-muted">
+            {access === "pending" ? "Waiting" : canControl ? "Guest control" : "View only"}
+          </span>
+        )}
         {connected && apps && apps.length > 0 && (
           <label
             title="Switch app"
@@ -688,14 +711,14 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
             </select>
           </label>
         )}
-        {connected && TOUCH && (
+        {connected && canControl && TOUCH && (
           <BarButton
             icon={touchMode === "trackpad" ? MousePointer2 : Hand}
             label={touchMode === "trackpad" ? "Switch to direct touch" : "Switch to trackpad"}
             onClick={() => setTouchMode(touchMode === "trackpad" ? "direct" : "trackpad")}
           />
         )}
-        {connected && !TOUCH && (
+        {connected && !guest && !TOUCH && (
           <BarButton
             icon={MousePointer2}
             label={hidePointer ? "Use your own pointer" : "Use the computer's pointer"}
@@ -703,10 +726,10 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
             onClick={togglePointer}
           />
         )}
-        {connected && TOUCH && (
+        {connected && canControl && TOUCH && (
           <BarButton icon={Keyboard} label="Keyboard" active={keyboardOpen} onClick={toggleKeyboard} />
         )}
-        {connected && (
+        {connected && !guest && (
           <>
             <BarButton icon={ClipboardPaste} label="Send your clipboard to the computer" onClick={sendClipboard} />
             <BarButton icon={ClipboardCopy} label="Copy the computer's clipboard" onClick={copyClipboard} />
@@ -726,7 +749,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
         )}
         <BarButton icon={X} label="Disconnect" onClick={leave} />
       </div>
-      {connected && keyboardOpen && (
+      {connected && canControl && keyboardOpen && (
         <div className="flex shrink-0 gap-1 overflow-x-auto bg-background px-2 pb-2">
           {KEY_BAR.map((k) => (
             <button
@@ -759,7 +782,7 @@ export function SessionView({link, onLeave}: {link: Link; onLeave: () => void}) 
           height={10}
           tabIndex={0}
           aria-label={`${hostName}'s screen`}
-          className={`h-full w-full touch-none object-contain outline-none select-none ${TOUCH ? "" : hidePointer ? "cursor-none" : "cursor-default"}`}
+          className={`h-full w-full touch-none object-contain outline-none select-none ${TOUCH ? "" : !guest && hidePointer ? "cursor-none" : "cursor-default"}`}
         />
         {notice && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">

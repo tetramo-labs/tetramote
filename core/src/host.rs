@@ -1,3 +1,4 @@
+pub mod guests;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -57,7 +58,7 @@ struct Frame {
     seq: u32,
     pts_us: u64,
     flags: u8,
-    data: Vec<u8>,
+    data: Bytes,
 }
 
 struct Peer {
@@ -76,6 +77,7 @@ struct Shared {
     trusted: Mutex<HashSet<String>>,
     pairing_secret: Mutex<Option<String>>,
     active: Mutex<Option<Arc<Peer>>>,
+    shares: Mutex<Vec<std::sync::Weak<guests::GuestShare>>>,
     generation: AtomicU64,
     in_flight: Arc<AtomicU32>,
     video_seq: AtomicU32,
@@ -98,6 +100,7 @@ impl Host {
             trusted: Mutex::new(config.trusted.into_iter().collect()),
             pairing_secret: Mutex::new(config.pairing_secret.filter(|s| !s.is_empty())),
             active: Mutex::new(None),
+            shares: Mutex::default(),
             generation: AtomicU64::new(0),
             in_flight: Arc::new(AtomicU32::new(0)),
             video_seq: AtomicU32::new(0),
@@ -234,7 +237,7 @@ impl Host {
             seq,
             pts_us,
             flags,
-            data: data.to_vec(),
+            data: Bytes::copy_from_slice(data),
         };
         if peer.video_tx.send(frame).is_err() {
             self.shared.in_flight.fetch_sub(1, Ordering::Relaxed);
@@ -266,6 +269,16 @@ impl Host {
     }
 
     pub async fn close(&self) {
+        for share in self
+            .shared
+            .shares
+            .lock()
+            .unwrap()
+            .drain(..)
+            .filter_map(|s| s.upgrade())
+        {
+            share.stop();
+        }
         self.disconnect_peer();
         self.shared.endpoint.close().await;
     }
@@ -379,7 +392,17 @@ async fn handle_incoming(shared: Arc<Shared>, incoming: Incoming) -> Result<(), 
     let hello: Hello =
         serde_json::from_slice(&hello).map_err(|e| format!("hello is not valid JSON: {e}"))?;
 
-    let auth = {
+    let auth = if let Some(secret) = hello.secret.as_deref().filter(|s| s.starts_with("guest-")) {
+        if hello.t != "hello" {
+            Auth::Rejected("badHello")
+        } else if hello.v != protocol::PROTOCOL_VERSION {
+            Auth::Rejected("version")
+        } else if let Some(share) = guests::find(&shared, secret) {
+            return guests::serve(shared, share, conn, send, recv, hello).await;
+        } else {
+            Auth::Rejected("shareEnded")
+        }
+    } else {
         let trusted = shared.trusted.lock().unwrap();
         let secret = shared.pairing_secret.lock().unwrap();
         authorize(&remote, &hello, &trusted, secret.as_deref())

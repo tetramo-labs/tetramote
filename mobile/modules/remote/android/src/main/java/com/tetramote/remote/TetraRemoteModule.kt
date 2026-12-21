@@ -24,6 +24,8 @@ class ConnectRequest : Record {
 
     @Field val pairingSecret: String? = null
 
+    @Field val guest: Boolean = false
+
     @Field val deviceName: String = ""
 
     @Field val stream: Map<String, Any?>? = null
@@ -106,6 +108,7 @@ class TetraRemoteModule : Module() {
                 .put("endpointId", request.endpointId)
                 .put("pairingSecret", request.pairingSecret ?: JSONObject.NULL)
                 .put("deviceName", request.deviceName)
+                .put("guest", request.guest)
                 .put("stream", request.stream?.let { JSONObject(it) } ?: JSONObject.NULL)
             val result = requireLoaded().clientConnect(requireHandle(), json.toString())
             if (result == TetraNative.ERR_INVALID) {

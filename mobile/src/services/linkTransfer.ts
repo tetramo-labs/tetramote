@@ -34,7 +34,7 @@ export function parseLinksJson(text: string): PairingCode[] {
   for (const item of items) {
     const link = typeof item === "string" ? item : (item as {link?: unknown} | null)?.link
     const code = typeof link === "string" ? parsePairingUrl(link) : null
-    if (code) codes.set(code.endpointId, code)
+    if (code && !code.secret.startsWith("guest-")) codes.set(code.endpointId, code)
   }
   return [...codes.values()]
 }

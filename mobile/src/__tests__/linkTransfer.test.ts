@@ -51,3 +51,9 @@ describe("parseLinksJson", () => {
     expect(parseLinksJson(JSON.stringify({computers: [{link: "https://example.com"}]}))).toEqual([])
   })
 })
+
+it("does not import guest links as saved computers", () => {
+  expect(parseLinksJson(JSON.stringify([`https://remote.tetramote.com/#id=${ID_A}&secret=guest-${SECRET}`]))).toEqual(
+    [],
+  )
+})
