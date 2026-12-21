@@ -820,8 +820,6 @@ mod tests {
         }
     }
 
-    /// Only machines with a desktop to duplicate (not every CI runner) get
-    /// past `start`; there the first frame must be a keyframe.
     #[test]
     fn streams_the_main_display_where_there_is_one() {
         let frames = Arc::new(Frames::default());
@@ -971,8 +969,7 @@ mod tests {
             height: 2,
             pitch: 12,
             data: vec![
-                1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, //
-                9, 10, 11, 12, 13, 14, 15, 16, 0, 0, 0, 0,
+                1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 9, 10, 11, 12, 13, 14, 15, 16, 0, 0, 0, 0,
             ],
         };
         assert_eq!(

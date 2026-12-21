@@ -1,6 +1,3 @@
-//! Synthetic input only, so it never needs a Screen Recording or Accessibility grant or shows a prompt:
-//! `cargo run -p tetra_media --example encode_probe -- <dir>`, then check `<dir>/*.h264` with ffprobe.
-
 #[cfg(target_os = "macos")]
 #[allow(dead_code)]
 #[path = "../src/macos/video.rs"]

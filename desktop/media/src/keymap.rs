@@ -1,6 +1,3 @@
-//! The one key table: the viewer's DOM `KeyboardEvent.code`, the wire's macOS virtual key code whatever the
-//! host OS, and the Windows virtual key or Linux evdev code a host posts. Map keys nowhere else.
-
 struct Key {
     dom: &'static str,
     mac: u16,

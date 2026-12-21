@@ -564,8 +564,6 @@ mod tests {
         assert_eq!(carried, Some([&SPS[..], &PPS].concat()));
     }
 
-    /// Machines without an H.264 encoder in hardware (CI runners) stop at
-    /// `new`; elsewhere the first frame out must be a keyframe with SPS.
     #[test]
     fn encodes_a_keyframe_where_there_is_hardware() {
         let _com = super::super::Com::init();

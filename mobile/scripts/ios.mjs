@@ -1,5 +1,4 @@
 #!/usr/bin/env zx
-// bun ios [--prebuild] [--build-core] [--release] [--simulator] [--match <device name>]
 import {existsSync} from "node:fs"
 
 import {$, argv, cd, path} from "zx"

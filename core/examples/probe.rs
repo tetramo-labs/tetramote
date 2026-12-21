@@ -1,9 +1,3 @@
-//! A headless phone for testing a Tetramote host:
-//! `cargo run --release --example probe -- --pair '<https://remote.tetramote.com/#...>' [--seconds 8] [--out /tmp/probe.h264] [--secret] [--guest] [--local-only --ticket <ticket>]`
-//!
-//! The phone key is kept at /tmp/tetramote-probe.key, so the first run pairs with the link's secret and later
-//! runs reconnect as a trusted phone without it. `--guest` connects the way a browser does instead.
-
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::time::{Duration, Instant};

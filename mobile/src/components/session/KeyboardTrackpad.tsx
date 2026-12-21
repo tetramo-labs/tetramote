@@ -290,7 +290,7 @@ export function KeyboardTrackpad({
         if (now.fingers.size === 1 && now.phase === "keys" && !latest.current.fn) {
           const finger = now.fingers.get(e.changedTouches[0].id)
           if (finger?.key?.kind === "key") {
-            repeat.arm(finger.key.code, () => {
+            repeat.armTrackpadHold(finger.key.code, () => {
               finger.key = null
             })
           }
@@ -481,7 +481,7 @@ export function KeyboardTrackpad({
   const rowKey = (label: string, onPress: () => void, active = false, icon?: LucideIcon, repeatCode?: number) => (
     <Pressable
       key={label}
-      {...(repeatCode !== undefined && repeat.handlers(repeatCode))}
+      {...(repeatCode !== undefined && repeat.pressableProps(repeatCode))}
       onPress={onPress}
       accessibilityRole="keyboardkey"
       accessibilityLabel={label}

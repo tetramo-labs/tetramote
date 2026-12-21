@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 
 import {
   contentRect,
-  keyAction,
+  createKeyHandler,
   type KeyEvent,
   modifierFlags,
   normalized,
@@ -22,7 +22,6 @@ const up = (code: string, key: string, mods: Partial<KeyEvent> = {}): KeyEvent =
   ...down(code, key, mods),
   type: "keyup",
 })
-const nothingDown = new Set<string>()
 
 describe("viewer input", () => {
   it("finds the letterboxed picture and maps clicks into it", () => {
@@ -43,46 +42,48 @@ describe("viewer input", () => {
   })
 
   it("types this computer's characters in Translated and drops their keyups", () => {
-    expect(keyAction(down("KeyA", "a"), "translated", nothingDown)).toEqual({kind: "text", text: "a"})
-    expect(keyAction(down("KeyA", "A", {shiftKey: true}), "translated", nothingDown)).toEqual({kind: "text", text: "A"})
-    expect(keyAction(down("KeyE", "é", {altKey: true}), "translated", nothingDown)).toEqual({kind: "text", text: "é"})
-    expect(keyAction(down("KeyY", "z"), "translated", nothingDown)).toEqual({kind: "text", text: "z"})
-    expect(keyAction(down("Space", " "), "translated", nothingDown)).toEqual({kind: "text", text: " "})
-    expect(keyAction(up("KeyA", "a"), "translated", nothingDown)).toBeNull()
+    const keyAction = createKeyHandler()
+    expect(keyAction(down("KeyA", "a"), "translated")).toEqual({kind: "text", text: "a"})
+    expect(keyAction(down("KeyA", "A", {shiftKey: true}), "translated")).toEqual({kind: "text", text: "A"})
+    expect(keyAction(down("KeyE", "é", {altKey: true}), "translated")).toEqual({kind: "text", text: "é"})
+    expect(keyAction(down("KeyY", "z"), "translated")).toEqual({kind: "text", text: "z"})
+    expect(keyAction(down("Space", " "), "translated")).toEqual({kind: "text", text: " "})
+    expect(keyAction(up("KeyA", "a"), "translated")).toBeNull()
   })
 
   it("sends shortcuts, modifiers and keys without a character by position in Translated", () => {
-    expect(keyAction(down("KeyC", "c", {metaKey: true}), "translated", nothingDown)).toEqual({
+    const keyAction = createKeyHandler()
+    expect(keyAction(down("KeyC", "c", {metaKey: true}), "translated")).toEqual({
       kind: "key",
       code: "KeyC",
       down: true,
       flags: 0x100000,
     })
-    expect(keyAction(down("KeyA", "a", {ctrlKey: true}), "translated", nothingDown)).toEqual({
+    expect(keyAction(down("KeyA", "a", {ctrlKey: true}), "translated")).toEqual({
       kind: "key",
       code: "KeyA",
       down: true,
       flags: 0x40000,
     })
-    expect(keyAction(down("ArrowLeft", "ArrowLeft"), "translated", nothingDown)).toEqual({
+    expect(keyAction(down("ArrowLeft", "ArrowLeft"), "translated")).toEqual({
       kind: "key",
       code: "ArrowLeft",
       down: true,
       flags: 0,
     })
-    expect(keyAction(down("Enter", "Enter"), "translated", nothingDown)).toEqual({
+    expect(keyAction(down("Enter", "Enter"), "translated")).toEqual({
       kind: "key",
       code: "Enter",
       down: true,
       flags: 0,
     })
-    expect(keyAction(down("ShiftLeft", "Shift", {shiftKey: true}), "translated", nothingDown)).toEqual({
+    expect(keyAction(down("ShiftLeft", "Shift", {shiftKey: true}), "translated")).toEqual({
       kind: "key",
       code: "ShiftLeft",
       down: true,
       flags: 0x20000,
     })
-    expect(keyAction(up("ShiftLeft", "Shift"), "translated", new Set(["ShiftLeft"]))).toEqual({
+    expect(keyAction(up("ShiftLeft", "Shift"), "translated")).toEqual({
       kind: "key",
       code: "ShiftLeft",
       down: false,
@@ -91,7 +92,9 @@ describe("viewer input", () => {
   })
 
   it("releases a shortcut's key let go after its ⌘ in Translated", () => {
-    expect(keyAction(up("KeyC", "c"), "translated", new Set(["KeyC"]))).toEqual({
+    const keyAction = createKeyHandler()
+    keyAction(down("KeyC", "c", {metaKey: true}), "translated")
+    expect(keyAction(up("KeyC", "c"), "translated")).toEqual({
       kind: "key",
       code: "KeyC",
       down: false,
@@ -99,26 +102,35 @@ describe("viewer input", () => {
     })
   })
 
+  it("releases a raw key exactly once after switching to Translated", () => {
+    const keyAction = createKeyHandler()
+    keyAction(down("KeyQ", "q"), "raw")
+    expect(keyAction(up("KeyQ", "q"), "translated")).toEqual({kind: "key", code: "KeyQ", down: false, flags: 0})
+    expect(keyAction(up("KeyQ", "q"), "translated")).toBeNull()
+  })
+
   it("sends nothing for a dead key in Translated", () => {
-    expect(keyAction(down("KeyE", "Dead", {altKey: true}), "translated", nothingDown)).toBeNull()
-    expect(keyAction(up("KeyE", "Dead", {altKey: true}), "translated", nothingDown)).toBeNull()
+    const keyAction = createKeyHandler()
+    expect(keyAction(down("KeyE", "Dead", {altKey: true}), "translated")).toBeNull()
+    expect(keyAction(up("KeyE", "Dead", {altKey: true}), "translated")).toBeNull()
   })
 
   it("sends every key by position in Raw", () => {
-    expect(keyAction(down("KeyA", "A", {shiftKey: true}), "raw", nothingDown)).toEqual({
+    const keyAction = createKeyHandler()
+    expect(keyAction(down("KeyA", "A", {shiftKey: true}), "raw")).toEqual({
       kind: "key",
       code: "KeyA",
       down: true,
       flags: 0x20000,
     })
-    expect(keyAction(up("KeyA", "a"), "raw", nothingDown)).toEqual({kind: "key", code: "KeyA", down: false, flags: 0})
-    expect(keyAction(down("KeyE", "Dead", {altKey: true}), "raw", nothingDown)).toEqual({
+    expect(keyAction(up("KeyA", "a"), "raw")).toEqual({kind: "key", code: "KeyA", down: false, flags: 0})
+    expect(keyAction(down("KeyE", "Dead", {altKey: true}), "raw")).toEqual({
       kind: "key",
       code: "KeyE",
       down: true,
       flags: 0x80000,
     })
-    expect(keyAction(down("KeyC", "c", {metaKey: true}), "raw", nothingDown)).toEqual({
+    expect(keyAction(down("KeyC", "c", {metaKey: true}), "raw")).toEqual({
       kind: "key",
       code: "KeyC",
       down: true,

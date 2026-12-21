@@ -181,7 +181,6 @@ impl AccountKeys {
         parse_key(text).map(|k| Self::new(&k))
     }
 
-    /// Ties a proof to both endpoint ids, which iroh authenticates, so it can't be replayed on another connection.
     fn proof(&self, role: &str, from: &str, to: &str) -> blake3::Hash {
         blake3::keyed_hash(&self.auth, format!("{role}\n{from}\n{to}").as_bytes())
     }

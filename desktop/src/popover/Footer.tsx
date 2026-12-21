@@ -13,10 +13,12 @@ export function Footer() {
       : updates.phase === "upToDate"
         ? "Up to date"
         : updates.phase === "available"
-          ? `Version ${updates.version} is ready`
+          ? `Version ${updates.pending?.update.version} is ready`
           : updates.phase === "installing"
             ? "Installing…"
-            : null
+            : updates.phase === "installed"
+              ? "Updated. Reopen Tetramote to finish."
+              : null
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -27,7 +29,7 @@ export function Footer() {
         </div>
         {updates.phase === "available" ? (
           <Button onClick={() => void updates.install()}>Install</Button>
-        ) : (
+        ) : updates.phase === "installed" || updates.phase === "installing" ? null : (
           <Button kind="secondary" disabled={updates.phase === "checking"} onClick={() => void updates.check()}>
             Check for updates
           </Button>

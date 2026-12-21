@@ -259,7 +259,6 @@ unsafe fn create_session(
     }
 }
 
-/// VideoToolbox's output callback; `refcon` is the session's `FrameSink`.
 unsafe extern "C-unwind" fn encoded(
     refcon: *mut c_void,
     _frame: *mut c_void,

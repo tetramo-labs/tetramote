@@ -1,6 +1,4 @@
 #!/usr/bin/env zx
-// zx scripts/screenshots-ios.mjs [--device iphone-6.9|iphone-duo|all] [--skip-build] [--app <path>] [--sim <udid>]
-//   [--keep-booted] [--port <n>]
 import {createServer} from "node:http"
 import os from "node:os"
 

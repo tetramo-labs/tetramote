@@ -5,7 +5,6 @@ import {useStickyModifiers} from "@/components/session/useHardwareKeyboard"
 import {isArrow, keyPress, REPEAT_AFTER_MS, REPEAT_EVERY_MS} from "@/services/keys"
 import {sendInput} from "@/services/remote"
 
-// Pressable recognizes long presses itself. The trackpad must first give a slide time to claim the touch.
 export function useArrowRepeat() {
   const repeat = useMemo(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -22,7 +21,7 @@ export function useArrowRepeat() {
       }
       tick()
     }
-    const arm = (code: number, onHold: () => void) => {
+    const armTrackpadHold = (code: number, onHold: () => void) => {
       stop()
       if (!isArrow(code)) return
       timer = setTimeout(() => {
@@ -30,9 +29,9 @@ export function useArrowRepeat() {
         start(code)
       }, REPEAT_AFTER_MS)
     }
-    const handlers = (code: number) =>
+    const pressableProps = (code: number) =>
       isArrow(code) ? {delayLongPress: REPEAT_AFTER_MS, onLongPress: () => start(code), onPressOut: stop} : undefined
-    return {arm, handlers, stop}
+    return {armTrackpadHold, pressableProps, stop}
   }, [])
 
   useEffect(() => {

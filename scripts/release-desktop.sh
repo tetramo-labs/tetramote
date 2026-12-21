@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Publishes the desktop release every installed copy updates to, from any machine: scripts/release-desktop.sh 0.3.0
-# Needs gh signed in with the workflow scope; the signing keys live in GitHub secrets.
 set -euo pipefail
 
 VERSION="${1:?usage: scripts/release-desktop.sh <version, e.g. 0.3.0>}"

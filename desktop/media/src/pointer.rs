@@ -56,8 +56,8 @@ mod tests {
     #[test]
     fn encodes_straight_rgba_and_sizes_it_in_points() {
         let rgba = [
-            255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, //
-            10, 20, 30, 40, 0, 0, 0, 255, 255, 255, 255, 255,
+            255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 10, 20, 30, 40, 0, 0, 0, 255, 255, 255,
+            255, 255,
         ];
         let shape = PointerShape::from_rgba(3, 2, &rgba, 1.0, 1.5, 2.0).unwrap();
         assert_eq!(

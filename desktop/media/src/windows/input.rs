@@ -331,7 +331,6 @@ mod tests {
         injector.cursor()
     }
 
-    /// Moves the real cursor, so it runs only where `CI` is set.
     #[test]
     fn moves_the_cursor_within_the_streamed_display() {
         if std::env::var_os("CI").is_none() {

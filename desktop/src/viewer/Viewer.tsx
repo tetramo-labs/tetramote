@@ -10,11 +10,10 @@ import {QualityRows} from "@/ui/Quality"
 import {pointerCursor} from "@/viewer/cursor"
 import {RemoteDecoder} from "@/viewer/decoder"
 import {parseFrame} from "@/viewer/frames"
-import {contentRect, keyAction, normalized, protocolButton, scrollFromWheel} from "@/viewer/input"
+import {contentRect, createKeyHandler, normalized, protocolButton, scrollFromWheel} from "@/viewer/input"
 
 const BAR = "bg-[#1f1f1f] text-[#fafafa]"
 
-/** Clicks and drags go out at once, at this computer's pointer, so they land where it shows. */
 export function Viewer() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const queue = useRef<ViewerInput[]>([])
@@ -83,11 +82,11 @@ export function Viewer() {
       queue.current = []
       void api.input(events)
     }
-    const send = (event: ViewerInput, now = false) => {
+    const send = (event: ViewerInput, timing: "frame" | "immediate" = "frame") => {
       const q = queue.current
       if (event.kind === "moveTo" && q.length > 0 && q[q.length - 1].kind === "moveTo") q[q.length - 1] = event
       else q.push(event)
-      if (now) {
+      if (timing === "immediate") {
         if (raf) cancelAnimationFrame(raf)
         flush()
       } else if (!raf) raf = requestAnimationFrame(flush)
@@ -96,26 +95,24 @@ export function Viewer() {
     if (!c) return
     const point = (e: MouseEvent) =>
       normalized(e.clientX, e.clientY, contentRect(c.getBoundingClientRect(), c.width / Math.max(1, c.height)))
-    const move = (e: MouseEvent) => send({kind: "moveTo", ...point(e)}, e.buttons !== 0)
+    const move = (e: MouseEvent) => send({kind: "moveTo", ...point(e)}, e.buttons ? "immediate" : "frame")
     const button = (down: boolean) => (e: MouseEvent) => {
       const b = protocolButton(e.button)
       if (b === null) return
       e.preventDefault()
       send({kind: "moveTo", ...point(e)})
-      send({kind: "button", button: b, down, clicks: Math.max(1, Math.min(3, e.detail || 1))}, true)
+      send({kind: "button", button: b, down, clicks: Math.max(1, Math.min(3, e.detail || 1))}, "immediate")
     }
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       send(scrollFromWheel(e))
     }
-    const byPosition = new Set<string>()
+    const keyAction = createKeyHandler()
     const key = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === "SELECT" || tag === "INPUT") return
       e.preventDefault()
-      const input = keyAction(e, keyboardMode.current, byPosition)
-      if (input?.kind === "key" && input.down) byPosition.add(input.code)
-      if (input?.kind === "key" && !input.down) byPosition.delete(input.code)
+      const input = keyAction(e, keyboardMode.current)
       if (input) send(input)
     }
     const onDown = button(true)

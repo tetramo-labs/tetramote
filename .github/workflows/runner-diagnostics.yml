@@ -1,6 +1,5 @@
 name: Runner diagnostics
 
-# Self-hosted workflows in this public repo run on workflow_dispatch only, never on pull requests.
 on:
   workflow_dispatch:
     inputs:

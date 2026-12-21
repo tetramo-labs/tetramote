@@ -20,15 +20,13 @@ pub struct AppState {
     pub file_dialog: AtomicBool,
 }
 
-/// Keeps the popover open, focused and in front while a file dialog it opened is up, so the dialog can't end up
-/// hidden behind other apps with the popover gone and nothing left to bring it back.
-struct FileDialog<'a> {
+struct PopoverFocusGuard<'a> {
     app: &'a AppHandle,
     open: &'a AtomicBool,
 }
 
-impl<'a> FileDialog<'a> {
-    fn open(app: &'a AppHandle, state: &'a AppState) -> Self {
+impl<'a> PopoverFocusGuard<'a> {
+    fn acquire(app: &'a AppHandle, state: &'a AppState) -> Self {
         state.file_dialog.store(true, Ordering::SeqCst);
         if let Some(window) = app.get_webview_window(crate::tray::POPOVER) {
             let _ = window.set_focus();
@@ -40,7 +38,7 @@ impl<'a> FileDialog<'a> {
     }
 }
 
-impl Drop for FileDialog<'_> {
+impl Drop for PopoverFocusGuard<'_> {
     fn drop(&mut self) {
         self.open.store(false, Ordering::SeqCst);
         if let Some(window) = self.app.get_webview_window(crate::tray::POPOVER) {
@@ -148,14 +146,14 @@ pub async fn client_export_links(
     if count == 0 {
         return Ok(Some(0));
     }
-    let dialog = FileDialog::open(&app, &state);
+    let focus = PopoverFocusGuard::acquire(&app, &state);
     let picked = app
         .dialog()
         .file()
         .add_filter("Tetramote links", &["json"])
         .set_file_name("Tetramote links.json")
         .blocking_save_file();
-    drop(dialog);
+    drop(focus);
     let Some(path) = picked else {
         return Ok(None);
     };
@@ -169,13 +167,13 @@ pub async fn client_import_links(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<usize>, String> {
-    let dialog = FileDialog::open(&app, &state);
+    let focus = PopoverFocusGuard::acquire(&app, &state);
     let picked = app
         .dialog()
         .file()
         .add_filter("Tetramote links", &["json", "txt"])
         .blocking_pick_file();
-    drop(dialog);
+    drop(focus);
     let Some(path) = picked else {
         return Ok(None);
     };

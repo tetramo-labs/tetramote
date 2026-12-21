@@ -157,7 +157,6 @@ pub(crate) fn client_send_input(id: u64, data: &[u8]) -> i32 {
     with_client(id, ERR_UNKNOWN_HANDLE, |c| c.send_input(data))
 }
 
-/// `None` on timeout; a lone `EVENT_CLOSED` byte once the handle is stopped.
 pub(crate) fn next_event(id: u64, timeout_ms: u32) -> Option<Vec<u8>> {
     let Some(entry) = entry(id) else {
         return Some(vec![EVENT_CLOSED]);

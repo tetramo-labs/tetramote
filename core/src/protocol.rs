@@ -1,6 +1,3 @@
-//! Wire format shared by the host and the phone. `PROTOCOL.md` at the repo root
-//! is the spec; a change here changes it in the same commit.
-
 use std::collections::HashSet;
 use std::time::Duration;
 

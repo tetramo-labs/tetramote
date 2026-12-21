@@ -542,8 +542,6 @@ mod tests {
         }
     }
 
-    /// Needs a running PipeWire with a 640x360 video source whose node id is
-    /// in `TETRA_TEST_VIDEO_NODE`; run with `--ignored`.
     #[test]
     #[ignore]
     fn encodes_a_pipewire_video_node() {

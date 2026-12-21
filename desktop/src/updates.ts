@@ -5,50 +5,58 @@ import {create} from "zustand"
 const AUTO_KEY = "tetramote.autoUpdate"
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 
-type Phase = "idle" | "checking" | "upToDate" | "available" | "installing" | "failed"
+type Phase = "idle" | "checking" | "upToDate" | "available" | "installing" | "installed" | "failed"
 
 interface UpdateStore {
   auto: boolean
   phase: Phase
-  version: string | null
+  pending: {update: Update; downloaded: boolean} | null
   error: string | null
   setAuto: (auto: boolean) => void
-  check: (opts?: {install?: boolean; busy?: boolean}) => Promise<void>
-  install: () => Promise<void>
+  check: (canAutoInstall?: () => boolean) => Promise<void>
+  install: (canContinue?: () => boolean) => Promise<void>
 }
 
-let pending: Update | null = null
-
-/** Installs and relaunches only while nothing is connected, so an automatic update never cuts a session off. */
 export const useUpdates = create<UpdateStore>()((set, get) => ({
   auto: localStorage.getItem(AUTO_KEY) !== "false",
   phase: "idle",
-  version: null,
+  pending: null,
   error: null,
   setAuto: (auto) => {
     localStorage.setItem(AUTO_KEY, String(auto))
     set({auto})
   },
-  check: async ({install = false, busy = false} = {}) => {
-    set({phase: "checking", error: null})
+  check: async (canAutoInstall) => {
+    const {phase, pending} = get()
+    if (phase === "checking" || phase === "installing" || phase === "installed") return
+    set({phase: "checking", pending: null, error: null})
     try {
-      pending = await check()
-      if (!pending) {
-        set({phase: "upToDate", version: null})
+      await pending?.update.close()
+      const update = await check()
+      if (!update) {
+        set({phase: "upToDate"})
         return
       }
-      set({phase: "available", version: pending.version})
-      if (install && !busy) await get().install()
+      set({phase: "available", pending: {update, downloaded: false}})
+      if (canAutoInstall?.()) await get().install(canAutoInstall)
     } catch (error) {
       set({phase: "failed", error: `Checking for updates failed: ${String(error)}. Try again later.`})
     }
   },
-  install: async () => {
-    if (!pending) return
+  install: async (canContinue = () => true) => {
+    const {phase, pending} = get()
+    if (!pending || phase !== "available") return
+    const {update, downloaded} = pending
     set({phase: "installing"})
     try {
-      await pending.downloadAndInstall()
-      await relaunch()
+      if (!downloaded) await update.download()
+      if (!canContinue()) {
+        set({phase: "available", pending: {update, downloaded: true}})
+        return
+      }
+      await update.install()
+      set({phase: "installed"})
+      if (canContinue()) await relaunch()
     } catch (error) {
       set({
         phase: "failed",
@@ -61,7 +69,7 @@ export const useUpdates = create<UpdateStore>()((set, get) => ({
 export function scheduleUpdateChecks(isBusy: () => boolean) {
   const run = () => {
     if (!useUpdates.getState().auto) return
-    void useUpdates.getState().check({install: true, busy: isBusy()})
+    void useUpdates.getState().check(() => useUpdates.getState().auto && !isBusy())
   }
   setTimeout(run, 10_000)
   setInterval(run, CHECK_EVERY_MS)

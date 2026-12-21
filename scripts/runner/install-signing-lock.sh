@@ -1,6 +1,4 @@
 #!/bin/bash
-# Installs apple-signing-lock.sh into every runner on this Mac, whatever repository it serves. Re-run it after adding
-# or re-configuring a runner; needs gh signed in with admin rights on the runners' repositories.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -6,7 +6,6 @@ import react from "@vitejs/plugin-react"
 import type {PreviewServer} from "vite"
 import {defineConfig} from "vitest/config"
 
-/** `vite preview` sends public/_headers' site-wide headers too, so the CSP is checked before Cloudflare serves it. */
 function siteHeaders(server: PreviewServer) {
   const lines = readFileSync(resolve(import.meta.dirname, "public/_headers"), "utf8").split("\n")
   const start = lines.indexOf("/*")

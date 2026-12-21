@@ -1,5 +1,3 @@
-//! After its first error a stream's video (or audio) stays silent; the caller drops it and starts another.
-
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
