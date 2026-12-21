@@ -5,7 +5,7 @@ import {APP_STORE, LATEST, PLAY_STORE, REPO, detectPlatform, fallbackLinks, late
 const PLATFORM_NAMES = {mac: "macOS", windows: "Windows", linux: "Linux"}
 
 export const lede =
-  "Tetramote allows you to control your Mac, Windows, or Linux computer from any other computer or mobile device, or even through the browser with a link."
+  "Use your phone, another computer or a browser to access your Mac, Windows PC or Linux desktop. Free and open source, with no account required."
 
 export const phoneNote = "Requires iOS 17 or later"
 
@@ -13,45 +13,80 @@ export const androidNote = "Requires Android 9 or later"
 
 export const steps = [
   {
-    title: "Install Tetramote on the computer",
-    body: "Its icon is in the menu bar on a Mac and in the system tray on Windows and Linux. Click it to show a pairing code.",
+    title: "Open Tetramote on your computer",
+    body: "Install the desktop app and click its icon in the menu bar on Mac or the system tray on Windows and Linux. Choose “Pair a device” to show the QR code.",
   },
   {
     title: "Scan the code with your phone",
-    body: "Or click Copy link on the computer and paste it into the phone. The code and link stay the same until you make a new one.",
+    body: "Tap “Pair device” in the phone app, then “Scan the code”. You can also click “Copy pairing link” on the computer and paste the link into the app.",
   },
   {
-    title: "Connect again without a code",
-    body: "Your phone and the computer now have each other's keys, so later connections need no code. They work on the same Wi-Fi or across the internet.",
+    title: "Tap to reconnect",
+    body: "Next time, tap the computer in Connections. To share your saved list across phones, computers and browsers, sign in with the same account key.",
+  },
+]
+
+export const sharing = [
+  {
+    title: "Pick a window or a screen",
+    body: "Choose “Create guest link” in the desktop menu, then select a preview. Share just a presentation, for example, while keeping the rest of your desktop private.",
+    image: "choose",
+    alt: "The window picker with an Alpine Trails presentation selected alongside Finder, Terminal and Safari.",
+  },
+  {
+    title: "Set access for each link",
+    body: "Guests start in view-only mode with sound off. Set the stream quality and expiration, choose whether to allow control or require approval, then click “Create and copy link”.",
+    image: "share",
+    alt: "Share settings for the presentation with approval required, a one-hour expiration and a 1080p stream at 30 FPS.",
+  },
+]
+
+export const phoneFeatures = [
+  {
+    title: "A keyboard that doubles as a trackpad",
+    body: "Tap to type or slide across the keys to move the pointer. Drag from the left mouse button to move a window. Hold an arrow key to keep moving, or tap fn for function keys.",
+  },
+  {
+    title: "Switch apps and fit windows on a Mac",
+    body: "Tap an app icon below the screen to switch apps. Open Actions to see all windows or cycle through them. Choose “Fit window” to resize a window for your phone. It returns to its original size when you disconnect.",
+  },
+  {
+    title: "Send files and photos both ways",
+    body: "Send a document, pick a photo or take one with your camera. Files arrive in Downloads/Tetramote on your computer. Choose “Get file” to save or share a file on your phone.",
   },
 ]
 
 export const features = [
   {
-    title: "Screen and sound",
-    body: "The screen streams as H.264 from the computer's hardware encoder where it has one, and system audio streams as Opus. Turn on connection details in Settings to see whether the connection is direct and how long a round trip takes.",
-  },
-  {
     title: "Trackpad or direct touch",
-    body: "Drag to move the pointer, tap to click, tap with two fingers to right-click, and drag two fingers to scroll. To drag a window, hold your finger still until the phone taps back, then drag. Or switch to direct touch and tap the screen itself, pinching to zoom in.",
+    body: "Tap with two fingers to right-click or slide them to scroll. Switch to direct touch to tap the computer screen itself. Pinch to zoom in.",
   },
   {
-    title: "Modifier and arrow keys",
-    body: "A row above the phone's keyboard has Esc, Tab, Command, Option, Control, Shift and the arrow keys. On Windows and Linux, Command and Control press Ctrl and Option presses Alt.",
+    title: "Clipboard and shortcuts",
+    body: "Copy text between devices in either direction. The Actions menu also lets you cut, paste and undo. On a Mac, take a screenshot, adjust playback and volume, or lock the screen.",
   },
   {
-    title: "Clipboard and displays",
-    body: "Send your phone's clipboard to the computer, or copy the computer's clipboard to your phone. With more than one monitor, pick which one to show.",
+    title: "Screen and sound",
+    body: "Pick a monitor, listen to system audio and adjust the resolution or frame rate. In full screen, the controls fade away. Tap with three fingers to bring them back.",
   },
   {
-    title: "Full screen",
-    body: "The computer's screen fills the display, and the controls float on top and hide after a few seconds. Tap with three fingers to bring them back.",
+    title: "From another computer",
+    body: "Connect to a saved computer from the same menu you use to share yours. Set keyboard and streaming preferences under Viewer. On macOS, the viewer also supports native full screen.",
   },
   {
-    title: "From a browser or another computer",
-    body: "Open a computer's link in any browser and its screen opens in the tab, with mouse, keyboard, touch and sound. The desktop app controls other computers too, in a window.",
+    title: "From a browser",
+    body: "Open a pairing link in a tab, or scan the code at remote.tetramote.com. Use your mouse, keyboard or touchscreen. Both the browser and desktop viewers let you switch Mac apps.",
+  },
+  {
+    title: "Practice before you pair",
+    body: "Choose “Try the keyboard and trackpad” in the phone app. Type a note, drag a window, scroll and switch apps on a practice desktop that runs entirely on your phone.",
   },
 ]
+
+export const duo = {
+  title: "Optimized for the iPhone Duo",
+  body: "Half open, the Duo works like a laptop. Your desktop sits above the fold and the keyboard doubles as a trackpad below it. Fold it shut to keep working on the cover screen.",
+}
 
 export const downloads = [
   {
@@ -85,15 +120,27 @@ export const faq = [
   },
   {
     q: "Do I need an account?",
-    a: "No. The computer shows a code, your phone scans it once, and from then on the two identify each other by their keys. To sync saved computers across devices, sign in with an account key: a random code, no email or password.",
+    a: "No. Pair directly with a code or link. If you want to sync saved computers, create an account key under Account & sync in the desktop menu. Keep it private. Anyone with the key can reach your computers.",
   },
   {
     q: "Does it work away from home?",
-    a: "Yes. Your phone reaches the computer over the internet, directly when the networks allow it and through an encrypted relay when they don't. The computer needs to be on with Tetramote running.",
+    a: "Yes. Your phone reaches the computer over the internet, directly when the networks allow it and through an encrypted relay when they don't. Leave the computer on with Tetramote running. During a session, Tetramote asks it to stay awake, but closing a laptop lid can still put it to sleep.",
   },
   {
     q: "Does my screen pass through your servers?",
-    a: "No, there is no Tetramote server. Sessions are end-to-end encrypted and a public relay is used when necessary but you can set your own in settings.",
+    a: "No. Your devices encrypt the session end to end. A relay can forward the connection but can’t see the screen, hear the audio or read your files. You can choose your own relay in Network preferences.",
+  },
+  {
+    q: "Where are Actions and file transfers?",
+    a: "Tap the wand below the screen or in the toolbar. If you see the keyboard instead, turn your phone sideways or turn off Keyboard trackpad in Settings. A paired phone can transfer one file at a time, up to 2 GiB. Browser guests can’t transfer files.",
+  },
+  {
+    q: "What can guests do?",
+    a: "Guests can watch together in a browser or the app without pairing. Guest links don’t allow file transfers or clipboard sharing. If you allow control, guests share a pointer and keyboard. Window control targets the selected window. Screen control gives access to the whole computer, even when you share only one monitor.",
+  },
+  {
+    q: "How do I revoke access?",
+    a: "In the desktop menu, choose “Disconnect” beside a guest or “Stop” to end the link for everyone. All guest links end when Tetramote quits. For your own devices, use “Who has access” to remove a pairing and “Pair a device” → “New link” to replace the pairing link.",
   },
   {
     q: "Where do I get the phone app?",
@@ -102,6 +149,10 @@ export const faq = [
   {
     q: "Can I use it without installing anything?",
     a: "The computer you share needs the desktop app. The device you control it from needs nothing installed. Open the computer's link in Chrome, Edge, Safari or Firefox and the screen opens in that tab. Browsers can't connect directly, so they always go through an encrypted relay.",
+  },
+  {
+    q: "Will an automatic update interrupt my session?",
+    a: "The desktop app checks for active sessions before it installs an automatic update and again before it restarts. You can change this setting under “Startup & updates”. The phone app can download fixes in the background and apply them the next time you open it.",
   },
   {
     q: "Which Linux desktops work?",
@@ -166,7 +217,7 @@ const groupItem =
 function Header() {
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-background">
-      <div className={`${wrap} flex h-16 items-center gap-8 max-sm:gap-1`}>
+      <div className={`${wrap} flex h-16 items-center gap-8 max-sm:gap-1 max-[370px]:px-3`}>
         <a
           className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-[-0.01em] text-foreground no-underline hover:opacity-100"
           href="/"
@@ -177,6 +228,7 @@ function Header() {
         <nav aria-label="Sections" className="ml-auto flex gap-1">
           {[
             ["#pairing", "How it works"],
+            ["#guests", "Guest links"],
             ["#features", "Features"],
             ["/privacy", "Privacy"],
             ["#faq", "FAQ"],
@@ -186,11 +238,11 @@ function Header() {
               {label}
             </a>
           ))}
-          <a href="https://remote.tetramote.com" className={navLink}>
+          <a href="https://remote.tetramote.com" className={`${navLink} max-[370px]:px-1`}>
             Remote
           </a>
         </nav>
-        <a className={`${buttonPrimary} min-h-[38px] px-4 text-sm`} href="#download">
+        <a className={`${buttonPrimary} min-h-[38px] px-4 text-sm max-[370px]:px-3`} href="#download">
           Download
         </a>
       </div>
@@ -199,13 +251,14 @@ function Header() {
 }
 
 function Hero({links, platform}) {
-  const desktop = platform && platform !== "phone" ? platform : "mac"
+  const current = platform ?? "mac"
   const primary = {
     mac: {href: links.mac, label: "Download for macOS"},
     windows: {href: links.windows, label: "Download for Windows"},
     linux: {href: "#download", label: "Download for Linux"},
-  }[desktop]
-  const others = Object.keys(PLATFORM_NAMES).filter((id) => id !== desktop)
+    phone: {href: APP_STORE, label: "App Store"},
+  }[current]
+  const others = Object.keys(PLATFORM_NAMES).filter((id) => id !== current)
   return (
     <section
       className={`${wrap} grid items-center gap-16 pt-22 pb-24 max-lg:gap-14 max-lg:pt-14 max-lg:pb-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]`}>
@@ -215,29 +268,35 @@ function Hero({links, platform}) {
         </h1>
         <p className="mt-7 max-w-[34em] text-[19px] text-muted max-sm:text-lg">{lede}</p>
         <div className={`${actions} mt-9`}>
+          <a className={buttonPrimary} href={primary.href}>
+            {primary.label}
+          </a>
           {platform === "phone" ? (
-            <a className={buttonPrimary} href="#download">
-              Get it for your computer
+            <a className={buttonSecondary} href={PLAY_STORE}>
+              Google Play
             </a>
           ) : (
-            <a className={buttonPrimary} href={primary.href}>
-              {primary.label}
+            <a className={buttonSecondary} href="#download">
+              All downloads <Arrow />
             </a>
           )}
-          <a className={buttonSecondary} href="#download">
-            All downloads <Arrow />
-          </a>
         </div>
         <p className="mt-5 text-sm text-muted">
-          Also for{" "}
-          {others.map((id, i) => (
-            <span key={id}>
-              {i > 0 ? " and " : ""}
-              <a href="#download">{PLATFORM_NAMES[id]}</a>
-            </span>
-          ))}
-          {" · "}
-          Phone apps for <a href={APP_STORE}>iPhone</a> and <a href={PLAY_STORE}>Android</a>
+          {platform === "phone" ? (
+            <a href="#download">Download for macOS, Windows or Linux</a>
+          ) : (
+            <>
+              Also for{" "}
+              {others.map((id, i) => (
+                <span key={id}>
+                  {i > 0 ? " and " : ""}
+                  <a href="#download">{PLATFORM_NAMES[id]}</a>
+                </span>
+              ))}
+              {" · "}
+              Phone apps for <a href={APP_STORE}>iPhone</a> and <a href={PLAY_STORE}>Android</a>
+            </>
+          )}
         </p>
       </div>
       <figure className="m-0 w-full max-w-[530px] justify-self-center">
@@ -245,7 +304,7 @@ function Hero({links, platform}) {
           src="/screenshots/macbook.webp"
           width="1060"
           height="718"
-          alt="A MacBook with Chrome open at remote.tetramote.com, where Tetramote shows a Mac's screen under a bar of session controls, and in front of it an iPhone 18 Pro showing the same screen above a trackpad."
+          alt="A Mac desktop open in Chrome and on an iPhone, with app icons, a trackpad and a keyboard below the remote screen."
         />
       </figure>
     </section>
@@ -258,17 +317,55 @@ function Pairing() {
       <h2 id="pairing-title" className={h2}>
         Pair once, then connect from anywhere
       </h2>
-      <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-        {steps.map((step, i) => (
-          <li key={step.title} className="border-t border-border pt-6">
-            <span className="mb-4 grid size-8 place-items-center rounded-full bg-surface text-[15px] font-semibold text-link tabular-nums">
-              {i + 1}
-            </span>
-            <h3 className={h3}>{step.title}</h3>
-            <p className="mt-2 text-muted">{step.body}</p>
-          </li>
+      <div className="mt-12 grid items-center gap-10 md:grid-cols-[1fr_0.85fr] lg:gap-20">
+        <ol className="grid gap-8">
+          {steps.map((step, i) => (
+            <li key={step.title} className="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2">
+              <span className="row-span-2 grid size-8 place-items-center rounded-full bg-surface text-[15px] font-semibold text-link tabular-nums">
+                {i + 1}
+              </span>
+              <h3 className={h3}>{step.title}</h3>
+              <p className="text-muted">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+        <figure className="flex justify-center rounded-3xl bg-surface p-8 max-sm:px-5">
+          <img
+            className="w-full max-w-[284px] rounded-2xl shadow-xl"
+            src="/screenshots/menu.webp"
+            width="720"
+            height="1342"
+            loading="lazy"
+            alt="Tetramote’s Mac menu with saved computers, Copy pairing link, Create guest link and expandable preferences."
+          />
+        </figure>
+      </div>
+    </section>
+  )
+}
+
+function GuestLinks() {
+  return (
+    <section id="guests" className={section} aria-labelledby="guests-title">
+      <h2 id="guests-title" className={h2}>
+        Share a window or screen with guests
+      </h2>
+      <div className="mt-12 grid gap-x-10 gap-y-12 md:grid-cols-2">
+        {sharing.map((item) => (
+          <article key={item.image} className="flex flex-col">
+            <h3 className={h3}>{item.title}</h3>
+            <p className="mt-2 mb-6 text-muted">{item.body}</p>
+            <img
+              className="mx-auto mt-auto w-full max-w-[520px] rounded-2xl shadow-lg ring-1 ring-border"
+              src={`/screenshots/${item.image}.webp`}
+              width="1040"
+              height="1140"
+              loading="lazy"
+              alt={item.alt}
+            />
+          </article>
         ))}
-      </ol>
+      </div>
     </section>
   )
 }
@@ -279,7 +376,33 @@ function Features() {
       <h2 id="features-title" className={h2}>
         What it does
       </h2>
-      <div className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-12 grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        <figure className="grid w-full max-w-[500px] grid-cols-2 gap-4 justify-self-center">
+          <img
+            src="/screenshots/iphone.webp"
+            width="655"
+            height="1363"
+            loading="lazy"
+            alt="The phone keyboard with a row of running Mac apps, a trackpad, modifier keys, arrows and mouse buttons."
+          />
+          <img
+            src="/screenshots/actions.webp"
+            width="655"
+            height="1363"
+            loading="lazy"
+            alt="The Actions menu with Fit window, clipboard, playback controls, Send file, Send photo, Take photo and Get file."
+          />
+        </figure>
+        <div className="grid gap-8">
+          {phoneFeatures.map((feature) => (
+            <article key={feature.title}>
+              <h3 className="text-2xl">{feature.title}</h3>
+              <p className="mt-2 text-muted">{feature.body}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+      <div className="mt-16 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         {features.map((feature) => (
           <article key={feature.title} className="border-t border-border pt-6">
             <h3 className={h3}>{feature.title}</h3>
@@ -289,17 +412,16 @@ function Features() {
       </div>
       <div className="mt-18 grid items-center gap-12 rounded-3xl bg-surface p-12 max-lg:px-8 max-lg:py-10 max-sm:px-6 max-sm:py-8 lg:grid-cols-2 forced-colors:border forced-colors:border-[CanvasText]">
         <div className="max-w-[30em]">
-          <h3 className="text-[clamp(26px,3vw,32px)] tracking-[-0.025em]">Optimized for the iPhone Duo</h3>
-          <p className="mt-2 text-lg text-muted">
-            Half open, the session works like a laptop, with the screen on the top half and a trackpad on the bottom.
-          </p>
+          <h3 className="text-[clamp(26px,3vw,32px)] tracking-[-0.025em]">{duo.title}</h3>
+          <p className="mt-2 text-lg text-muted">{duo.body}</p>
         </div>
         <figure className="m-0 w-full max-w-[405px] justify-self-center">
           <img
             src="/screenshots/duo.webp"
             width="810"
             height="804"
-            alt="Tetramote on two iPhone Duos. Half open, the computer's screen fills the top half, with a trackpad and a row of controls on the bottom half. Folded, the screen sits above a trackpad, with the session controls in the status rail."
+            loading="lazy"
+            alt="Half-open and folded iPhone Duos showing a Mac desktop with the app switcher, mouse buttons and keyboard."
           />
         </figure>
       </div>
@@ -427,6 +549,7 @@ export default function App() {
       <main id="main">
         <Hero links={links} platform={platform} />
         <Pairing />
+        <GuestLinks />
         <Features />
         <Downloads links={links} version={version} />
         <Faq />

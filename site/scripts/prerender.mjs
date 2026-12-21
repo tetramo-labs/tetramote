@@ -14,16 +14,7 @@ const vite = await createServer({
 })
 
 try {
-  const {
-    default: App,
-    lede,
-    phoneNote,
-    androidNote,
-    steps,
-    features,
-    downloads,
-    faq,
-  } = await vite.ssrLoadModule("/src/App.jsx")
+  const {default: App, ...content} = await vite.ssrLoadModule("/src/App.jsx")
   const {REPO, LATEST, APP_STORE, PLAY_STORE} = await vite.ssrLoadModule("/src/downloads.js")
   const page = new URL("index.html", dist)
   const html = await readFile(page, "utf8")
@@ -31,10 +22,7 @@ try {
   if (!html.includes(mount)) throw new Error(`dist/index.html has no empty ${mount}`)
   const body = renderToString(createElement(StrictMode, null, createElement(App)))
   await writeFile(page, html.replace(mount, `<div id="root">${body}</div>`))
-  await writeFile(
-    new URL("index.md", dist),
-    markdown({lede, phoneNote, androidNote, steps, features, downloads, faq, REPO, LATEST, APP_STORE, PLAY_STORE}),
-  )
+  await writeFile(new URL("index.md", dist), markdown({...content, REPO, LATEST, APP_STORE, PLAY_STORE}))
 } finally {
   await vite.close()
 }
@@ -44,7 +32,10 @@ function markdown({
   phoneNote,
   androidNote,
   steps,
+  sharing,
+  phoneFeatures,
   features,
+  duo,
   downloads,
   faq,
   REPO,
@@ -60,9 +51,13 @@ Control your computer from anywhere. ${lede}
 
 ${steps.map((step, i) => `${i + 1}. **${step.title}.** ${step.body}`).join("\n")}
 
+## Share a window or screen with guests
+
+${sharing.map((step, i) => `${i + 1}. **${step.title}.** ${step.body}`).join("\n")}
+
 ## What it does
 
-${features.map((feature) => `- **${feature.title}.** ${feature.body}`).join("\n")}
+${[...phoneFeatures, ...features, duo].map((feature) => `- **${feature.title}.** ${feature.body}`).join("\n")}
 
 ## Download
 

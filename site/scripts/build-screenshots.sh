@@ -24,10 +24,14 @@ shot() {
 }
 shot desktop 1024 640 2
 shot iphone 655 1363 1
+sed 's/iphone-app.webp/actions-app.webp/' iphone.html > "$tmp/actions.html"
+shot actions 655 1363 1
 shot folded 610 849 1
 shot laptop 800 1116 1
 shot macbook 1060 718 1
 shot duo 810 804 1
-for name in macbook duo; do
+shot og 1200 630 1
+cp "$tmp/og.png" ../../public/og.png
+for name in macbook duo iphone actions; do
   cwebp -quiet -q 84 -alpha_q 100 -m 6 -sharp_yuv "$tmp/$name.png" -o "../../public/screenshots/$name.webp"
 done

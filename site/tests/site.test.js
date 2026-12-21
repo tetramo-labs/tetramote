@@ -72,6 +72,18 @@ test("the build prerenders the page and writes its Markdown twin", async () => {
   const markdown = await read("index.md")
   assert.ok(markdown.startsWith("# Tetramote\n"))
   assert.match(markdown, /## Pair once, then connect from anywhere/)
+  for (const text of [
+    "Pair a device",
+    "Create guest link",
+    "Set access for each link",
+    "keyboard that doubles as a trackpad",
+    "Downloads/Tetramote",
+    "Try the keyboard and trackpad",
+    "iPhone Duo",
+  ]) {
+    assert.ok(html.includes(text), `Homepage is missing ${text}`)
+    assert.ok(markdown.includes(text), `Markdown is missing ${text}`)
+  }
   assert.match(await read("_headers"), /\/\*\.md\n {2}Content-Type: text\/markdown/)
   assert.match(await read("robots.txt"), /Sitemap: https:\/\/tetramote\.com\/sitemap\.xml/)
 })
