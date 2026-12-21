@@ -6,6 +6,7 @@ import {FullWindowOverlay} from "react-native-screens"
 
 import {PressableIcon} from "@/components/ignite/Icon"
 import {Text} from "@/components/ignite/Text"
+import {useArrowRepeat} from "@/components/session/useArrowRepeat"
 import {useHardwareKeyboardStore, useStickyModifiers} from "@/components/session/useHardwareKeyboard"
 import GlassView from "@/components/ui/GlassView"
 import {useAppTheme} from "@/contexts/ThemeContext"
@@ -51,6 +52,7 @@ export const KeyboardInput = forwardRef<KeyboardHandle, {dockTop?: number | null
   const modifiers = useStickyModifiers((st) => st.modifiers)
   const hardware = useHardwareKeyboardStore((st) => st.connected) && Platform.OS === "ios"
   const [hardwareMode] = useSetting("hardware_keyboard")
+  const repeat = useArrowRepeat()
 
   useEffect(() => {
     if (Platform.OS !== "android") return
@@ -97,6 +99,7 @@ export const KeyboardInput = forwardRef<KeyboardHandle, {dockTop?: number | null
             return (
               <Pressable
                 key={key.label}
+                {...("keyCode" in key && repeat.handlers(key.keyCode))}
                 onPress={() => pressBarKey(key)}
                 className="rounded-xl px-3 py-2 min-w-11 items-center"
                 style={({pressed}) => ({
@@ -138,6 +141,7 @@ export const KeyboardInput = forwardRef<KeyboardHandle, {dockTop?: number | null
         keyboardAppearance={themeContext}
         onFocus={() => setVisible(true)}
         onBlur={() => {
+          repeat.stop()
           setVisible(false)
           consumeModifiers()
         }}

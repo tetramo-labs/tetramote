@@ -1,5 +1,8 @@
 import {FLAG_COMMAND, FLAG_CONTROL, FLAG_OPTION, FLAG_SHIFT, type InputEvent} from "@tetramote/remote"
 
+export const REPEAT_AFTER_MS = 400
+export const REPEAT_EVERY_MS = 40
+
 export const KEY = {
   return: 0x24,
   tab: 0x30,
@@ -16,6 +19,10 @@ export const KEY = {
   down: 0x7d,
   up: 0x7e,
 } as const
+
+export function isArrow(code: number) {
+  return code === KEY.left || code === KEY.right || code === KEY.up || code === KEY.down
+}
 
 export type Modifier = "command" | "option" | "control" | "shift"
 
