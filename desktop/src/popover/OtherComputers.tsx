@@ -11,6 +11,10 @@ function statusText(status: Exclude<ClientStatus, {kind: "idle"}>) {
   return status.kind === "connected" ? "Connected" : status.kind === "connecting" ? "Connecting…" : status.message
 }
 
+function focusLink(input: HTMLInputElement | null) {
+  input?.focus({preventScroll: true})
+}
+
 function plural(n: number) {
   return n === 1 ? "1 computer" : `${n} computers`
 }
@@ -86,11 +90,11 @@ export function OtherComputers() {
             onKeyDown={(e) => {
               if (e.key !== "Escape" || empty) return
               setMode("list")
-              add.current?.focus()
+              add.current?.focus({preventScroll: true})
             }}>
             <Row>
               <input
-                autoFocus={!empty}
+                ref={empty ? undefined : focusLink}
                 aria-label="Tetramote link"
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
@@ -141,7 +145,7 @@ export function OtherComputers() {
             </Button>
           </Row>
         )}
-        {hosts.map((h, i) => (
+        {hosts.map((h) => (
           <Row key={h.id}>
             <Monitor size={16} className="shrink-0" />
             <div className="min-w-0 flex-1">
@@ -171,9 +175,7 @@ export function OtherComputers() {
                 Remove
               </Button>
             ) : (
-              <Button
-                kind={i === 0 && status.kind === "idle" ? "primary" : "secondary"}
-                onClick={() => void connect(() => api.connectSaved(h.id))}>
+              <Button kind="secondary" onClick={() => void connect(() => api.connectSaved(h.id))}>
                 Connect
               </Button>
             )}

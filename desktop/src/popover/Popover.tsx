@@ -32,8 +32,11 @@ export function Popover() {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    let lastHeight = 0
     const resize = () => {
       const height = Math.min(MAX_HEIGHT, Math.ceil(el.scrollHeight))
+      if (height === lastHeight) return
+      lastHeight = height
       void getCurrentWindow().setSize(new LogicalSize(WIDTH, height))
     }
     const observer = new ResizeObserver(resize)
@@ -43,7 +46,7 @@ export function Popover() {
   }, [])
 
   return (
-    <div className="max-h-[720px] overflow-y-auto">
+    <div className="max-h-[720px] overflow-y-auto [overflow-anchor:none]">
       <div ref={ref} className="flex flex-col gap-3.5 p-4">
         <StatusHeader />
         <OtherComputers />

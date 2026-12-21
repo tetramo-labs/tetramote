@@ -50,14 +50,11 @@ export function Disclosure({
 }) {
   return (
     <details
-      className="group scroll-my-3"
-      onToggle={({currentTarget}) => {
-        if (currentTarget.open) currentTarget.scrollIntoView({block: "nearest"})
-      }}
+      className="group"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !e.currentTarget.open) return
         e.currentTarget.open = false
-        e.currentTarget.querySelector("summary")?.focus()
+        e.currentTarget.querySelector("summary")?.focus({preventScroll: true})
       }}>
       <summary className="flex min-h-11 list-none items-center gap-2.5 px-3 py-2.5 text-[13px] outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-brand-secondary focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
         <Icon size={16} className="shrink-0" />
