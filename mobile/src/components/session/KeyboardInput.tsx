@@ -99,7 +99,7 @@ export const KeyboardInput = forwardRef<KeyboardHandle, {dockTop?: number | null
             return (
               <Pressable
                 key={key.label}
-                {...("keyCode" in key && repeat.handlers(key.keyCode))}
+                {...("keyCode" in key && repeat.pressableProps(key.keyCode))}
                 onPress={() => pressBarKey(key)}
                 className="rounded-xl px-3 py-2 min-w-11 items-center"
                 style={({pressed}) => ({

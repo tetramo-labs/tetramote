@@ -17,7 +17,7 @@ describe("held on-screen arrows", () => {
 
   it.each([0x7b, 0x7c, 0x7d, 0x7e])("repeats arrow %i with its original modifiers until release", async (code) => {
     const {result} = await renderHook(useArrowRepeat)
-    const handlers = result.current.handlers(code)
+    const handlers = result.current.pressableProps(code)
     expect(handlers?.delayLongPress).toBe(400)
     useStickyModifiers.getState().toggle("shift")
     handlers?.onLongPress()
@@ -40,7 +40,7 @@ describe("held on-screen arrows", () => {
     const {result} = await renderHook(useArrowRepeat)
     useStickyModifiers.getState().toggle("option")
     const held = jest.fn()
-    result.current.arm(0x7b, held)
+    result.current.armTrackpadHold(0x7b, held)
     jest.advanceTimersByTime(399)
     result.current.stop()
     jest.advanceTimersByTime(500)
@@ -52,7 +52,7 @@ describe("held on-screen arrows", () => {
   it("claims a trackpad hold once and stops repeating on unmount", async () => {
     const {result, unmount} = await renderHook(useArrowRepeat)
     const held = jest.fn()
-    result.current.arm(0x7e, held)
+    result.current.armTrackpadHold(0x7e, held)
     jest.advanceTimersByTime(480)
     await unmount()
     jest.advanceTimersByTime(500)
@@ -62,8 +62,8 @@ describe("held on-screen arrows", () => {
 
   it("does not repeat Tab or Delete", async () => {
     const {result} = await renderHook(useArrowRepeat)
-    expect(result.current.handlers(0x30)).toBeUndefined()
-    result.current.arm(0x33, jest.fn())
+    expect(result.current.pressableProps(0x30)).toBeUndefined()
+    result.current.armTrackpadHold(0x33, jest.fn())
     jest.advanceTimersByTime(1000)
     expect(sendInput).not.toHaveBeenCalled()
   })
