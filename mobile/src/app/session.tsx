@@ -172,7 +172,7 @@ function SessionBody() {
     fullScreen,
     dock: !access && phase === "connected",
     viewOnly,
-    status: connectionDetails && hasPath,
+    status: !!access || (connectionDetails && hasPath),
     keyboard: keyboardTrackpad,
   })
   useDesktopTools(zoomControls, plan.video)
@@ -282,7 +282,7 @@ function SessionBody() {
       ) : plan.kind === "stacked" && plan.trackpad ? (
         <>
           {!statusGap && (
-            <View pointerEvents="box-none" className="px-3" style={rectStyle(plan.panel)}>
+            <View pointerEvents="box-none" className="px-3" style={rectStyle(access ? plan.video : plan.panel)}>
               {status(false)}
             </View>
           )}
@@ -299,7 +299,7 @@ function SessionBody() {
         <View style={rectStyle(plan.panel)}>
           <TrackpadPanel
             aspect={plan.trackpadAspect}
-            headerSpace={connectionDetails && !statusGap ? STATUS_GAP_MIN - PANEL_GAP : 0}
+            headerSpace={(access || connectionDetails) && !statusGap ? STATUS_GAP_MIN - PANEL_GAP : 0}
             headerLift={PANEL_GAP}
             screenWidth={plan.video.width}
             zoomControls={zoomControls}
