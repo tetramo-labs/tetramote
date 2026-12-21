@@ -3,12 +3,9 @@ import {useEffect, useRef} from "react"
 import {create} from "zustand"
 
 import {HardwareKeys} from "@/services/hardwareKeys"
-import {flagsFor, type Modifier} from "@/services/keys"
+import {flagsFor, REPEAT_AFTER_MS, REPEAT_EVERY_MS, type Modifier} from "@/services/keys"
 import {sendInput} from "@/services/remote"
 import {useSetting} from "@/stores/settings"
-
-const REPEAT_AFTER_MS = 400
-const REPEAT_EVERY_MS = 40
 
 /** True once a connected hardware keyboard has sent a key: iOS can report a keyboard that isn't being used. */
 export const useHardwareKeyboardStore = create<{connected: boolean}>()(() => ({connected: false}))

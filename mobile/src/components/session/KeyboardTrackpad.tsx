@@ -24,6 +24,7 @@ import Animated, {useAnimatedStyle, useSharedValue, withTiming} from "react-nati
 import {Icon} from "@/components/ignite/Icon"
 import {Text} from "@/components/ignite/Text"
 import {TrackpadPanel} from "@/components/session/TrackpadPanel"
+import {useArrowRepeat} from "@/components/session/useArrowRepeat"
 import {useStickyModifiers} from "@/components/session/useHardwareKeyboard"
 import {
   movePointerBy,
@@ -125,6 +126,7 @@ export function KeyboardTrackpad({
   const [fn, setFn] = useState(false)
   const [page, setPage] = useState<PhoneLayer>("ABC")
   const [fnPage, setFnPage] = useState(0)
+  const repeat = useArrowRepeat()
   const lastShift = useRef(0)
   const desktopWidth = keyWidthFor(size.width)
   const gap = grouped ? 7 : desktopWidth * GAP_RATIO
@@ -145,6 +147,8 @@ export function KeyboardTrackpad({
   const [buttons, setButtons] = useState<number[]>([])
   const pointWidth = video?.pointWidth ?? 0
   const owned = pointerMode === "absolute"
+
+  useEffect(() => repeat.stop, [repeat, grouped, fn, size.width, size.height])
 
   const latest = useRef({
     keys,
@@ -196,6 +200,7 @@ export function KeyboardTrackpad({
       }, KEYS_RETURN_MS)
     }
     const startPointing = () => {
+      repeat.stop()
       holdPointing()
       setPressed(null)
       opacity.value = withTiming(DIMMED, {duration: 150})
@@ -281,6 +286,15 @@ export function KeyboardTrackpad({
           now.fingers.set(t.id, {key, startX: t.x, startY: t.y, x: t.x, y: t.y, time, vx: 0, vy: 0, moved: false})
         }
         if (now.mouse) return
+        repeat.stop()
+        if (now.fingers.size === 1 && now.phase === "keys" && !latest.current.fn) {
+          const finger = now.fingers.get(e.changedTouches[0].id)
+          if (finger?.key?.kind === "key") {
+            repeat.arm(finger.key.code, () => {
+              finger.key = null
+            })
+          }
+        }
         if (held.size && now.phase === "keys") {
           now.phase = "point"
           now.pointer = e.changedTouches[0].id
@@ -336,6 +350,7 @@ export function KeyboardTrackpad({
       })
       .onTouchesUp((e, manager) => {
         const st = touches.current
+        repeat.stop()
         for (const t of e.changedTouches) {
           const f = st.fingers.get(t.id)
           if (st.phase === "scroll" && st.fingers.size === 2) {
@@ -368,6 +383,7 @@ export function KeyboardTrackpad({
         manager.end()
       })
       .onTouchesCancelled((_e, manager) => {
+        repeat.stop()
         if (touches.current.phase === "scroll") sendInput([{kind: "scroll", dx: 0, dy: 0, phase: SCROLL_ENDED}])
         touches.current = idle()
         setPressed(null)
@@ -414,7 +430,7 @@ export function KeyboardTrackpad({
       left: buttonGesture(MOUSE_LEFT),
       right: buttonGesture(MOUSE_RIGHT),
     }
-  }, [opacity, pointGesture, zoomControls, held, clickCounter])
+  }, [opacity, pointGesture, zoomControls, held, clickCounter, repeat])
 
   const dimmed = useAnimatedStyle(() => ({opacity: opacity.value}))
 
@@ -462,9 +478,10 @@ export function KeyboardTrackpad({
   }
 
   const radius = Math.max(6, keyWidth * 0.16)
-  const rowKey = (label: string, onPress: () => void, active = false, icon?: LucideIcon) => (
+  const rowKey = (label: string, onPress: () => void, active = false, icon?: LucideIcon, repeatCode?: number) => (
     <Pressable
       key={label}
+      {...(repeatCode !== undefined && repeat.handlers(repeatCode))}
       onPress={onPress}
       accessibilityRole="keyboardkey"
       accessibilityLabel={label}
@@ -548,6 +565,7 @@ export function KeyboardTrackpad({
         () => gesture.press(key),
         false,
         fn ? undefined : [ArrowLeft, ArrowUp, ArrowDown, ArrowRight][i],
+        !fn && key.kind === "key" ? key.code : undefined,
       ),
     )
   const pressedKey = pressed ? keys.find((k) => k.key.id === pressed) : undefined
@@ -772,6 +790,7 @@ function Bubble({rect, width, radius, label}: {rect: Rect; width: number; radius
   const {theme} = useAppTheme()
   const w = Math.max(44, rect.width * 1.5)
   const h = Math.max(48, rect.height * 1.1)
+  const fontSize = Math.min(30, h * 0.55)
   const left = Math.min(Math.max(rect.x + rect.width / 2 - w / 2, 0), Math.max(0, width - w))
   return (
     <View
@@ -786,7 +805,11 @@ function Bubble({rect, width, radius, label}: {rect: Rect; width: number; radius
         borderColor: theme.colors.border,
         borderWidth: 1,
       }}>
-      <Text text={label} style={{color: theme.colors.foreground, fontSize: Math.min(30, h * 0.55)}} />
+      <Text
+        text={label}
+        numberOfLines={1}
+        style={{color: theme.colors.foreground, fontSize, lineHeight: fontSize * 1.35}}
+      />
     </View>
   )
 }
