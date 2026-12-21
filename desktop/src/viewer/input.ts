@@ -39,15 +39,21 @@ export function modifierFlags(e: {shiftKey: boolean; ctrlKey: boolean; altKey: b
 
 export type KeyEvent = Pick<KeyboardEvent, "type" | "key" | "code" | "shiftKey" | "ctrlKey" | "altKey" | "metaKey">
 
-/** A keyup goes the way its keydown did (`byPosition`), so a key let go after its ⌘ is still released remotely. */
-export function keyAction(e: KeyEvent, mode: KeyboardMode, byPosition: ReadonlySet<string>): ViewerInput | null {
-  const down = e.type === "keydown"
-  const position: ViewerInput = {kind: "key", code: e.code, down, flags: modifierFlags(e)}
-  if (mode === "raw") return position
-  if (!down) return byPosition.has(e.code) ? position : null
-  if (e.metaKey || e.ctrlKey) return position
-  if (e.key === "Dead") return null
-  return [...e.key].length === 1 ? {kind: "text", text: e.key} : position
+export function createKeyHandler() {
+  const pressed = new Set<string>()
+  return (e: KeyEvent, mode: KeyboardMode): ViewerInput | null => {
+    const down = e.type === "keydown"
+    if (!down) {
+      if (!pressed.delete(e.code) && mode !== "raw") return null
+    } else {
+      if (mode === "translated" && !e.metaKey && !e.ctrlKey) {
+        if (e.key === "Dead") return null
+        if ([...e.key].length === 1) return {kind: "text", text: e.key}
+      }
+      pressed.add(e.code)
+    }
+    return {kind: "key", code: e.code, down, flags: modifierFlags(e)}
+  }
 }
 
 const LINE_PIXELS = 16
