@@ -577,14 +577,27 @@ impl ClientService {
             let _ = window.set_focus();
             return;
         }
-        let built =
+        let builder =
             WebviewWindowBuilder::new(&self.app, VIEWER, WebviewUrl::App("viewer.html".into()))
                 .title(title)
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(480.0, 320.0)
                 .resizable(true)
-                .focused(true)
-                .build();
+                .focused(true);
+        #[cfg(target_os = "macos")]
+        let built = builder.visible(false).build().and_then(|window| {
+            window.with_webview(|webview| {
+                use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
+
+                let window = unsafe { &*webview.ns_window().cast::<NSWindow>() };
+                window.setCollectionBehavior(
+                    window.collectionBehavior() | NSWindowCollectionBehavior::FullScreenPrimary,
+                );
+            })?;
+            window.show()
+        });
+        #[cfg(not(target_os = "macos"))]
+        let built = builder.build();
         if let Err(e) = built {
             log::warn!("viewer window failed to open: {e}");
         }
