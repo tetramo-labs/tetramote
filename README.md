@@ -120,8 +120,8 @@ The phone app is designed for the iPhone Duo first and widens rather than switch
 - In a portrait phone window, the keyboard has four rows. Tap **123** for numbers, **#+=** for symbols,
   and **fn** for function keys. Double-tap Shift for caps lock. Slide over the keys to move the pointer.
   Drag from the left mouse button, or hold it while sliding another finger across the keys.
-- Above the keyboard, scroll the running Mac apps on the left and the session controls on the right.
-  Settings stays at the right edge. With no app list, the controls use the whole row.
+- On tall phones, running Mac apps and session controls each have a row above the keyboard. On Duo
+  they share a row, with Settings at the rail. With no app list, the controls use the whole row.
 - With the plain trackpad or a sideways window, session controls can also appear in the status rail.
   Extra buttons go behind More.
 - Full screen (toolbar button, or Settings › Open sessions in full screen) works like a video player: the

@@ -4,13 +4,22 @@ export const RAIL_BUTTON = 44
 export const RAIL_CENTER_FROM_EDGE = 48
 export const RAIL_GAP = 12
 
-export function keyboardDockLayout(width: number, rail: "left" | "right" | null) {
+export function keyboardDockLayout(
+  width: number,
+  rail: "left" | "right" | null,
+  stacked = false,
+  count = 4,
+  hasApps = true,
+) {
   const inset = 8
-  const appWidth = (width - 2 * inset - 12) / 2
-  const diameter = Math.min(RAIL_BUTTON, Math.max(40, Math.floor((appWidth - 12) / 4)))
+  const appWidth = stacked || !hasApps ? width - 2 * inset : (width - 2 * inset - 12) / 2
+  const slots = Math.max(2, Math.min(count, Math.floor((appWidth + 4) / 44)))
+  const diameter =
+    rail || stacked ? RAIL_BUTTON : Math.min(RAIL_BUTTON, Math.max(40, Math.floor((appWidth + 4) / slots) - 4))
   const railInset = RAIL_CENTER_FROM_EDGE - diameter / 2
-  const controlsWidth = appWidth + inset - railInset
-  const gap = rail ? Math.min(RAIL_GAP, Math.max(4, (controlsWidth - 4 * diameter) / 3)) : 4
+  const controlsWidth = rail ? appWidth + inset - railInset : appWidth
+  const visible = Math.min(slots, Math.floor((controlsWidth + 4) / (diameter + 4)))
+  const gap = Math.max(4, (controlsWidth - visible * diameter) / Math.max(1, visible - 1))
   return {
     appWidth,
     diameter,

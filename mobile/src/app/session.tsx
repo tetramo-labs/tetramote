@@ -93,6 +93,7 @@ function SessionBody() {
   const goHome = useNavigationStore((s) => s.goHome)
   const push = useNavigationStore((s) => s.push)
   const video = useSessionStore((s) => s.video)
+  const hasApps = useSessionStore((s) => s.apps.length > 0)
   const access = useSessionStore((s) => s.guestAccess)
   const viewOnly = access === "pending" || access === "view"
   const phase = useSessionStore((s) => s.phase)
@@ -171,6 +172,7 @@ function SessionBody() {
     halfOpen,
     fullScreen,
     dock: !access && phase === "connected",
+    hasApps,
     viewOnly,
     status: !!access || (connectionDetails && hasPath),
     keyboard: keyboardTrackpad,
@@ -248,6 +250,7 @@ function SessionBody() {
           {grouped ? (
             <KeyboardDock
               width={plan.dock.width}
+              stacked={!!plan.stackedDock}
               rail={plan.dock.width === width ? layout.rail : null}
               actions={actions}
               onSwitch={resetZoom}
@@ -275,6 +278,7 @@ function SessionBody() {
               onThreeFingerTap={controls.toggle}
               onPhoneKeyboard={() => keyboard.current?.toggle()}
               grouped={grouped}
+              stackedDock={plan.stackedDock}
               actions={!grouped && plan.toolbar !== "rail" ? <RowActions actions={actions} /> : null}
             />
           </View>

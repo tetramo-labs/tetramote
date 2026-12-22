@@ -7,6 +7,17 @@ const action = (key: string): RailAction => ({key, icon: Monitor, label: key, on
 const six = ["close", "mode", "keyboard", "displays", "clipboard", "audio"].map(action)
 
 describe("keyboard dock", () => {
+  it("spreads seven controls across a phone row, keeping Settings one gap from its neighbor", () => {
+    expect(keyboardDockLayout(396, null, true, 7)).toEqual({
+      appWidth: 380,
+      diameter: 44,
+      paddingLeft: 8,
+      paddingRight: 8,
+      gap: 12,
+    })
+    expect(keyboardDockLayout(375, null, true, 9).gap).toBe(8.5)
+  })
+
   it("centers Settings on the rail with room for three scrolling buttons beside it", () => {
     const right = keyboardDockLayout(466, "right")
     expect(right).toMatchObject({appWidth: 219, paddingLeft: 8, paddingRight: 26, diameter: 44})
@@ -20,7 +31,7 @@ describe("keyboard dock", () => {
       paddingLeft: 8,
       paddingRight: 8,
       diameter: 42,
-      gap: 4,
+      gap: expect.closeTo(4.833, 3),
     })
   })
 })

@@ -18,6 +18,7 @@ import {translate} from "@/i18n"
 import {windowShortcuts} from "@/services/keys"
 import {keyboardDockLayout} from "@/services/railLayout"
 import {send, sendInput} from "@/services/remote"
+import {PHONE_KEY_GAP} from "@/services/sessionLayout"
 import type {RailAction} from "@/stores/railToolbar"
 import {useSessionStore} from "@/stores/session"
 
@@ -64,15 +65,22 @@ export function AppDock({width, onActions, onSwitch}: {width: number; onActions?
 
 interface KeyboardDockProps {
   width: number
+  stacked: boolean
   rail: "left" | "right" | null
   actions: RailAction[]
   onSwitch: () => void
 }
 
-export function KeyboardDock({width, rail, actions, onSwitch}: KeyboardDockProps) {
+export function KeyboardDock({width, rail, stacked, actions, onSwitch}: KeyboardDockProps) {
   const hasApps = useSessionStore((s) => s.apps.length > 0)
   const settings = actions.find((a) => a.key === "settings")
-  const {appWidth, diameter, gap, paddingLeft, paddingRight} = keyboardDockLayout(width, rail)
+  const {appWidth, diameter, gap, paddingLeft, paddingRight} = keyboardDockLayout(
+    width,
+    rail,
+    stacked,
+    actions.length,
+    hasApps,
+  )
   const flexDirection = rail === "left" ? "row-reverse" : "row"
   const bubble = (a: RailAction) => (
     <PressableIcon
@@ -85,13 +93,21 @@ export function KeyboardDock({width, rail, actions, onSwitch}: KeyboardDockProps
     />
   )
   return (
-    <View className="flex-1 items-center gap-3" style={{flexDirection, paddingLeft, paddingRight}}>
+    <View
+      className="flex-1 justify-center"
+      style={{
+        flexDirection: stacked ? "column" : flexDirection,
+        alignItems: stacked ? "stretch" : "center",
+        gap: stacked ? PHONE_KEY_GAP : 12,
+        paddingLeft,
+        paddingRight,
+      }}>
       {hasApps && (
         <GlassView className="rounded-2xl" style={{width: appWidth}}>
-          <RunningApps width={appWidth} onSwitch={onSwitch} scrollable />
+          <RunningApps width={appWidth} onSwitch={onSwitch} scrollable spread={stacked} />
         </GlassView>
       )}
-      <View className="flex-1 items-center" style={{flexDirection, gap}}>
+      <View className="items-center" style={{flexDirection, gap, flex: stacked ? undefined : 1, height: diameter}}>
         <ScrollView
           horizontal
           className="flex-1"
@@ -110,10 +126,12 @@ function RunningApps({
   width,
   onSwitch,
   scrollable = false,
+  spread = false,
 }: {
   width: number
   onSwitch: () => void
   scrollable?: boolean
+  spread?: boolean
 }) {
   const apps = useSessionStore((s) => s.apps)
   const practice = useSessionStore((s) => s.practice)
@@ -122,12 +140,13 @@ function RunningApps({
     0,
     apps.findIndex((a) => a.active),
   )
-  const count = Math.max(1, Math.floor(width / 44))
+  const count = Math.max(1, Math.floor((width + (scrollable ? 1 : 0)) / 44))
+  const itemWidth = scrollable && apps.length > count ? width / count : 44
   const first = Math.max(0, Math.min(index - Math.floor(count / 2), apps.length - count))
   const strip = useRef<ComponentRef<typeof ScrollView>>(null)
   useEffect(() => {
-    strip.current?.scrollTo({x: first * 44, animated: false})
-  }, [first, width, index])
+    strip.current?.scrollTo({x: first * itemWidth, animated: false})
+  }, [first, itemWidth, index])
   const activate = (id: number) => {
     send({t: "activateApp", id})
     onSwitch()
@@ -150,7 +169,7 @@ function RunningApps({
       accessibilityState={{selected: app.active}}
       onPress={() => activate(app.id)}
       className="size-11 items-center justify-center"
-      style={({pressed}) => ({opacity: pressed ? 0.55 : 1})}>
+      style={({pressed}) => ({width: itemWidth, opacity: pressed ? 0.55 : 1})}>
       <View className={app.active && !scrollable ? "rounded-xl bg-secondary p-1" : "p-1"}>
         {app.icon ? (
           <Image
@@ -182,7 +201,7 @@ function RunningApps({
           ref={strip}
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="grow items-center justify-center">
+          contentContainerClassName={spread ? "grow items-center justify-evenly" : "grow items-center justify-center"}>
           {icons}
         </ScrollView>
       </View>

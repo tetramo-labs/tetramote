@@ -23,7 +23,6 @@ import Animated, {useAnimatedStyle, useSharedValue, withTiming} from "react-nati
 
 import {Icon} from "@/components/ignite/Icon"
 import {Text} from "@/components/ignite/Text"
-import {TrackpadPanel} from "@/components/session/TrackpadPanel"
 import {useArrowRepeat} from "@/components/session/useArrowRepeat"
 import {useStickyModifiers} from "@/components/session/useHardwareKeyboard"
 import {
@@ -49,8 +48,9 @@ import {
   type Rect,
 } from "@/services/keyboardLayout"
 import {KEY, keyPress} from "@/services/keys"
-import {phoneArrows, phoneModifiers, placePhoneKeys} from "@/services/phoneKeyboard"
+import {phoneArrows, phoneKeyRows, phoneModifiers, placePhoneKeys} from "@/services/phoneKeyboard"
 import {sendInput} from "@/services/remote"
+import {COMPACT_KEY_GAP, PHONE_KEY_GAP} from "@/services/sessionLayout"
 import {ClickCounter, pointerGain} from "@/services/trackpad"
 import {useSessionStore} from "@/stores/session"
 import {getSetting, useSetting} from "@/stores/settings"
@@ -91,6 +91,7 @@ interface KeyboardTrackpadProps {
   onThreeFingerTap: () => void
   onPhoneKeyboard: () => void
   grouped: boolean
+  stackedDock?: boolean
   actions?: ReactNode
 }
 
@@ -113,6 +114,7 @@ export function KeyboardTrackpad({
   onPhoneKeyboard,
   actions,
   grouped,
+  stackedDock,
 }: KeyboardTrackpadProps) {
   const {theme} = useAppTheme()
   const video = useSessionStore((s) => s.video)
@@ -129,12 +131,14 @@ export function KeyboardTrackpad({
   const repeat = useArrowRepeat()
   const lastShift = useRef(0)
   const desktopWidth = keyWidthFor(size.width)
-  const gap = grouped ? 7 : desktopWidth * GAP_RATIO
-  const topRow = grouped ? Math.min(48, Math.max(32, size.height * 0.145)) : Math.max(MIN_TOP_ROW, desktopWidth * 1.1)
-  const available = size.height - (topRow + gap) * (grouped ? 2 : 1)
+  const desktopGap = desktopWidth * GAP_RATIO
+  const desktopRow = Math.max(MIN_TOP_ROW, desktopWidth * 1.1)
+  const {gap, topRow, available} = grouped
+    ? phoneKeyRows(size.height, stackedDock ? PHONE_KEY_GAP : COMPACT_KEY_GAP)
+    : {gap: desktopGap, topRow: desktopRow, available: size.height - desktopRow - desktopGap}
   const board = useMemo(
-    () => (grouped ? placePhoneKeys(size.width, available, page) : placeKeys(size.width, available)),
-    [size.width, available, grouped, page],
+    () => (grouped ? placePhoneKeys(size.width, available, page, gap) : placeKeys(size.width, available)),
+    [size.width, available, grouped, page, gap],
   )
   const keyWidth = board.keyWidth
   const keys = board.keys
@@ -573,18 +577,8 @@ export function KeyboardTrackpad({
 
   return (
     <View className="flex-1 justify-end" onLayout={onLayout}>
-      {grouped && available - board.height >= 72 && (
-        <View className="flex-1 py-3">
-          <TrackpadPanel
-            bare
-            screenWidth={screenWidth}
-            zoomControls={zoomControls}
-            onThreeFingerTap={onThreeFingerTap}
-          />
-        </View>
-      )}
       {grouped ? (
-        <View style={{gap, marginBottom: gap}}>
+        <View style={{gap, marginBottom: gap / 2}}>
           <View className="flex-row">{group(specialKeys())}</View>
           <View className="flex-row gap-3">
             {group(arrows(), 2, true)}

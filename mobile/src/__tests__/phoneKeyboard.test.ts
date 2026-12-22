@@ -1,7 +1,7 @@
 import {FLAG_COMMAND, FLAG_SHIFT} from "@tetramote/remote"
 
 import {keyAt, keyEvents, type PhoneLayer} from "@/services/keyboardLayout"
-import {phoneArrows, phoneModifiers, placePhoneKeys} from "@/services/phoneKeyboard"
+import {phoneArrows, phoneKeyRows, phoneModifiers, placePhoneKeys} from "@/services/phoneKeyboard"
 
 const board = placePhoneKeys(400, 240, "ABC")
 const raw = {mode: "raw", caps: false, fn: false, flags: 0} as const
@@ -19,7 +19,7 @@ it("centers the home row, keeps shift and delete outside the letters, and reserv
       .map((k) => k.key.id)
       .join(""),
   ).toBe("qwertyuiop")
-  expect(board.keys[10]).toMatchObject({key: {id: "a"}, rect: {x: 23, y: 66, width: 34, height: 46}})
+  expect(board.keys[10]).toMatchObject({key: {id: "a"}, rect: {x: 23, y: 65, width: 34, height: 50}})
   expect(keyAt(board.keys, 20, 140)?.id).toBe("shiftLeft")
   expect(keyAt(board.keys, 80, 140)?.id).toBe("z")
   expect(keyAt(board.keys, 380, 140)?.id).toBe("delete")
@@ -27,6 +27,16 @@ it("centers the home row, keeps shift and delete outside the letters, and reserv
   expect(keyAt(board.keys, 120, 200)?.id).toBe("space")
   expect(keyAt(board.keys, 295, 200)?.id).toBe("space")
   expect(keyAt(board.keys, 350, 200)?.id).toBe("return")
+})
+
+it.each([
+  {height: 450, gap: 12, row: 64, available: 304, tops: [6, 82, 158, 234]},
+  {height: 326.5, gap: 7, row: 48, available: 220, tops: [3.5, 58.5, 113.5, 168.5]},
+])("shares the $height point panel across six evenly spaced rows", ({height, gap, row, available, tops}) => {
+  expect(phoneKeyRows(height, gap)).toEqual({gap, topRow: row, available})
+  const keys = placePhoneKeys(400, available, "ABC", gap).keys
+  expect([...new Set(keys.map(({rect}) => rect.y))]).toEqual(tops)
+  expect([...new Set(keys.map(({rect}) => rect.height))]).toEqual([row])
 })
 
 it.each(["ABC", "123", "#+="] as const)("keeps every %s key inside a short panel", (layer) => {

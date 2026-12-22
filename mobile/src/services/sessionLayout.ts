@@ -20,6 +20,7 @@ export type SessionLayout =
       video: Rect
       dock?: Rect
       groupedKeyboard?: boolean
+      stackedDock?: boolean
       panel: Rect
       toolbar: "rail" | "panel" | "bottomRail"
       trackpad?: Rect
@@ -49,6 +50,7 @@ export interface SessionLayoutInput {
   fullScreen?: boolean
   viewOnly?: boolean
   dock?: boolean
+  hasApps?: boolean
   keyboard?: boolean
   status?: boolean
 }
@@ -97,7 +99,11 @@ function splitAt(content: Rect, crease: Rect, aspect: number): {video: Rect; pan
 }
 
 export const DOCK_HEIGHT = 46
-const GROUPED_DOCK_HEIGHT = 58
+export const COMPACT_KEY_GAP = 7
+export const PHONE_KEY_GAP = 12
+const GROUPED_DOCK_HEIGHT = 44 + 2 * COMPACT_KEY_GAP
+const STACKED_DOCK_HEIGHT = 2 * 44 + 3 * PHONE_KEY_GAP
+const MIN_STACKED_KEYBOARD_HEIGHT = 240
 const TABLET_WIDTH = 768
 
 export function sessionLayout(input: SessionLayoutInput): SessionLayout {
@@ -138,7 +144,17 @@ export function sessionLayout(input: SessionLayoutInput): SessionLayout {
     }
   }
   const spare = panel.height + PANEL_GAP - MIN_PANEL_HEIGHT
-  const dockHeight = input.dock && spare >= DOCK_HEIGHT ? (spare >= dockSize ? dockSize : DOCK_HEIGHT) : 0
+  const stackedDock = !!(
+    groupedKeyboard &&
+    input.dock &&
+    input.hasApps &&
+    !input.rail &&
+    !input.fold &&
+    input.width < 600 &&
+    panel.height + PANEL_GAP >= STACKED_DOCK_HEIGHT + MIN_STACKED_KEYBOARD_HEIGHT + (input.status ? STATUS_GAP_MIN : 0)
+  )
+  const preferred = stackedDock ? STACKED_DOCK_HEIGHT : dockSize
+  const dockHeight = input.dock && spare >= DOCK_HEIGHT ? (spare >= preferred ? preferred : DOCK_HEIGHT) : 0
   const gap =
     input.status && (input.keyboard || dockHeight > 0) && spare >= dockHeight + STATUS_GAP_MIN
       ? {x: video.x, y: screenBottom, width: video.width, height: STATUS_GAP_MIN}
@@ -158,6 +174,7 @@ export function sessionLayout(input: SessionLayoutInput): SessionLayout {
     ...layout,
     panel: next,
     groupedKeyboard: !!dock && groupedKeyboard,
+    stackedDock,
     dock,
     gap,
     ...(layout.trackpad && {trackpad: centredTrackpad(next, next.y, input.height)}),
