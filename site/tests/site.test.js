@@ -88,6 +88,17 @@ test("the build prerenders the page and writes its Markdown twin", async () => {
   assert.match(await read("robots.txt"), /Sitemap: https:\/\/tetramote\.com\/sitemap\.xml/)
 })
 
+test("the keyboard demo ships as an inline, silent loop with a static fallback", async () => {
+  const html = await read("index.html")
+  const video = html.match(/<video[^>]*>/)?.[0]
+  assert.ok(video)
+  for (const attribute of ["muted", "loop", "playsinline"]) assert.ok(video.toLowerCase().includes(attribute))
+  assert.ok(video.includes('poster="/screenshots/iphone.webp"'))
+  assert.ok(video.includes('src="/screenshots/keyboard.mp4"'))
+  await access(new URL("screenshots/iphone.webp", dist))
+  await access(new URL("screenshots/keyboard.mp4", dist))
+})
+
 test("preview serves the page, its Markdown twin and a 404 for unknown paths", async (t) => {
   const server = await preview({preview: {host: "127.0.0.1", port: 0}, logLevel: "silent"})
   t.after(() => new Promise((resolve) => server.httpServer.close(resolve)))

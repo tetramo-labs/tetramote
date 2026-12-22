@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react"
+import {useEffect, useRef, useState} from "react"
 
 import {APP_STORE, LATEST, PLAY_STORE, REPO, detectPlatform, fallbackLinks, latestRelease} from "./downloads.js"
 
@@ -304,7 +304,7 @@ function Hero({links, platform}) {
           src="/screenshots/macbook.webp"
           width="1060"
           height="718"
-          alt="A Mac desktop open in Chrome and on an iPhone, with app icons, a trackpad and a keyboard below the remote screen."
+          alt="A Mac desktop open in Chrome and on an iPhone, with apps and controls above a keyboard that doubles as a trackpad."
         />
       </figure>
     </section>
@@ -370,6 +370,55 @@ function GuestLinks() {
   )
 }
 
+function KeyboardDemo() {
+  const video = useRef(null)
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    const player = video.current
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const sync = () => {
+      if (motion.matches) player.pause()
+      else player.play().catch(() => {})
+    }
+    sync()
+    motion.addEventListener("change", sync)
+    return () => motion.removeEventListener("change", sync)
+  }, [])
+
+  return (
+    <div className="relative self-start">
+      <video
+        ref={video}
+        className="w-full aspect-[655/1363] object-fill"
+        style={{mask: "url(/screenshots/iphone.webp) center / 100% 100% no-repeat"}}
+        width="655"
+        height="1363"
+        muted
+        loop
+        playsInline
+        poster="/screenshots/iphone.webp"
+        src="/screenshots/keyboard.mp4"
+        aria-label="Typing selects Notes on the Mac. Sliding across the same keys dims them and moves the desktop pointer."
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
+      <button
+        type="button"
+        className="group absolute inset-0 grid cursor-pointer place-items-center"
+        aria-label={playing ? "Pause keyboard demo" : "Play keyboard demo"}
+        onClick={() => (playing ? video.current.pause() : video.current.play().catch(() => {}))}>
+        <svg
+          className={`size-11 rounded-full bg-black/70 p-3 text-white ${playing ? "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" : ""}`}
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true">
+          <path d={playing ? "M4 2h4v16H4zM12 2h4v16h-4z" : "M4 1l14 9-14 9z"} />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
 function Features() {
   return (
     <section id="features" className={section} aria-labelledby="features-title">
@@ -378,13 +427,7 @@ function Features() {
       </h2>
       <div className="mt-12 grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <figure className="grid w-full max-w-[500px] grid-cols-2 gap-4 justify-self-center">
-          <img
-            src="/screenshots/iphone.webp"
-            width="655"
-            height="1363"
-            loading="lazy"
-            alt="The phone keyboard with a row of running Mac apps, a trackpad, modifier keys, arrows and mouse buttons."
-          />
+          <KeyboardDemo />
           <img
             src="/screenshots/actions.webp"
             width="655"
