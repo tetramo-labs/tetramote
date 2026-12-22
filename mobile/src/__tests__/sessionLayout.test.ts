@@ -272,6 +272,29 @@ describe("sessionLayout", () => {
 })
 
 describe("application dock", () => {
+  it("gives running apps their own row on tall phones, keeping space for status and the keyboard", () => {
+    const phone = {
+      width: 440,
+      height: 956,
+      insets: {...none, top: 62, bottom: 34},
+      rail: null,
+      aspect: 1.6,
+      fold: null,
+      keyboard: true,
+      dock: true,
+      hasApps: true,
+      status: true,
+    }
+    expect(sessionLayout(phone)).toMatchObject({
+      stackedDock: true,
+      dock: {x: 0, y: 387, width: 440, height: 124},
+      panel: {x: 0, y: 511, width: 440, height: 411},
+    })
+    expect(sessionLayout({...phone, hasApps: false})).toMatchObject({stackedDock: false, dock: {height: 58}})
+    expect(sessionLayout({...phone, height: 700})).toMatchObject({stackedDock: false, dock: {height: 58}})
+    expect(sessionLayout({...phone, width: 669, height: 951})).toMatchObject({stackedDock: false, dock: {height: 58}})
+  })
+
   it("extends the grouped dock under the rail only when the keyboard owns the full width", () => {
     const input = {
       width: 466,
@@ -281,8 +304,10 @@ describe("application dock", () => {
       aspect: 1.6,
       fold: null,
       dock: true,
+      hasApps: true,
     }
     expect(sessionLayout({...input, keyboard: true})).toMatchObject({
+      stackedDock: false,
       dock: {x: 0, y: 238.75, width: 466, height: 58},
       panel: {x: 0, y: 296.75, width: 466, height: 361.25},
     })

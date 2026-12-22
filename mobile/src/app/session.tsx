@@ -93,6 +93,7 @@ function SessionBody() {
   const goHome = useNavigationStore((s) => s.goHome)
   const push = useNavigationStore((s) => s.push)
   const video = useSessionStore((s) => s.video)
+  const hasApps = useSessionStore((s) => s.apps.length > 0)
   const phase = useSessionStore((s) => s.phase)
   const fullScreen = useSessionStore((s) => s.fullScreen)
   const [autoHide] = useSetting("auto_hide_controls")
@@ -169,6 +170,7 @@ function SessionBody() {
     halfOpen,
     fullScreen,
     dock: phase === "connected",
+    hasApps,
     status: connectionDetails && hasPath,
     keyboard: keyboardTrackpad,
   })
@@ -238,6 +240,7 @@ function SessionBody() {
           {grouped ? (
             <KeyboardDock
               width={plan.dock.width}
+              stacked={!!plan.stackedDock}
               rail={plan.dock.width === width ? layout.rail : null}
               actions={actions}
               onSwitch={resetZoom}
@@ -265,6 +268,7 @@ function SessionBody() {
               onThreeFingerTap={controls.toggle}
               onPhoneKeyboard={() => keyboard.current?.toggle()}
               grouped={grouped}
+              stackedDock={plan.stackedDock}
               actions={!grouped && plan.toolbar !== "rail" ? <RowActions actions={actions} /> : null}
             />
           </View>

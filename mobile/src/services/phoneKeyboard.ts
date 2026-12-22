@@ -42,26 +42,41 @@ const rows = {
   "#+=": [characters("[]{}#%^*+="), characters("_\\|~<>`"), punctuation("123"), bottom("ABC")],
 }
 
-// Use the same ten columns for every layer so the outside keys and home row stay aligned.
-export function placePhoneKeys(width: number, maxHeight: number, page: PhoneLayer): KeyboardGeometry {
-  const pitch = width / 10
+const columns = rows.ABC[0].length
+
+// Six key rows share five gaps. The keyboard background adds half a gap below the space bar.
+export function phoneKeyRows(height: number, spacing: number) {
+  const gap = Math.min(spacing, Math.max(0, height / 24))
+  const topRow = Math.max(32, (height - 5.5 * gap) / 6)
+  return {gap, topRow, available: Math.max(0, height - 2 * topRow - 1.5 * gap)}
+}
+
+export function placePhoneKeys(
+  width: number,
+  maxHeight: number,
+  page: PhoneLayer,
+  rowGap = Math.min(10, maxHeight / 20),
+): KeyboardGeometry {
+  const pitch = width / columns
   const gap = Math.min(8, pitch * 0.15)
-  const vertical = Math.min(10, Math.max(0, maxHeight / 23))
-  const height = Math.max(0, Math.min(maxHeight, 4 * Math.min(59, Math.max(46, pitch)) + 5 * vertical))
-  const h = Math.max(0, (height - 5 * vertical) / 4)
+  const height = Math.max(0, maxHeight)
+  const vertical = Math.max(0, Math.min(rowGap, height / 8))
+  const h = (height - 4 * vertical) / 4
+  const bottomEdge = 2.4
+  const sideKey = 1.5
   const placed: PlacedKey[] = []
   rows[page].forEach((row, i) => {
     const spans =
       i === 3
-        ? [2.4, 5.2, 2.4]
+        ? [bottomEdge, columns - 2 * bottomEdge, bottomEdge]
         : i === 2
-          ? [1.5, ...row.slice(1, -1).map(() => 7 / (row.length - 2)), 1.5]
+          ? [sideKey, ...row.slice(1, -1).map(() => (columns - 2 * sideKey) / (row.length - 2)), sideKey]
           : row.map(() => 1)
-    let x = i < 2 ? (10 - row.length) / 2 : 0
+    let x = i < 2 ? (columns - row.length) / 2 : 0
     row.forEach((key, j) => {
       placed.push({
         key,
-        rect: {x: x * pitch + gap / 2, y: vertical + i * (h + vertical), width: spans[j] * pitch - gap, height: h},
+        rect: {x: x * pitch + gap / 2, y: vertical / 2 + i * (h + vertical), width: spans[j] * pitch - gap, height: h},
       })
       x += spans[j]
     })

@@ -23,7 +23,7 @@ import Animated, {useAnimatedStyle, useSharedValue, withTiming} from "react-nati
 
 import {Icon} from "@/components/ignite/Icon"
 import {Text} from "@/components/ignite/Text"
-import {TrackpadPanel} from "@/components/session/TrackpadPanel"
+import {useArrowRepeat} from "@/components/session/useArrowRepeat"
 import {useStickyModifiers} from "@/components/session/useHardwareKeyboard"
 import {
   movePointerBy,
@@ -48,8 +48,9 @@ import {
   type Rect,
 } from "@/services/keyboardLayout"
 import {KEY, keyPress} from "@/services/keys"
-import {phoneArrows, phoneModifiers, placePhoneKeys} from "@/services/phoneKeyboard"
+import {phoneArrows, phoneKeyRows, phoneModifiers, placePhoneKeys} from "@/services/phoneKeyboard"
 import {sendInput} from "@/services/remote"
+import {COMPACT_KEY_GAP, PHONE_KEY_GAP} from "@/services/sessionLayout"
 import {ClickCounter, pointerGain} from "@/services/trackpad"
 import {useSessionStore} from "@/stores/session"
 import {getSetting, useSetting} from "@/stores/settings"
@@ -90,6 +91,7 @@ interface KeyboardTrackpadProps {
   onThreeFingerTap: () => void
   onPhoneKeyboard: () => void
   grouped: boolean
+  stackedDock?: boolean
   actions?: ReactNode
 }
 
@@ -112,6 +114,7 @@ export function KeyboardTrackpad({
   onPhoneKeyboard,
   actions,
   grouped,
+  stackedDock,
 }: KeyboardTrackpadProps) {
   const {theme} = useAppTheme()
   const video = useSessionStore((s) => s.video)
@@ -125,14 +128,17 @@ export function KeyboardTrackpad({
   const [fn, setFn] = useState(false)
   const [page, setPage] = useState<PhoneLayer>("ABC")
   const [fnPage, setFnPage] = useState(0)
+  const repeat = useArrowRepeat()
   const lastShift = useRef(0)
   const desktopWidth = keyWidthFor(size.width)
-  const gap = grouped ? 7 : desktopWidth * GAP_RATIO
-  const topRow = grouped ? Math.min(48, Math.max(32, size.height * 0.145)) : Math.max(MIN_TOP_ROW, desktopWidth * 1.1)
-  const available = size.height - (topRow + gap) * (grouped ? 2 : 1)
+  const desktopGap = desktopWidth * GAP_RATIO
+  const desktopRow = Math.max(MIN_TOP_ROW, desktopWidth * 1.1)
+  const {gap, topRow, available} = grouped
+    ? phoneKeyRows(size.height, stackedDock ? PHONE_KEY_GAP : COMPACT_KEY_GAP)
+    : {gap: desktopGap, topRow: desktopRow, available: size.height - desktopRow - desktopGap}
   const board = useMemo(
-    () => (grouped ? placePhoneKeys(size.width, available, page) : placeKeys(size.width, available)),
-    [size.width, available, grouped, page],
+    () => (grouped ? placePhoneKeys(size.width, available, page, gap) : placeKeys(size.width, available)),
+    [size.width, available, grouped, page, gap],
   )
   const keyWidth = board.keyWidth
   const keys = board.keys
@@ -145,6 +151,8 @@ export function KeyboardTrackpad({
   const [buttons, setButtons] = useState<number[]>([])
   const pointWidth = video?.pointWidth ?? 0
   const owned = pointerMode === "absolute"
+
+  useEffect(() => repeat.stop, [repeat, grouped, fn, size.width, size.height])
 
   const latest = useRef({
     keys,
@@ -196,6 +204,7 @@ export function KeyboardTrackpad({
       }, KEYS_RETURN_MS)
     }
     const startPointing = () => {
+      repeat.stop()
       holdPointing()
       setPressed(null)
       opacity.value = withTiming(DIMMED, {duration: 150})
@@ -281,6 +290,15 @@ export function KeyboardTrackpad({
           now.fingers.set(t.id, {key, startX: t.x, startY: t.y, x: t.x, y: t.y, time, vx: 0, vy: 0, moved: false})
         }
         if (now.mouse) return
+        repeat.stop()
+        if (now.fingers.size === 1 && now.phase === "keys" && !latest.current.fn) {
+          const finger = now.fingers.get(e.changedTouches[0].id)
+          if (finger?.key?.kind === "key") {
+            repeat.armTrackpadHold(finger.key.code, () => {
+              finger.key = null
+            })
+          }
+        }
         if (held.size && now.phase === "keys") {
           now.phase = "point"
           now.pointer = e.changedTouches[0].id
@@ -336,6 +354,7 @@ export function KeyboardTrackpad({
       })
       .onTouchesUp((e, manager) => {
         const st = touches.current
+        repeat.stop()
         for (const t of e.changedTouches) {
           const f = st.fingers.get(t.id)
           if (st.phase === "scroll" && st.fingers.size === 2) {
@@ -368,6 +387,7 @@ export function KeyboardTrackpad({
         manager.end()
       })
       .onTouchesCancelled((_e, manager) => {
+        repeat.stop()
         if (touches.current.phase === "scroll") sendInput([{kind: "scroll", dx: 0, dy: 0, phase: SCROLL_ENDED}])
         touches.current = idle()
         setPressed(null)
@@ -414,7 +434,7 @@ export function KeyboardTrackpad({
       left: buttonGesture(MOUSE_LEFT),
       right: buttonGesture(MOUSE_RIGHT),
     }
-  }, [opacity, pointGesture, zoomControls, held, clickCounter])
+  }, [opacity, pointGesture, zoomControls, held, clickCounter, repeat])
 
   const dimmed = useAnimatedStyle(() => ({opacity: opacity.value}))
 
@@ -462,9 +482,10 @@ export function KeyboardTrackpad({
   }
 
   const radius = Math.max(6, keyWidth * 0.16)
-  const rowKey = (label: string, onPress: () => void, active = false, icon?: LucideIcon) => (
+  const rowKey = (label: string, onPress: () => void, active = false, icon?: LucideIcon, repeatCode?: number) => (
     <Pressable
       key={label}
+      {...(repeatCode !== undefined && repeat.pressableProps(repeatCode))}
       onPress={onPress}
       accessibilityRole="keyboardkey"
       accessibilityLabel={label}
@@ -548,6 +569,7 @@ export function KeyboardTrackpad({
         () => gesture.press(key),
         false,
         fn ? undefined : [ArrowLeft, ArrowUp, ArrowDown, ArrowRight][i],
+        !fn && key.kind === "key" ? key.code : undefined,
       ),
     )
   const pressedKey = pressed ? keys.find((k) => k.key.id === pressed) : undefined
@@ -555,18 +577,8 @@ export function KeyboardTrackpad({
 
   return (
     <View className="flex-1 justify-end" onLayout={onLayout}>
-      {grouped && available - board.height >= 72 && (
-        <View className="flex-1 py-3">
-          <TrackpadPanel
-            bare
-            screenWidth={screenWidth}
-            zoomControls={zoomControls}
-            onThreeFingerTap={onThreeFingerTap}
-          />
-        </View>
-      )}
       {grouped ? (
-        <View style={{gap, marginBottom: gap}}>
+        <View style={{gap, marginBottom: gap / 2}}>
           <View className="flex-row">{group(specialKeys())}</View>
           <View className="flex-row gap-3">
             {group(arrows(), 2, true)}
@@ -772,6 +784,7 @@ function Bubble({rect, width, radius, label}: {rect: Rect; width: number; radius
   const {theme} = useAppTheme()
   const w = Math.max(44, rect.width * 1.5)
   const h = Math.max(48, rect.height * 1.1)
+  const fontSize = Math.min(30, h * 0.55)
   const left = Math.min(Math.max(rect.x + rect.width / 2 - w / 2, 0), Math.max(0, width - w))
   return (
     <View
@@ -786,7 +799,11 @@ function Bubble({rect, width, radius, label}: {rect: Rect; width: number; radius
         borderColor: theme.colors.border,
         borderWidth: 1,
       }}>
-      <Text text={label} style={{color: theme.colors.foreground, fontSize: Math.min(30, h * 0.55)}} />
+      <Text
+        text={label}
+        numberOfLines={1}
+        style={{color: theme.colors.foreground, fontSize, lineHeight: fontSize * 1.35}}
+      />
     </View>
   )
 }
