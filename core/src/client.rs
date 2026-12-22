@@ -95,6 +95,20 @@ impl Client {
     /// Replaces any current session. Progress arrives as `connecting`,
     /// `connected`, `rejected` and `disconnected` state events.
     pub fn connect(&self, request: ConnectRequest) {
+        self.start_session(request, None)
+    }
+
+    pub fn connect_mesh(&self, mut request: ConnectRequest, socket: impl crate::mesh::Channel) {
+        request.pairing_secret = None;
+        request.guest = false;
+        self.start_session(request, Some(Box::new(socket)))
+    }
+
+    fn start_session(
+        &self,
+        request: ConnectRequest,
+        socket: Option<Box<dyn crate::mesh::Channel>>,
+    ) {
         let generation = self.shared.generation.fetch_add(1, Ordering::Relaxed) + 1;
         if let Some(old) = self.shared.session.lock().unwrap().take() {
             old.conn.close(VarInt::from_u32(0), b"replaced");
@@ -104,7 +118,7 @@ impl Client {
             shared
                 .events
                 .json(serde_json::json!({"type": "connecting"}));
-            if let Err(error) = run_session(shared.clone(), generation, request).await {
+            if let Err(error) = run_session(shared.clone(), generation, request, socket).await {
                 if shared.generation.load(Ordering::Relaxed) == generation {
                     shared
                         .events
@@ -163,13 +177,25 @@ async fn run_session(
     shared: Arc<Shared>,
     generation: u64,
     request: ConnectRequest,
+    socket: Option<Box<dyn crate::mesh::Channel>>,
 ) -> Result<(), String> {
-    let addr = net::parse_addr(request.ticket.as_deref(), &request.endpoint_id)?;
     let timeout = Duration::from_millis(request.timeout_ms.max(1000));
-    let conn = tokio::time::timeout(timeout, shared.endpoint.connect(addr, ALPN))
-        .await
-        .map_err(|_| "timedOut".to_string())?
-        .map_err(|e| format!("connect failed: {e}"))?;
+    let tunnel;
+    let mesh = socket.is_some();
+    let conn = if let Some(socket) = socket {
+        tunnel = crate::mesh::open(socket, false).await?;
+        tunnel.conn.clone()
+    } else {
+        let addr = net::parse_addr(request.ticket.as_deref(), &request.endpoint_id)?;
+        tokio::time::timeout(timeout, shared.endpoint.connect(addr, ALPN))
+            .await
+            .map_err(|_| "timedOut".to_string())?
+            .map_err(|e| format!("connect failed: {e}"))?
+    };
+    if shared.generation.load(Ordering::Relaxed) != generation {
+        conn.close(VarInt::from_u32(0), b"cancelled");
+        return Ok(());
+    }
     conn.set_max_concurrent_uni_streams(VarInt::from_u32(1024));
 
     let (mut send, mut recv) = conn
@@ -251,19 +277,20 @@ async fn run_session(
     });
     tokio::spawn(read_video(conn.clone(), shared.events.clone(), control_tx));
     tokio::spawn(read_audio(conn.clone(), shared.events.clone()));
-    tokio::spawn(net::watch_path(
-        conn.clone(),
-        shared.events.clone(),
-        serde_json::json!({}),
-    ));
-
+    if !mesh {
+        tokio::spawn(net::watch_path(
+            conn.clone(),
+            shared.events.clone(),
+            serde_json::json!({}),
+        ));
+    }
     let path = net::selected_path(&conn);
     shared.events.json(serde_json::json!({
         "type": "connected",
         "hostName": parsed["hostName"],
         "paired": parsed["paired"],
         "endpointId": conn.remote_id().to_string(),
-        "path": path.as_ref().map(|p| p.kind),
+        "path": if mesh {Some("mesh")} else {path.as_ref().map(|p| p.kind)},
         "rttMs": path.as_ref().map(|p| p.rtt_ms),
     }));
     shared.events.emit(EVENT_CONTROL, &reply);

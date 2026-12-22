@@ -125,6 +125,7 @@ impl ViewerInput {
 }
 
 struct Target {
+    mesh: bool,
     guest_sound: bool,
     guest_access: Option<String>,
     id: Option<String>,
@@ -145,6 +146,7 @@ fn resized_enough(sent: Option<u32>, now: Option<u32>) -> bool {
 }
 
 struct Inner {
+    attempt: u64,
     client: Option<Arc<Client>>,
     status: ClientStatus,
     target: Option<Target>,
@@ -207,6 +209,7 @@ impl ClientService {
             own_endpoint: Box::new(own_endpoint),
             record: Mutex::new(None),
             inner: Mutex::new(Inner {
+                attempt: 0,
                 client: None,
                 status: ClientStatus::Idle,
                 target: None,
@@ -278,6 +281,7 @@ impl ClientService {
             return Err("That's this computer's own link. Open it on the computer you want to control from.".into());
         }
         self.spawn_begin(Target {
+            mesh: false,
             guest_sound: false,
             guest_access: link.secret.starts_with("guest-").then(|| "pending".into()),
             id: Some(id),
@@ -289,6 +293,19 @@ impl ClientService {
         Ok(())
     }
 
+    pub fn connect_mesh(self: &Arc<Self>, id: String, name: String) {
+        self.spawn_begin(Target {
+            mesh: true,
+            guest_sound: false,
+            guest_access: None,
+            id: Some(id),
+            name,
+            ticket: String::new(),
+            secret: None,
+            machine: None,
+        });
+    }
+
     pub fn connect_saved(self: &Arc<Self>, id: &str) -> Result<(), String> {
         let host = self
             .store
@@ -298,6 +315,7 @@ impl ClientService {
             .find(|h| h.id == id)
             .ok_or("That computer isn't paired anymore. Pair it again with its link.")?;
         self.spawn_begin(Target {
+            mesh: false,
             guest_sound: false,
             guest_access: None,
             id: Some(host.id),
@@ -365,6 +383,7 @@ impl ClientService {
         let client = {
             let mut inner = self.inner.lock().unwrap();
             inner.status = ClientStatus::Idle;
+            inner.attempt += 1;
             inner.target = None;
             inner.audio = None;
             inner.frames = None;
@@ -526,18 +545,29 @@ impl ClientService {
     /// Binding the endpoint blocks and windows must not be created inside a
     /// synchronous command, so connecting always runs on its own thread.
     fn spawn_begin(self: &Arc<Self>, target: Target) {
+        let attempt = {
+            let mut inner = self.inner.lock().unwrap();
+            inner.attempt += 1;
+            inner.attempt
+        };
         let this = self.clone();
         std::thread::spawn(move || {
             let name = target.name.clone();
-            if let Err(message) = this.begin(target) {
-                this.inner.lock().unwrap().status = ClientStatus::Failed { name, message };
+            if let Err(message) = this.begin(target, attempt) {
+                let mut inner = this.inner.lock().unwrap();
+                if inner.attempt != attempt {
+                    return;
+                }
+                inner.status = ClientStatus::Failed { name, message };
+                drop(inner);
                 this.emit();
             }
         });
     }
 
-    fn begin(self: &Arc<Self>, target: Target) -> Result<(), String> {
+    fn begin(self: &Arc<Self>, target: Target, attempt: u64) -> Result<(), String> {
         let client = self.ensure_client()?;
+        let mesh = target.mesh;
         let mut request = ConnectRequest {
             ticket: Some(target.ticket.clone()),
             endpoint_id: target.id.clone().unwrap_or_default(),
@@ -549,6 +579,12 @@ impl ClientService {
         };
         {
             let mut inner = self.inner.lock().unwrap();
+            if inner.attempt != attempt {
+                return Ok(());
+            }
+            if mesh {
+                client.disconnect();
+            }
             inner.status = ClientStatus::Connecting {
                 name: target.name.clone(),
             };
@@ -561,7 +597,25 @@ impl ClientService {
         }
         self.open_viewer();
         request.stream = Some(self.stream_prefs());
-        {
+        if mesh {
+            #[cfg(unix)]
+            {
+                let rt = tetra_core::net::runtime();
+                let socket = rt.block_on(crate::mesh::dial(&request.endpoint_id))?;
+                let inner = self.inner.lock().unwrap();
+                if inner.attempt != attempt {
+                    return Ok(());
+                }
+                let _guard = rt.enter();
+                client.connect_mesh(request, socket);
+            }
+            #[cfg(not(unix))]
+            return Err("Tetra Mesh needs macOS or Linux. Use a pairing link instead.".into());
+        } else {
+            let inner = self.inner.lock().unwrap();
+            if inner.attempt != attempt {
+                return Ok(());
+            }
             let _guard = tetra_core::net::runtime().enter();
             client.connect(request);
         }
@@ -685,9 +739,16 @@ impl ClientService {
                 .unwrap_or_default();
             match v["type"].as_str() {
                 Some("connected") => {
-                    let host_name = v["hostName"].as_str().unwrap_or(&name).to_string();
+                    let host_name = if inner.target.as_ref().is_some_and(|t| t.mesh) {
+                        name.clone()
+                    } else {
+                        v["hostName"].as_str().unwrap_or(&name).to_string()
+                    };
                     let id = v["endpointId"].as_str().unwrap_or_default().to_string();
-                    if let Some(target) = inner.target.as_mut().filter(|t| t.guest_access.is_none())
+                    if let Some(target) = inner
+                        .target
+                        .as_mut()
+                        .filter(|t| !t.mesh && t.guest_access.is_none())
                     {
                         let offered = target.secret.take();
                         target.name = host_name.clone();

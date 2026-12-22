@@ -2,6 +2,7 @@ import {getCurrentWindow, LogicalSize} from "@tauri-apps/api/window"
 import {useEffect, useLayoutEffect, useRef} from "react"
 
 import {Footer} from "@/popover/Footer"
+import {Mesh} from "@/popover/Mesh"
 import {OtherComputers} from "@/popover/OtherComputers"
 import {Pairing} from "@/popover/Pairing"
 import {Permissions} from "@/popover/Permissions"
@@ -50,6 +51,7 @@ export function Popover() {
       <div ref={ref} className="flex flex-col gap-3.5 p-4">
         <StatusHeader />
         <OtherComputers />
+        <Mesh />
         <Pairing />
         <Permissions />
         <Settings />

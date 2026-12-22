@@ -7,6 +7,7 @@ mod host;
 mod links;
 #[cfg(target_os = "macos")]
 mod login_window;
+mod mesh;
 mod pairing;
 mod quality;
 mod relaunch;
@@ -130,7 +131,10 @@ pub fn run() {
                 host::AccountChange::Own => listener.sync_now(),
             }));
             host.start();
+            let mesh = mesh::Access::default();
+            mesh.sync(&host, &store);
             app.manage(AppState {
+                mesh,
                 host,
                 client,
                 account,
@@ -178,6 +182,9 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            mesh::mesh_status,
+            mesh::mesh_allow,
+            mesh::mesh_connect,
             commands::host_state,
             commands::open_guest_picker,
             commands::guest_sources,

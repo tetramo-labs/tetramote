@@ -118,6 +118,8 @@ pub const N0_PUBLIC_RELAYS: &str = "";
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub relay_url: String,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub mesh_grants: std::collections::BTreeMap<String, String>,
     pub trusted: Vec<PairedDevice>,
     pub hosts: Vec<SavedHost>,
     pub play_audio: bool,
@@ -135,6 +137,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             relay_url: N0_PUBLIC_RELAYS.into(),
+            mesh_grants: Default::default(),
             trusted: Vec::new(),
             hosts: Vec::new(),
             play_audio: true,
@@ -275,6 +278,42 @@ impl Store {
             let _ = fs::write(&self.path, json);
         }
         settings.clone()
+    }
+
+    pub fn save_mesh_grant(&self, id: String, name: Option<String>) -> Result<(), String> {
+        let mut settings = self.settings.lock().unwrap();
+        let mut next = settings.clone();
+        if let Some(name) = name {
+            next.mesh_grants.insert(id, name);
+        } else {
+            next.mesh_grants.remove(&id);
+        }
+        let save = || -> std::io::Result<()> {
+            if let Some(parent) = self.path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            let suffix =
+                getrandom::u64().map_err(|_| std::io::Error::other("randomness unavailable"))?;
+            let tmp = self.path.with_extension(format!("{suffix}.tmp"));
+            let mut options = fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            options.mode(0o600);
+            let mut file = options.open(&tmp)?;
+            let result = file
+                .write_all(&serde_json::to_vec_pretty(&next)?)
+                .and_then(|_| file.sync_all())
+                .and_then(|_| fs::rename(&tmp, &self.path));
+            if result.is_err() {
+                let _ = fs::remove_file(tmp);
+            }
+            result
+        };
+        save().map_err(|e| {
+            format!("Could not save Mesh access ({e}). Check file permissions and try again.")
+        })?;
+        *settings = next;
+        Ok(())
     }
 
     pub fn host_key(&self) -> Result<String, String> {
@@ -609,6 +648,23 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.dir);
         }
+    }
+
+    #[test]
+    fn mesh_grants_survive_relaunch_without_pairing() {
+        let launch = Launch::new("mesh");
+        let keychain = FakeKeychain::default();
+        let id = "a".repeat(64);
+        let store = launch.store(&keychain);
+        assert!(store.get().mesh_grants.is_empty());
+        store
+            .save_mesh_grant(id.clone(), Some("Laptop".into()))
+            .unwrap();
+        let reopened = launch.store(&keychain);
+        assert_eq!(reopened.get().mesh_grants[&id], "Laptop");
+        assert!(reopened.get().trusted.is_empty());
+        reopened.save_mesh_grant(id, None).unwrap();
+        assert!(launch.store(&keychain).get().mesh_grants.is_empty());
     }
 
     #[test]

@@ -493,3 +493,102 @@ async fn guest_sound_requires_host_permission_admission_and_each_listeners_opt_i
         .chain(cr.try_iter())
         .any(|e| e[0] == EVENT_AUDIO));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mesh_carries_media_and_input_until_grant_closes_without_pairing() {
+    let (viewer, server) = tokio::io::duplex(65536);
+    exercise_mesh(viewer, server).await;
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires two enrolled Tetra Mesh test daemons"]
+async fn mesh_with_live_daemons() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::UnixStream;
+    async fn request(side: &str, body: serde_json::Value) -> (UnixStream, serde_json::Value) {
+        let mut socket = UnixStream::connect(std::env::var(side).unwrap())
+            .await
+            .unwrap();
+        let body = serde_json::to_vec(&body).unwrap();
+        socket.write_u32(body.len() as u32).await.unwrap();
+        socket.write_all(&body).await.unwrap();
+        let size = socket.read_u32().await.unwrap();
+        assert!(size <= 1_048_576);
+        let mut reply = vec![0; size as usize];
+        socket.read_exact(&mut reply).await.unwrap();
+        (socket, json(&reply))
+    }
+    let viewer_id = std::env::var("TEST_VIEWER_ID").unwrap();
+    let host_id = std::env::var("TEST_HOST_ID").unwrap();
+    let host = tokio::spawn(request(
+        "TEST_HOST_SOCKET",
+        serde_json::json!({"AcceptDesktop":{"peer":viewer_id}}),
+    ));
+    tokio::time::timeout(Duration::from_secs(20), async {
+        loop {
+            let (_, reply) = request("TEST_VIEWER_SOCKET", serde_json::json!("List")).await;
+            if reply["List"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|d| d["id"] == host_id && d["tetramote"] == true)
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let (viewer, ack) = request(
+        "TEST_VIEWER_SOCKET",
+        serde_json::json!({"ConnectDesktop":{"peer":host_id}}),
+    )
+    .await;
+    assert_eq!(ack["Ready"], "tcp");
+    let (server, ack) = host.await.unwrap();
+    assert_eq!(ack["Ready"], "tcp");
+    exercise_mesh(viewer, server).await;
+}
+
+async fn exercise_mesh(
+    viewer: impl tetra_core::mesh::Channel,
+    server: impl tetra_core::mesh::Channel,
+) {
+    let (host, hrx) = host(vec![], None).await;
+    let host = std::sync::Arc::new(host);
+    let (client, crx) = client(4).await;
+    let h = host.clone();
+    let task = tokio::spawn(async move {
+        h.serve_mesh(server, "a1".into(), "Laptop".into())
+            .await
+            .unwrap()
+    });
+    client.connect_mesh(request(&host, None), viewer);
+    let connected = wait_for(&crx, |k, b| {
+        state_type(k, b, "connected") || state_type(k, b, "disconnected")
+    });
+    let connected = json(&connected[1..]);
+    assert_eq!(connected["path"], "mesh", "{connected}");
+    assert_eq!(connected["paired"], false);
+    let peer = wait_for(&hrx, |k, b| state_type(k, b, "peerConnected"));
+    assert_eq!(json(&peer[1..])["name"], "Laptop");
+    assert_eq!(json(&peer[1..])["id"], "mesh:a1");
+    host.set_trusted(vec![]);
+    assert_eq!(host.send_video(20, FLAG_KEYFRAME, &[9; 80000]), 0);
+    let frame = wait_for(&crx, |k, _| k == EVENT_VIDEO);
+    assert_eq!(&frame[14..], &[9; 80000]);
+    assert_eq!(host.send_audio(99, &[1, 2, 3]), 0);
+    let audio = wait_for(&crx, |k, _| k == EVENT_AUDIO);
+    assert_eq!(&audio[13..], &[1, 2, 3]);
+    assert_eq!(client.send_input(&[0, 1, 7]), 0);
+    assert_eq!(&wait_for(&hrx, |k, _| k == EVENT_INPUT)[1..], &[7]);
+    task.abort();
+    wait_for(&hrx, |k, b| state_type(k, b, "peerDisconnected"));
+    wait_for(&crx, |k, b| state_type(k, b, "disconnected"));
+    client.connect(request(&host, None));
+    wait_for(&crx, |k, b| state_type(k, b, "rejected"));
+    client.close().await;
+    host.close().await;
+}

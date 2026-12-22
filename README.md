@@ -15,6 +15,18 @@ Phone (Expo app)  or  desktop viewer (Tauri)                   Desktop host (Tau
             └──────── core/ (Rust, iroh 1.4): the same crate on every side ────────┘
 ```
 
+## Connect over Tetra Mesh
+
+On macOS and Linux, run Tetra Mesh 0.2.3 or later and Tetramote Desktop on both computers.
+On the computer you want to control, open **Tetra Mesh → Allow remote control** and choose
+**Allow** next to the viewing computer. Check the device ID before allowing it. On the
+viewer, choose **Connect** when the host appears under **Tetra Mesh**.
+
+Mesh authenticates the computers and carries the session over a direct connection or relay.
+An allowed device can view the screen, control input, use the clipboard and transfer files.
+Choose **Revoke** on the host to end Mesh access, including a running session. Mesh grants
+stay on that host. They are independent of pairing links, saved devices and guest links.
+
 ## Share with guests
 
 Open Tetramote in the menu bar or tray and choose **Create guest link**. Select a preview under

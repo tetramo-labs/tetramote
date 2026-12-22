@@ -6803,6 +6803,7 @@ dependencies = [
  "getrandom 0.3.4",
  "keyring",
  "log",
+ "nix 0.31.4",
  "objc2-app-kit",
  "qrcode",
  "security-framework 3.7.0",
@@ -6820,6 +6821,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tetra_core",
  "tetra_media",
+ "tokio",
 ]
 
 [[package]]

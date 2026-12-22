@@ -185,11 +185,32 @@ impl Host {
         &self.shared.endpoint
     }
 
+    pub async fn serve_mesh(
+        &self,
+        socket: impl crate::mesh::Channel,
+        id: String,
+        name: String,
+    ) -> Result<(), String> {
+        let tunnel = crate::mesh::open(socket, true).await?;
+        if self.shared.endpoint.is_closed() {
+            return Err("Sharing stopped. Start Tetramote again.".into());
+        }
+        let session = tokio::spawn(handle_session(
+            self.shared.clone(),
+            tunnel.conn.clone(),
+            Some((id, name)),
+        ));
+        session.await.map_err(|e| e.to_string())?
+    }
+
     pub fn set_trusted(&self, ids: Vec<String>) {
         let ids: HashSet<String> = ids.into_iter().collect();
         let revoked = {
             let active = self.shared.active.lock().unwrap();
-            active.as_ref().filter(|p| !ids.contains(&p.id)).cloned()
+            active
+                .as_ref()
+                .filter(|p| !p.id.starts_with("mesh:") && !ids.contains(&p.id))
+                .cloned()
         };
         *self.shared.trusted.lock().unwrap() = ids;
         if let Some(peer) = revoked {
@@ -379,7 +400,18 @@ async fn handle_incoming(shared: Arc<Shared>, incoming: Incoming) -> Result<(), 
         handle_sync(shared, conn).await;
         return Ok(());
     }
-    let remote = conn.remote_id().to_string();
+    handle_session(shared, conn, None).await
+}
+
+async fn handle_session(
+    shared: Arc<Shared>,
+    conn: Connection,
+    mesh: Option<(String, String)>,
+) -> Result<(), String> {
+    let remote = mesh
+        .as_ref()
+        .map(|(id, _)| format!("mesh:{id}"))
+        .unwrap_or_else(|| conn.remote_id().to_string());
     let (mut send, mut recv) = tokio::time::timeout(HANDSHAKE_TIMEOUT, conn.accept_bi())
         .await
         .map_err(|_| "phone opened no control stream".to_string())?
@@ -389,10 +421,13 @@ async fn handle_incoming(shared: Arc<Shared>, incoming: Incoming) -> Result<(), 
         .map_err(|_| "phone sent no hello".to_string())?
         .map_err(|e| format!("reading hello failed: {e}"))?
         .ok_or("control stream closed before hello")?;
-    let hello: Hello =
+    let mut hello: Hello =
         serde_json::from_slice(&hello).map_err(|e| format!("hello is not valid JSON: {e}"))?;
 
-    let auth = if let Some(secret) = hello.secret.as_deref().filter(|s| s.starts_with("guest-")) {
+    let auth = if let Some((_, name)) = &mesh {
+        hello.name.clone_from(name);
+        authorize(&remote, &hello, &HashSet::from([remote.clone()]), None)
+    } else if let Some(secret) = hello.secret.as_deref().filter(|s| s.starts_with("guest-")) {
         if hello.t != "hello" {
             Auth::Rejected("badHello")
         } else if hello.v != protocol::PROTOCOL_VERSION {
@@ -441,6 +476,9 @@ async fn handle_incoming(shared: Arc<Shared>, incoming: Incoming) -> Result<(), 
         .await
         .map_err(|e| format!("writing welcome failed: {e}"))?;
 
+    if mesh.is_some() && (conn.close_reason().is_some() || shared.endpoint.is_closed()) {
+        return Ok(());
+    }
     let generation = shared.generation.fetch_add(1, Ordering::Relaxed) + 1;
     let (control_tx, control_rx) = mpsc::unbounded_channel();
     let (video_tx, video_rx) = mpsc::unbounded_channel();
@@ -465,12 +503,13 @@ async fn handle_incoming(shared: Arc<Shared>, incoming: Incoming) -> Result<(), 
         shared.in_flight.clone(),
     ));
     tokio::spawn(read_input(conn.clone(), shared.events.clone()));
-    tokio::spawn(net::watch_path(
-        conn.clone(),
-        shared.events.clone(),
-        serde_json::json!({"id": remote}),
-    ));
-
+    if mesh.is_none() {
+        tokio::spawn(net::watch_path(
+            conn.clone(),
+            shared.events.clone(),
+            serde_json::json!({"id": remote}),
+        ));
+    }
     let path = net::selected_path(&conn);
     shared.events.json(serde_json::json!({
         "type": "peerConnected",
@@ -479,7 +518,7 @@ async fn handle_incoming(shared: Arc<Shared>, incoming: Incoming) -> Result<(), 
         "paired": paired,
         "guest": guest,
         "stream": hello.stream,
-        "path": path.as_ref().map(|p| p.kind),
+        "path": if mesh.is_some() {Some("mesh")} else {path.as_ref().map(|p| p.kind)},
         "rttMs": path.as_ref().map(|p| p.rtt_ms),
     }));
 

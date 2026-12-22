@@ -13,6 +13,7 @@ use crate::host::{HostService, HostState};
 use crate::store::{KeyboardMode, Store, StreamQuality, N0_PUBLIC_RELAYS};
 
 pub struct AppState {
+    pub mesh: crate::mesh::Access,
     pub host: Arc<HostService>,
     pub client: Arc<ClientService>,
     pub account: Arc<AccountService>,

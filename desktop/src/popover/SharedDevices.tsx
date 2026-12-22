@@ -10,7 +10,7 @@ export function SharedDevices() {
   return (
     <Disclosure
       icon={ShieldCheck}
-      title="Who has access"
+      title="Paired devices"
       detail={trusted.length === 1 ? "1 device" : `${trusted.length} devices`}>
       {trusted.length === 0 && <Row className="text-muted">No paired devices yet</Row>}
       {trusted.map((d) => (

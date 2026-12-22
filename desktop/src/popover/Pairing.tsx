@@ -8,7 +8,7 @@ import {useAppStore} from "@/store"
 import {Button, Disclosure, Group, GroupTitle, Row} from "@/ui/Kit"
 
 function pathText(path: string | null, rttMs: number | null) {
-  const kind = path === "relay" ? "Relay" : path === "direct" ? "Direct" : "Connecting"
+  const kind = path === "mesh" ? "Tetra Mesh" : path === "relay" ? "Relay" : path === "direct" ? "Direct" : "Connecting"
   return rttMs === null ? kind : `${kind} · ${rttMs} ms`
 }
 

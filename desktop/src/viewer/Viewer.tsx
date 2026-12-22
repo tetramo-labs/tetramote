@@ -156,7 +156,14 @@ export function Viewer() {
     return () => clearInterval(timer)
   }, [hasApps])
   const name = status && status.kind !== "idle" ? status.name : ""
-  const path = status?.kind === "connected" ? (status.path === "relay" ? "Relay" : "Direct") : null
+  const path =
+    status?.kind === "connected"
+      ? status.path === "mesh"
+        ? "Tetra Mesh"
+        : status.path === "relay"
+          ? "Relay"
+          : "Direct"
+      : null
   const rtt = status?.kind === "connected" && status.rttMs !== null ? `${status.rttMs} ms` : null
   const blocked =
     client?.remoteStatus && !client.remoteStatus.screenRecording

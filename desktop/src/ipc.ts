@@ -1,6 +1,11 @@
 import {Channel, invoke} from "@tauri-apps/api/core"
 import {listen, type UnlistenFn} from "@tauri-apps/api/event"
 
+export interface MeshStatus {
+  devices: {id: string; name: string; path: string; available: boolean; allowed: boolean}[]
+  error: string | null
+}
+
 export type HostStatus =
   | {kind: "starting"}
   | {kind: "waiting"}
@@ -148,6 +153,9 @@ export const api = {
   hostNewLink: () => invoke<void>("host_new_link"),
   loginWindowGet: () => invoke<boolean>("login_window_get"),
   loginWindowSet: (enabled: boolean) => invoke<boolean>("login_window_set", {enabled}),
+  meshStatus: () => invoke<MeshStatus>("mesh_status"),
+  meshAllow: (id: string, allow: boolean) => invoke<void>("mesh_allow", {id, allow}),
+  meshConnect: (id: string) => invoke<void>("mesh_connect", {id}),
   hostRemove: (id: string) => invoke<void>("host_remove", {id}),
   hostDisconnect: () => invoke<void>("host_disconnect"),
   requestPermission: (kind: "screenRecording" | "accessibility") => invoke<void>("request_permission", {kind}),

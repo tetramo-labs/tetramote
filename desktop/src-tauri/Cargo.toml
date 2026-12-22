@@ -38,3 +38,7 @@ core-foundation = "0.10"
 objc2-app-kit = "0.3"
 security-framework = "3"
 security-framework-sys = "2"
+
+[target.'cfg(unix)'.dependencies]
+tokio = {version = "1", features = ["rt", "net", "io-util", "time"]}
+nix = {version = "0.31", features = ["user"]}

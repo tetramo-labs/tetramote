@@ -10,6 +10,8 @@ pub mod host;
 pub mod input;
 pub mod link;
 #[cfg(feature = "native")]
+pub mod mesh;
+#[cfg(feature = "native")]
 pub mod net;
 pub mod protocol;
 pub mod sync;

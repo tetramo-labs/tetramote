@@ -311,6 +311,11 @@ impl HostService {
         self.emit();
     }
 
+    #[cfg(unix)]
+    pub fn mesh_host(&self) -> Option<Arc<Host>> {
+        self.inner.lock().unwrap().host.clone()
+    }
+
     pub fn endpoint_id(&self) -> Option<String> {
         self.inner.lock().unwrap().endpoint_id.clone()
     }
