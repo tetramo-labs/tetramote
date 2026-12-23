@@ -116,7 +116,7 @@ pub fn run() {
                 store.clone(),
             );
             let own = host.clone();
-            let client = ClientService::new(app.handle().clone(), store.clone(), move || {
+            let client = ClientService::new(Some(app.handle().clone()), store.clone(), move || {
                 own.endpoint_id()
             });
             let account = AccountService::new(app.handle().clone(), store.clone(), host.clone());
@@ -131,6 +131,7 @@ pub fn run() {
                 host::AccountChange::Own => listener.sync_now(),
             }));
             host.start();
+            client.start();
             let mesh = mesh::Access::default();
             mesh.sync(&host, &store);
             app.manage(AppState {

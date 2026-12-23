@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tetra_core::protocol::{EVENT_AUDIO, EVENT_CONTROL, EVENT_STATE, EVENT_VIDEO};
 use tetra_core::{Client, ConnectRequest, EndpointConfig, Events};
 use tetra_media::playback::AudioPlayer;
@@ -189,7 +189,7 @@ fn drop_twins(hosts: &mut Vec<SavedHost>, id: &str, machine: Option<&str>) -> Ve
 }
 
 pub struct ClientService {
-    app: AppHandle,
+    app: Option<AppHandle>,
     store: Arc<Store>,
     own_endpoint: Box<dyn Fn() -> Option<String> + Send + Sync>,
     record: Mutex<Option<Recorder>>,
@@ -199,11 +199,11 @@ pub struct ClientService {
 
 impl ClientService {
     pub fn new(
-        app: AppHandle,
+        app: Option<AppHandle>,
         store: Arc<Store>,
         own_endpoint: impl Fn() -> Option<String> + Send + Sync + 'static,
     ) -> Arc<Self> {
-        let this = Arc::new(Self {
+        Arc::new(Self {
             app,
             store,
             own_endpoint: Box::new(own_endpoint),
@@ -225,16 +225,22 @@ impl ClientService {
                 audio: None,
             }),
             clipboard: Mutex::new(clipboard::Watcher::new()),
-        });
-        let tick = this.clone();
+        })
+    }
+
+    pub fn start(self: &Arc<Self>) {
+        let this = self.clone();
         std::thread::Builder::new()
             .name("tetra-client-tick".into())
             .spawn(move || loop {
                 std::thread::sleep(Duration::from_secs(1));
-                tick.tick();
+                this.tick();
             })
             .expect("client tick thread");
-        this
+    }
+
+    fn viewer(&self) -> Option<WebviewWindow> {
+        self.app.as_ref()?.get_webview_window(VIEWER)
     }
 
     pub fn state(&self) -> ClientState {
@@ -259,7 +265,9 @@ impl ClientService {
     }
 
     pub fn emit(&self) {
-        let _ = self.app.emit("client-state", self.state());
+        if let Some(app) = &self.app {
+            let _ = app.emit("client-state", self.state());
+        }
     }
 
     pub fn on_change(&self, record: Recorder) {
@@ -396,7 +404,7 @@ impl ClientService {
         if let Some(client) = client {
             client.disconnect();
         }
-        if let Some(window) = self.app.get_webview_window(VIEWER) {
+        if let Some(window) = self.viewer() {
             let _ = window.close();
         }
         self.emit();
@@ -522,8 +530,7 @@ impl ClientService {
     }
 
     fn viewer_long_edge(&self) -> Option<u32> {
-        self.app
-            .get_webview_window(VIEWER)
+        self.viewer()
             .and_then(|w| w.inner_size().ok())
             .map(|size| size.width.max(size.height))
     }
@@ -654,19 +661,21 @@ impl ClientService {
             Some(t) => format!("{} — Tetramote", t.name),
             None => "Tetramote".into(),
         };
-        if let Some(window) = self.app.get_webview_window(VIEWER) {
+        if let Some(window) = self.viewer() {
             let _ = window.set_title(&title);
             let _ = window.show();
             let _ = window.set_focus();
             return;
         }
-        let builder =
-            WebviewWindowBuilder::new(&self.app, VIEWER, WebviewUrl::App("viewer.html".into()))
-                .title(title)
-                .inner_size(1280.0, 840.0)
-                .min_inner_size(480.0, 320.0)
-                .resizable(true)
-                .focused(true);
+        let Some(app) = &self.app else {
+            return;
+        };
+        let builder = WebviewWindowBuilder::new(app, VIEWER, WebviewUrl::App("viewer.html".into()))
+            .title(title)
+            .inner_size(1280.0, 840.0)
+            .min_inner_size(480.0, 320.0)
+            .resizable(true)
+            .focused(true);
         #[cfg(target_os = "macos")]
         let built = builder.visible(false).build().and_then(|window| {
             window.with_webview(|webview| {
@@ -730,6 +739,9 @@ impl ClientService {
     }
 
     fn on_state(&self, v: &Value) {
+        if v["type"] == "connected" {
+            self.clipboard.lock().unwrap().reset();
+        }
         {
             let mut inner = self.inner.lock().unwrap();
             let name = inner
@@ -797,7 +809,6 @@ impl ClientService {
                         path: v["path"].as_str().map(String::from),
                         rtt_ms: v["rttMs"].as_u64(),
                     };
-                    self.clipboard.lock().unwrap().reset();
                 }
                 Some("path") => {
                     if let ClientStatus::Connected { name, .. } = &inner.status {
@@ -901,6 +912,7 @@ impl ClientService {
                 Some("status") => inner.remote_status = Some(v.clone()),
                 Some("pointer") => inner.pointer = serde_json::from_value(v.clone()).ok(),
                 Some("clipboard") => {
+                    drop(inner);
                     if let Some(text) = v["text"].as_str() {
                         self.clipboard.lock().unwrap().write(text);
                     }
@@ -920,7 +932,8 @@ impl ClientService {
         if !connected || self.guest_access().is_some() {
             return;
         }
-        if let Some(text) = self.clipboard.lock().unwrap().changed() {
+        let changed = self.clipboard.lock().unwrap().changed();
+        if let Some(text) = changed {
             self.send_control(&json!({"t": "clipboard", "text": text}));
         }
     }
@@ -947,6 +960,110 @@ fn rejection(reason: Option<&str>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
+
+    fn service() -> Arc<ClientService> {
+        let dir = std::env::temp_dir().join(format!("tetramote-client-{}", std::process::id()));
+        ClientService::new(None, Arc::new(Store::open(dir)), || None)
+    }
+
+    fn connected() -> ClientStatus {
+        ClientStatus::Connected {
+            name: "Studio".into(),
+            path: None,
+            rtt_ms: None,
+        }
+    }
+
+    fn target(guest_access: Option<&str>) -> Target {
+        Target {
+            mesh: true,
+            guest_sound: false,
+            guest_access: guest_access.map(Into::into),
+            id: None,
+            name: "Studio".into(),
+            ticket: String::new(),
+            secret: None,
+            machine: None,
+        }
+    }
+
+    #[test]
+    fn a_remote_clipboard_is_written_with_the_session_unlocked() {
+        let service = service();
+        let (wrote, writes) = mpsc::channel();
+        let session = service.clone();
+        *service.clipboard.lock().unwrap() = clipboard::Watcher::with(
+            Box::new(|| None),
+            Box::new(move |text| {
+                let unlocked = session.inner.try_lock().is_ok();
+                wrote.send((text.to_string(), unlocked)).is_ok()
+            }),
+        );
+        let message = json!({"t": "clipboard", "text": "from the host"});
+
+        service.inner.lock().unwrap().target = Some(target(Some("control")));
+        service.on_control(&message);
+        assert_eq!(writes.try_recv().ok(), None);
+
+        service.inner.lock().unwrap().target = Some(target(None));
+        service.on_control(&message);
+        assert_eq!(writes.try_recv(), Ok(("from the host".into(), true)));
+    }
+
+    #[test]
+    fn connecting_skips_the_clipboard_already_there_before_the_session_shows_connected() {
+        let service = service();
+        let (read, reads) = mpsc::channel();
+        let session = service.clone();
+        *service.clipboard.lock().unwrap() = clipboard::Watcher::with(
+            Box::new(move || {
+                let status = session.inner.try_lock().ok().map(|i| i.status.clone());
+                read.send(status).ok()?;
+                Some("copied before connecting".into())
+            }),
+            Box::new(|_| true),
+        );
+        service.inner.lock().unwrap().target = Some(target(None));
+
+        service.on_state(&json!({"type": "connected", "hostName": "Studio"}));
+
+        assert_eq!(reads.try_recv(), Ok(Some(ClientStatus::Idle)));
+        assert_eq!(service.state().status, connected());
+        assert_eq!(service.clipboard.lock().unwrap().changed(), None);
+    }
+
+    #[test]
+    fn a_local_clipboard_change_is_sent_with_the_clipboard_unlocked() {
+        let service = service();
+        service.inner.lock().unwrap().status = connected();
+        let (outcome, outcomes) = mpsc::channel();
+        let session = service.clone();
+        *service.clipboard.lock().unwrap() = clipboard::Watcher::with(
+            Box::new(move || {
+                let (session, outcome) = (session.clone(), outcome.clone());
+                let (locked, ready) = mpsc::channel();
+                std::thread::spawn(move || {
+                    let _inner = session.inner.lock().unwrap();
+                    locked.send(()).unwrap();
+                    let deadline = Instant::now() + Duration::from_secs(5);
+                    let mut unlocked = false;
+                    while !unlocked && Instant::now() < deadline {
+                        unlocked = session.clipboard.try_lock().is_ok();
+                        std::thread::yield_now();
+                    }
+                    outcome.send(unlocked).unwrap();
+                });
+                ready.recv().unwrap();
+                Some("copied here".into())
+            }),
+            Box::new(|_| true),
+        );
+
+        service.tick();
+
+        assert_eq!(outcomes.recv(), Ok(true));
+    }
 
     #[test]
     fn drops_only_older_keys_on_the_same_machine() {
