@@ -219,7 +219,7 @@ pub fn start(config: StreamConfig, sink: Arc<dyn StreamSink>) -> Result<Box<dyn 
     let wanted = config
         .display_id
         .and_then(|id| u32::try_from(id).ok())
-        .unwrap_or_else(|| CGMainDisplayID());
+        .unwrap_or_else(CGMainDisplayID);
     let target = displays
         .iter()
         .find(|candidate| candidate.display_id() == wanted)
