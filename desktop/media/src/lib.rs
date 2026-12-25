@@ -74,7 +74,7 @@ impl Default for StreamConfig {
     }
 }
 
-/// Even sides, as H.264's 4:2:0 subsampling needs.
+// external(H.264): 4:2:0 subsampling needs even sides.
 pub(crate) fn stream_size(width: u32, height: u32, max_long_edge: u32) -> (u32, u32) {
     let long_edge = width.max(height);
     let fit = |side: u32| {
@@ -96,7 +96,6 @@ pub struct StreamInfo {
     pub encoder: &'static str,
 }
 
-/// One H.264 access unit in Annex B form; keyframes carry SPS and PPS in band.
 #[derive(Debug, Clone)]
 pub struct EncodedFrame {
     pub data: Vec<u8>,
@@ -104,7 +103,6 @@ pub struct EncodedFrame {
     pub pts_us: u64,
 }
 
-/// One 20 ms Opus packet, 48 kHz stereo.
 #[derive(Debug, Clone)]
 pub struct AudioPacket {
     pub data: Vec<u8>,
@@ -112,24 +110,17 @@ pub struct AudioPacket {
 }
 
 pub trait StreamSink: Send + Sync {
-    /// False drops the captured frame before it is encoded, which keeps the
-    /// reference chain intact while the network catches up.
     fn should_encode(&self) -> bool;
     fn on_video(&self, frame: EncodedFrame);
     fn on_audio(&self, packet: AudioPacket);
     fn on_error(&self, error: MediaError);
-    /// Called with the pointer's first image and then on each change; never
-    /// on a platform that can't read the pointer's image.
     fn on_pointer(&self, _shape: PointerShape) {}
 }
 
-/// Dropping it stops capture and encoding.
 pub trait ScreenStream: Send {
     fn info(&self) -> &StreamInfo;
     fn request_keyframe(&self);
     fn set_bitrate(&self, bps: u32);
-    /// Whether the pointer is drawn into the picture. A platform that can't
-    /// change it mid-stream keeps drawing it.
     fn set_cursor(&self, _shown: bool) {}
 }
 
@@ -153,7 +144,6 @@ pub fn input_injector() -> Result<Box<dyn InputInjector>> {
     platform::input_injector()
 }
 
-/// Platforms without these gates report everything granted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Permissions {
     pub screen_recording: bool,

@@ -1,5 +1,5 @@
-//! Desktop Duplication leaves the cursor out and hands rotated outputs over in scanout orientation, so frames
-//! are turned upright and the cursor is drawn in before encoding.
+// external(Windows): Desktop Duplication leaves the cursor out and hands rotated outputs over in scanout
+// orientation, so frames are turned upright and the cursor is drawn in before encoding.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{mpsc, Arc};
@@ -751,7 +751,6 @@ fn draw_pointer(
     }
 }
 
-/// A pixel that inverts the screen has no colour of its own, so it comes out opaque black.
 fn straight_rgba(shape: &DuplicatedShape) -> (usize, usize, Vec<u8>) {
     let monochrome = shape.kind == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MONOCHROME.0;
     let masked = shape.kind == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MASKED_COLOR.0;

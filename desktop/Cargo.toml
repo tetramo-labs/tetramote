@@ -7,7 +7,7 @@ opt-level = 3
 lto = true
 codegen-units = 1
 
-# macOS 27's strip corrupts proc-macro and build-script dylibs ("mis-aligned LINKEDIT string pool"), so
-# host-side artifacts stay unstripped.
+# external(macOS): macOS 27's strip corrupts proc-macro and build-script dylibs ("mis-aligned LINKEDIT string
+# pool"), so host-side artifacts stay unstripped.
 [profile.release.build-override]
 strip = "none"

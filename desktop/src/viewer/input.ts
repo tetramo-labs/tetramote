@@ -59,7 +59,6 @@ export function createKeyHandler() {
 const LINE_PIXELS = 16
 const PAGE_PIXELS = 400
 
-/** Positive `dy` drags content down, the opposite sign of the DOM's `deltaY`. */
 export function scrollFromWheel(e: {deltaX: number; deltaY: number; deltaMode: number}): ViewerInput {
   const scale = e.deltaMode === 1 ? LINE_PIXELS : e.deltaMode === 2 ? PAGE_PIXELS : 1
   return {kind: "scroll", dx: -e.deltaX * scale, dy: -e.deltaY * scale}

@@ -1,5 +1,5 @@
-//! Every portal event is a D-Bus round trip, so one worker thread posts them in order while `handle` returns
-//! at once. Absolute motion is in the shared screen's logical pixels.
+// external(Linux): every portal event is a D-Bus round trip, so one worker thread posts them in order while
+// `handle` returns at once.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};

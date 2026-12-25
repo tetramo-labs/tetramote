@@ -33,7 +33,6 @@ pub struct EndpointConfig {
     pub local_only: bool,
 }
 
-/// `local_only` turns off relays and address lookup; tests dial direct addresses.
 pub async fn bind(config: &EndpointConfig) -> Result<Endpoint, String> {
     bind_with(config, vec![ALPN.to_vec()]).await
 }
@@ -68,8 +67,8 @@ pub async fn bind_with(config: &EndpointConfig, alpns: Vec<Vec<u8>>) -> Result<E
         .map_err(|e| format!("iroh endpoint bind failed: {e}"))
 }
 
-/// Races public resolvers instead of the system's nameservers, which go stale after a network change and stall every
-/// lookup. A custom relay keeps the system's, since its name may be private.
+// external(iroh): the system's nameservers go stale after a network change and stall every lookup, so public
+// resolvers race instead. A custom relay keeps the system's, since its name may be private.
 fn resolver(custom_relay: bool) -> DnsResolver {
     let builder = DnsResolver::builder().with_fallback_mode(FallbackMode::Eager);
     if custom_relay {
@@ -118,7 +117,6 @@ pub fn selected_path(conn: &Connection) -> Option<PathInfo> {
     })
 }
 
-/// Reports the selected path when it changes kind and every few seconds for RTT.
 pub async fn watch_path(conn: Connection, events: Events, extra: serde_json::Value) {
     let mut last_kind = None;
     let mut ticks = 0u32;

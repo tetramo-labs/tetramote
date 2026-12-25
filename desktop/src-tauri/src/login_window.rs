@@ -19,7 +19,8 @@ fn xml(s: &str) -> String {
         .replace('>', "&gt;")
 }
 
-/// Exits cleanly when Open at boot is off, and launchd only restarts a crash.
+// external(macOS): with `SuccessfulExit` false launchd restarts only a crash, so a clean exit turns Open at boot
+// off.
 pub fn plist(exe: &Path, config_dir: &Path) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>

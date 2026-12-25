@@ -54,7 +54,6 @@ function circle(x, y, radius, opacity) {
   ctx.stroke()
 }
 
-// Use the simulator's 440 × 956 point coordinate system inside the phone frame.
 function draw(time) {
   ctx.save()
   ctx.scale(canvas.width / phone.width, canvas.height / phone.height)

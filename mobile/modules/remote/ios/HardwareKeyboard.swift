@@ -1,6 +1,6 @@
 import GameController
 
-/// GameController sees every key the app gets, whatever has focus.
+// external(iOS): GameController sees every key the app gets, whatever has focus.
 final class HardwareKeyboard {
   static let shared = HardwareKeyboard()
 

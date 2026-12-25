@@ -175,6 +175,8 @@ mod mac {
         )
     }
 
+    /// # Safety
+    ///
     /// `base` must point at `rows` locked rows of `stride` bytes.
     unsafe fn paint<const N: usize>(
         base: *mut u8,

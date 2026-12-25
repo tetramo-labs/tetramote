@@ -1,5 +1,3 @@
-//! The pairing-links file the phone app also exports and imports; each app must read the other's files.
-
 use std::collections::BTreeMap;
 
 use serde_json::{json, Value};

@@ -1,4 +1,5 @@
-//! Without Accessibility macOS silently drops posted events, so records are refused with an error instead.
+// external(macOS): without Accessibility it silently drops posted events, so records are refused with an error
+// instead.
 
 use objc2_core_foundation::{CFRetained, CGPoint, CGRect};
 use objc2_core_graphics::{
@@ -38,8 +39,7 @@ pub enum Synth {
     },
 }
 
-/// Moves while a button is held must be drags, and sub-pixel scroll carries
-/// over to the next record until the gesture ends.
+// external(macOS): a move while a button is held must be posted as a drag.
 pub struct InputState {
     bounds: CGRect,
     held: [bool; 3],
@@ -184,7 +184,6 @@ impl InputState {
     }
 }
 
-/// UTF-16 chunks of at most `max` units that never split a surrogate pair.
 pub fn utf16_chunks(text: &str, max: usize) -> Vec<Vec<u16>> {
     let mut chunks = vec![Vec::new()];
     let mut buffer = [0u16; 2];
@@ -204,8 +203,8 @@ pub fn utf16_chunks(text: &str, max: usize) -> Vec<Vec<u16>> {
     chunks
 }
 
-/// Posts through a HID-state source, so modifier keys pressed through it apply
-/// to the mouse events that follow.
+// external(macOS): only a HID-state source makes modifier keys pressed through it apply to the mouse events that
+// follow.
 pub struct MacInjector {
     state: InputState,
     source: EventSource,

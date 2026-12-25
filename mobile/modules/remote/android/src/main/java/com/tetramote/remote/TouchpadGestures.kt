@@ -14,7 +14,8 @@ sealed interface MouseInput {
 
 data class Point(val x: Double, val y: Double)
 
-/** A captured touchpad reports raw fingers, so this redoes the system's pointing, scrolling and tap-to-click. */
+// external(Android): a captured touchpad reports raw fingers, without the system's pointing, scrolling and
+// tap-to-click.
 class TouchpadGestures {
     private class Gesture(val start: Long) {
         var mostFingers = 0

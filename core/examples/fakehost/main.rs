@@ -1,15 +1,3 @@
-//! A stand-in Mac for testing the phone app: streams an Annex B H.264 file
-//! (encoded with access unit delimiters) and optionally an Ogg Opus file of
-//! 20 ms packets over the real protocol, logs every event it receives as JSON
-//! lines, and answers clipboard and display requests.
-//!
-//! ffmpeg -f lavfi -i testsrc2=size=1280x800:rate=30 -t 10 -c:v libx264 -bf 0 -g 30 \
-//!   -x264-params aud=1:repeat-headers=1 -pix_fmt yuv420p -f h264 test.h264
-//! ffmpeg -f lavfi -i sine=frequency=440:sample_rate=48000 -ac 2 -t 10 -c:a libopus -b:a 128k \
-//!   -frame_duration 20 -application lowdelay test.ogg
-//! cargo run --release --example fakehost -- --h264 test.h264 --opus test.ogg --pairing-file /tmp/pair.txt
-//! (`--name` sets the computer name the phone shows; it defaults to Fake Mac.)
-
 mod ogg;
 
 use std::fs;

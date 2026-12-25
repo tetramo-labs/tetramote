@@ -1,5 +1,5 @@
-//! Compositors send frames only when the screen changes, so a keyframe requested on a still screen re-encodes
-//! the last frame. The encoder takes the newest frame, so a slow encode drops frames instead of stalling PipeWire.
+// external(Linux): compositors send frames only when the screen changes, so a keyframe requested on a still screen
+// re-encodes the last frame.
 
 use std::io::Cursor;
 use std::os::fd::OwnedFd;
@@ -450,8 +450,8 @@ fn pipewire_failed(e: impl std::fmt::Display) -> MediaError {
     ))
 }
 
-/// Packed 8-bit RGB layouts only, and no DMA-BUF modifiers, so compositors
-/// hand over frames in shared memory the CPU can read.
+// external(Linux): compositors hand frames over in shared memory the CPU can read only when no DMA-BUF modifiers
+// are offered.
 fn video_format(fps: u32) -> Result<Vec<u8>> {
     let object = pw::spa::pod::object!(
         SpaTypes::ObjectParamFormat,

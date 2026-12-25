@@ -183,8 +183,17 @@ nor the relays or n0's DNS address lookup ever see it. They see endpoint ids and
 ## Testing without hardware
 
 - `cargo run --release --example fakehost -- --h264 test.h264 --opus test.ogg --pairing-file /tmp/pair.txt`
-  streams a recorded clip to the phone and logs the input it receives. The example's header shows how to
-  make the clip with ffmpeg. To pair a simulator without scanning, launch the app with the URL:
+  streams a recorded clip to the phone and logs the input it receives; `--name` sets the computer name the phone
+  shows. The clip needs access unit delimiters and the sound 20 ms packets:
+
+  ```sh
+  ffmpeg -f lavfi -i testsrc2=size=1280x800:rate=30 -t 10 -c:v libx264 -bf 0 -g 30 \
+    -x264-params aud=1:repeat-headers=1 -pix_fmt yuv420p -f h264 test.h264
+  ffmpeg -f lavfi -i sine=frequency=440:sample_rate=48000 -ac 2 -t 10 -c:a libopus -b:a 128k \
+    -frame_duration 20 -application lowdelay test.ogg
+  ```
+
+  To pair a simulator without scanning, launch the app with the URL:
   `xcrun simctl launch <udid> com.tetramo.tetramote -TetramotePairURL "$(cat /tmp/pair.txt)"` (on Android, a
   `TetramotePairURL` string extra on the launch intent). `simctl openurl` with the link opens the browser
   client in Safari instead, which is how to test `web/` on a phone.

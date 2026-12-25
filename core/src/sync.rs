@@ -1,6 +1,3 @@
-//! Account sync: devices holding one account key keep one list of computers, exchanged directly over iroh with ALPN
-//! `tetramote/sync/1` as `PROTOCOL.md` describes; nothing is stored anywhere but on the devices.
-
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -16,8 +13,6 @@ const MAX_NAME: usize = 200;
 const TOMBSTONE_MS: u64 = 90 * 24 * 60 * 60 * 1000;
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-/// One saved computer. `removed` entries are kept for 90 days so a removal reaches every device instead of the
-/// computer coming back from one that still has it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Computer {
@@ -60,8 +55,6 @@ fn is_hex(s: &str, len: usize) -> bool {
     s.len() == len && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
-/// Per computer the newest change wins, ties resolving the same on every device; of two sharing a machine id only the
-/// newest stays. Drops invalid entries and removals older than 90 days; sorted by id.
 pub fn merge(local: &[Computer], incoming: &[Computer], now_ms: u64) -> Vec<Computer> {
     let mut by_id: BTreeMap<&str, &Computer> = BTreeMap::new();
     for c in local.iter().chain(incoming).filter(|c| c.valid()) {
@@ -101,15 +94,12 @@ pub fn merge(local: &[Computer], incoming: &[Computer], now_ms: u64) -> Vec<Comp
         .collect()
 }
 
-/// A computer's machine id: 16 hex characters derived one way from the OS's own id for the machine, so links and
-/// lists can tell a computer that got a new key from a different one without carrying the hardware id itself.
 pub fn machine_id(os_id: &str) -> Option<String> {
     let os_id = os_id.trim();
     (!os_id.is_empty())
         .then(|| hex_encode(&blake3::derive_key("tetramote machine id v1", os_id.as_bytes())[..8]))
 }
 
-/// An account key: 15 random bytes, written as 24 Crockford base32 characters in groups of four.
 pub fn format_key(bytes: &[u8; KEY_BYTES]) -> String {
     let mut bits = 0u32;
     let mut count = 0;
@@ -129,7 +119,6 @@ pub fn format_key(bytes: &[u8; KEY_BYTES]) -> String {
         .join("-")
 }
 
-/// Reads a key typed loosely: any case, with or without dashes or spaces, O for 0 and I or L for 1.
 pub fn parse_key(text: &str) -> Option<[u8; KEY_BYTES]> {
     let mut out = [0u8; KEY_BYTES];
     let mut bits = 0u32;
@@ -159,8 +148,6 @@ pub fn parse_key(text: &str) -> Option<[u8; KEY_BYTES]> {
     (digits == 24).then_some(out)
 }
 
-/// What a key unlocks. `account` names the account in a hello without revealing the key; `discovery` is the
-/// iroh secret key whose pkarr record lists computers in the account.
 #[derive(Clone)]
 pub struct AccountKeys {
     pub account: String,
@@ -209,7 +196,6 @@ enum Message {
     Rejected { reason: String },
 }
 
-/// Why an exchange ended without a list: `account` when the other side isn't in this account.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExchangeError {
     NotInAccount,
@@ -240,8 +226,6 @@ async fn receive<R: AsyncRead + Unpin>(r: &mut R) -> Result<Message, ExchangeErr
     serde_json::from_slice(&body).map_err(|e| ExchangeError::Failed(format!("bad message: {e}")))
 }
 
-/// The dialing side: proves the key, checks the other side's proof, merges its list into `local` and sends the
-/// result back. Returns the merged list.
 pub async fn dial<W, R>(
     w: &mut W,
     r: &mut R,
@@ -281,8 +265,6 @@ where
     Ok(merged)
 }
 
-/// The accepting side. `keys` is `None` when this device isn't in an account. `current` reads the device's list;
-/// the dialer's list comes back for the caller to merge and keep.
 pub async fn accept<W, R>(
     w: &mut W,
     r: &mut R,
@@ -331,7 +313,6 @@ where
     }
 }
 
-/// The discovery record's user data: up to three computer ids, the publisher first.
 pub fn discovery_data(own_id: &str, others: &[String]) -> String {
     std::iter::once(own_id)
         .chain(others.iter().map(String::as_str).filter(|id| *id != own_id))

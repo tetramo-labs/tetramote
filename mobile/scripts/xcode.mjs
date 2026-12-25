@@ -12,10 +12,8 @@ function compareVersions(a, b) {
   return 0
 }
 
-/**
- * iOS gives an app the iPhone Duo's full window, status rail included, only when it was linked against the iOS 27.1
- * SDK or later; an older SDK leaves it in a compatibility window beside the rail.
- */
+// external(iOS): it gives an app the iPhone Duo's full window, status rail included, only when it was linked
+// against the iOS 27.1 SDK or later; an older SDK leaves it in a compatibility window beside the rail.
 export async function selectNewestXcode() {
   if (process.env.DEVELOPER_DIR) return process.env.DEVELOPER_DIR
   const candidates = []

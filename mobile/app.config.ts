@@ -46,7 +46,8 @@ const OPTIONAL_FEATURES = [
   "android.hardware.wifi",
 ]
 
-/** Play limits an app to devices with every feature its manifest implies; pairing by link needs none of these. */
+// external(Google Play): Play hides an app from devices that lack a feature its manifest implies, and pairing by
+// link needs none of these.
 const withOptionalFeatures: ConfigPlugin = (config) =>
   withAndroidManifest(config, (mod) => {
     const manifest = mod.modResults.manifest
@@ -100,7 +101,7 @@ const version = require("./package.json").version as string
 const {runtimeVersion} = require("./runtime-version.json") as {runtimeVersion: string}
 const updateServer = require("./updates.json") as {url: string; appId: string}
 
-/** TETRAMOTE_BUILD_NUMBER replaces the commit count and must exceed every build the stores already have. */
+// external(App Store): an upload's build number must exceed every earlier one, as Google Play's versionCode must.
 function buildNumber(): number {
   const pinned = Number(process.env.TETRAMOTE_BUILD_NUMBER)
   if (Number.isInteger(pinned) && pinned > 0) return pinned

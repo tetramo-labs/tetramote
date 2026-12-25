@@ -11,7 +11,8 @@ use crate::{
     DisplayInfo, InputInjector, Permissions, Result, ScreenStream, StreamConfig, StreamSink,
 };
 
-/// The portal names its screens only once a session is approved, so until then this lists a placeholder.
+// external(Linux): the portal names its screens only once a session is approved, so until then this lists a
+// placeholder.
 pub fn displays() -> Result<Vec<DisplayInfo>> {
     Ok(portal::displays())
 }

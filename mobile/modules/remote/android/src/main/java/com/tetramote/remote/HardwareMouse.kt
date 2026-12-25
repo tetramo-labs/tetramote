@@ -11,10 +11,8 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import java.lang.ref.WeakReference
 
-/**
- * While the focused window holds pointer capture, Android delivers mouse and touchpad events as
- * SOURCE_MOUSE_RELATIVE or SOURCE_TOUCHPAD, never as touches. Main thread only, as View's pointer capture is.
- */
+// external(Android): while the focused window holds pointer capture, mouse and touchpad events arrive as
+// SOURCE_MOUSE_RELATIVE or SOURCE_TOUCHPAD, never as touches. Pointer capture is main thread only.
 object HardwareMouse : InputManager.InputDeviceListener {
     private const val FLUSH_MILLIS = 8L
     private const val ASSUMED_PAD_MM = 100.0

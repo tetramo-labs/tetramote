@@ -1,33 +1,38 @@
 #!/usr/bin/env bash
-#
-# Frees disk on a Tetramote runner host. setup-runner.sh installs it next to the
-# runners and schedules it with launchd (weekly, plus a half-hourly --auto run).
-#
-# Deletes only what is Tetramote's: the runners' own _work checkouts, Rust
-# target dirs inside them, Tetramote-* DerivedData and $RUNNER_BASE_DIR/derived-data.
-# Caches shared with the Glassly runners on the same Mac (bun, CocoaPods,
-# ~/Library/Caches, simulators, other DerivedData) are left to Glassly's cleanup.
-#
-# Tiers (Tier 2 includes Tier 1):
-#   1  _work checkouts untouched for 7 days, Tetramote-* DerivedData untouched
-#      for 7 days, cargo incremental dirs in the checkouts.
-#   2  all Tetramote-* DerivedData, $RUNNER_BASE_DIR/derived-data, and every
-#      core/, desktop/ and web/wasm/ target dir in the checkouts (the next
-#      build recompiles the Rust core and the iOS app from scratch).
-#
-# Defers (exit 0) while a Tetramote job or a local xcodebuild, cargo, rustc,
-# bun or pod install runs, unless --force. --auto picks the tier from free
-# space on /: nothing at AUTO_TIER1_GIB (40) or more, Tier 1 below it, Tier 2
-# below AUTO_TIER2_GIB (20), and it ignores running builds below EMERGENCY_GIB
-# (5), since a full disk kills them anyway.
-#
-# Logs to $RUNNER_BASE_DIR/runner-cleanup.log (default: this script's folder),
-# trimmed to its last 500 lines.
-#
-# Usage:
-#   runner-cleanup.sh [--tier 1|2|all] [--auto] [--dry-run] [--force]
 
 set -u
+
+usage() {
+  cat <<'EOF'
+Frees disk on a Tetramote runner host. setup-runner.sh installs it next to the
+runners and schedules it with launchd (weekly, plus a half-hourly --auto run).
+
+Deletes only what is Tetramote's: the runners' own _work checkouts, Rust
+target dirs inside them, Tetramote-* DerivedData and $RUNNER_BASE_DIR/derived-data.
+Caches shared with the Glassly runners on the same Mac (bun, CocoaPods,
+~/Library/Caches, simulators, other DerivedData) are left to Glassly's cleanup.
+
+Tiers (Tier 2 includes Tier 1):
+  1  _work checkouts untouched for 7 days, Tetramote-* DerivedData untouched
+     for 7 days, cargo incremental dirs in the checkouts.
+  2  all Tetramote-* DerivedData, $RUNNER_BASE_DIR/derived-data, and every
+     core/, desktop/ and web/wasm/ target dir in the checkouts (the next
+     build recompiles the Rust core and the iOS app from scratch).
+
+Defers (exit 0) while a Tetramote job or a local xcodebuild, cargo, rustc,
+bun or pod install runs, unless --force. --auto picks the tier from free
+space on /: nothing at AUTO_TIER1_GIB (40) or more, Tier 1 below it, Tier 2
+below AUTO_TIER2_GIB (20), and it ignores running builds below EMERGENCY_GIB
+(5), since a full disk kills them anyway.
+
+Logs to $RUNNER_BASE_DIR/runner-cleanup.log (default: this script's folder),
+trimmed to its last 500 lines.
+
+Usage:
+  runner-cleanup.sh [--tier 1|2|all] [--auto] [--dry-run] [--force]
+EOF
+}
+
 LC_ALL=C
 
 TIER="all"
@@ -45,7 +50,7 @@ while [[ $# -gt 0 ]]; do
     --dry-run) DRY_RUN=1; shift ;;
     --force) FORCE=1; shift ;;
     --auto) AUTO=1; shift ;;
-    -h|--help) sed -n '2,/^set -u/p' "$0" | sed 's/^# \{0,1\}//; $d'; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1 (see --help)" >&2; exit 2 ;;
   esac
 done

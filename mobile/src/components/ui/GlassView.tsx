@@ -12,7 +12,7 @@ interface Props extends ViewProps {
   tintColor?: string
 }
 
-/** Never clip a GlassView itself (it smears the rim and drops the shadow); clip an inner view. */
+// external(iOS): clipping a GlassView smears its rim and drops its shadow; clip an inner view.
 function GlassView({children, style, transparent, tintColor, ...props}: Props & Omit<GlassViewProps, "tintColor">) {
   const {theme} = useAppTheme()
   if (Platform.OS === "ios" && isLiquidGlassAvailable()) {

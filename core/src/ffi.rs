@@ -238,8 +238,6 @@ pub unsafe extern "C" fn tetra_endpoint_id(secret_key_hex: *const c_char) -> *mu
     }
 }
 
-/// The endpoint id an iroh ticket dials, or null when it isn't a ticket or id.
-///
 /// # Safety
 /// `ticket` must be null or a valid NUL-terminated string.
 #[no_mangle]
@@ -251,8 +249,6 @@ pub unsafe extern "C" fn tetra_ticket_endpoint_id(ticket: *const c_char) -> *mut
     }
 }
 
-/// Blocks until the endpoint is bound. Returns 0 and sets `error_out` on failure.
-///
 /// # Safety
 /// `config_json` must be null or a valid NUL-terminated string; `error_out`
 /// must be null or point to writable storage.
@@ -301,8 +297,6 @@ pub unsafe extern "C" fn tetra_host_send_control(id: u64, json: *const c_char) -
     })
 }
 
-/// Returns 0 when queued, 1 when dropped (force a keyframe next), -2 with no peer.
-///
 /// # Safety
 /// `data` must be null or point to `len` readable bytes.
 #[no_mangle]
@@ -394,8 +388,6 @@ pub extern "C" fn tetra_generate_account_key() -> *mut c_char {
     into_raw(generate_account_key())
 }
 
-/// The key from an account key or account link, written the standard way; null when it is neither.
-///
 /// # Safety
 /// `text` must be null or a valid NUL-terminated string.
 #[no_mangle]
@@ -417,9 +409,6 @@ pub unsafe extern "C" fn tetra_client_transfer(
     into_raw(guard(String::new(), || client_transfer(id, &request)))
 }
 
-/// Blocks for one sync round. `request_json` is `{"accountKey", "computers"}`; the result is JSON with
-/// `computers`, `reached` and `tried`, or `error`. Free it with `tetra_string_free`.
-///
 /// # Safety
 /// `request_json` must be null or a valid NUL-terminated string.
 #[no_mangle]
@@ -431,8 +420,6 @@ pub unsafe extern "C" fn tetra_client_sync(id: u64, request_json: *const c_char)
     ))
 }
 
-/// Returns null on timeout. The buffer's first byte is the event kind.
-///
 /// # Safety
 /// `len_out` must point to writable storage.
 #[no_mangle]

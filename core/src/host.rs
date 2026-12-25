@@ -114,8 +114,6 @@ impl Host {
         Ok(host)
     }
 
-    /// Joins the account `key` names with this computer's copy of its list, or leaves it with `None`. While in
-    /// one, this computer answers other devices' sync and keeps the account's discovery record listing it.
     pub fn set_account(&self, key: Option<&str>, computers: &[Computer]) {
         let keys = key.and_then(AccountKeys::from_text);
         let _runtime = net::runtime().enter();
@@ -143,15 +141,12 @@ impl Host {
         self.shared.sync.lock().unwrap().computers.clone()
     }
 
-    /// Folds this computer's own changes into the synced list and returns the result.
     pub fn merge_computers(&self, changes: &[Computer]) -> Vec<Computer> {
         let mut state = self.shared.sync.lock().unwrap();
         state.computers = sync::merge(&state.computers, changes, sync::now_ms());
         state.computers.clone()
     }
 
-    /// Syncs with every computer it can reach and reports the result as a `sync` state event. `None` outside an
-    /// account.
     pub async fn sync_round(&self) -> Option<Round> {
         let (keys, local) = {
             let state = self.shared.sync.lock().unwrap();
@@ -218,7 +213,6 @@ impl Host {
         }
     }
 
-    /// A new secret retires the old link: the guest it let in, if any, is disconnected.
     pub fn set_pairing_secret(&self, secret: Option<String>) {
         let secret = secret.filter(|s| !s.is_empty());
         let changed = {
@@ -242,8 +236,6 @@ impl Host {
         }
     }
 
-    /// A frame is dropped (and its sequence number still spent, so the phone
-    /// sees the gap) when too many are queued; the caller then forces a keyframe.
     pub fn send_video(&self, pts_us: u64, flags: u8, data: &[u8]) -> i32 {
         let Some(peer) = self.active() else {
             return SEND_NO_PEER;
@@ -564,8 +556,6 @@ async fn write_control(mut send: SendStream, mut rx: mpsc::UnboundedReceiver<Vec
     let _ = send.finish();
 }
 
-/// Each frame rides its own uni stream so a lost packet only stalls that frame.
-/// A keyframe makes every older frame useless, so their streams are reset.
 async fn send_video_frames(
     conn: Connection,
     mut rx: mpsc::UnboundedReceiver<Frame>,

@@ -16,7 +16,8 @@ export interface Layout {
   columnWidth: number
 }
 
-/** Sizes come from the window, never the device: an iPhone Duo resizes it on every open and close. */
+// external(iOS): an iPhone Duo resizes the window on every open and close, so sizes come from the window, never the
+// device.
 export function layoutFor(width: number, height: number, left: number, right: number, rail: RailSide | null): Layout {
   const insetLeft = Math.max(0, left)
   const insetRight = Math.max(0, right)

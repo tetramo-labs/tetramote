@@ -1,5 +1,4 @@
-//! Relaunches the app when Screen Recording or Accessibility comes on while it runs, since macOS applies a Screen
-//! Recording grant to a process only when it launches.
+// external(macOS): it applies a Screen Recording grant to a process only when it launches.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};

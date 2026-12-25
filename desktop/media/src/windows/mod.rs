@@ -46,8 +46,8 @@ pub fn request_screen_recording() {}
 
 pub fn request_accessibility() {}
 
-/// Duplication sizes, monitor rects and SendInput coordinates are physical pixels only once the process is
-/// per-monitor DPI aware; an app manifest that already set it makes this call fail harmlessly.
+// external(Windows): duplication sizes, monitor rects and SendInput coordinates are physical pixels only once the
+// process is per-monitor DPI aware; the call fails harmlessly when a manifest already set it.
 fn dpi_aware() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| unsafe {

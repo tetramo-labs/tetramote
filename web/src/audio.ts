@@ -18,7 +18,7 @@ export class AudioPipe {
     this.decoder.configure({codec: "opus", sampleRate: SAMPLE_RATE, numberOfChannels: CHANNELS})
   }
 
-  /** Browsers start audio only after a tap or click; call this from one. */
+  // external(browsers): they start audio only from a tap or click.
   resume() {
     void this.context.resume()
   }

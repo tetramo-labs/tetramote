@@ -549,8 +549,8 @@ impl ClientService {
         self.send_control(&json!({"t": "cursor", "shown": shown}));
     }
 
-    /// Binding the endpoint blocks and windows must not be created inside a
-    /// synchronous command, so connecting always runs on its own thread.
+    // external(Tauri): windows must not be created inside a synchronous command, and binding the endpoint blocks,
+    // so connecting runs on its own thread.
     fn spawn_begin(self: &Arc<Self>, target: Target) {
         let attempt = {
             let mut inner = self.inner.lock().unwrap();

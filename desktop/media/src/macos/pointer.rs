@@ -33,8 +33,7 @@ impl Pointer {
     }
 }
 
-/// The system pointer, whichever app set it. AppKit allows reading
-/// `currentSystemCursor` and drawing its image off the main thread.
+// external(macOS): AppKit allows reading `currentSystemCursor` and drawing its image off the main thread.
 #[allow(deprecated)]
 pub fn current() -> Option<Pointer> {
     autoreleasepool(|_| {

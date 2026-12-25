@@ -19,7 +19,7 @@ function pngWidth(base64: string): number | null {
 
 const clamp = (n: number, max: number) => Math.min(Math.max(0, n), max)
 
-/** Chromium, WebView2 and WebKit skip cursor images over 128×128 CSS px, so those get `default`. */
+// external(browsers): Chromium, WebView2 and WebKit skip cursor images over 128×128 CSS px.
 export function pointerCursor(
   pointer: RemotePointer | null,
   hidden: boolean,

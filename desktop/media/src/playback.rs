@@ -1,4 +1,4 @@
-//! The stream lives on its own thread because cpal streams are not `Send` everywhere.
+// external(cpal): its streams are not `Send` on every platform, so the stream lives on its own thread.
 
 use std::collections::VecDeque;
 use std::sync::mpsc;

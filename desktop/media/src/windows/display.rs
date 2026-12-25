@@ -1,4 +1,4 @@
-//! Display ids come from the GDI device name (`\\.\DISPLAY2` is 2), which survives re-enumeration.
+// external(Windows): the number in a GDI device name (`\\.\DISPLAY2` is 2) survives re-enumeration.
 
 use std::collections::HashMap;
 use std::mem::size_of;

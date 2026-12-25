@@ -1,5 +1,5 @@
-//! The checks never prompt before Tetramote has asked or tried to share. Root (the login-window host) can't see a
-//! user's grants through them, so it reports both as on and lets macOS refuse the capture itself.
+// external(macOS): root (the login-window host) can't see a user's grants through these checks, so it reports both
+// as on and lets macOS refuse the capture itself.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -25,8 +25,8 @@ fn is_root() -> bool {
     unsafe { libc::geteuid() == 0 }
 }
 
-/// `CGPreflightScreenCaptureAccess` keeps the answer the process launched with, so after Tetramote has asked, a
-/// ScreenCaptureKit listing shows a grant made since. Before then it could show macOS's prompt, so it isn't tried.
+// external(macOS): `CGPreflightScreenCaptureAccess` keeps the answer the process launched with. A ScreenCaptureKit
+// listing shows a grant made since, but it can also prompt, so it is tried only after Tetramote has asked.
 pub fn screen_recording() -> bool {
     is_root()
         || CGPreflightScreenCaptureAccess()

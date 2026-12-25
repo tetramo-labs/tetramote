@@ -1,40 +1,45 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016
-# Turns an Apple Silicon Mac into a GitHub Actions runner host for Tetramote:
-#
-#   GH_RUNNER_TOKEN=<token> scripts/runner/setup-runner.sh --runners 1
-#
-# Made to share a Mac (and its user) with the Glassly runners: everything lives
-# under $RUNNER_BASE_DIR (default ~/tetramote-runner), runners are named
-# tetramote-<host>-N, the cleanup jobs are com.tetramote.*, and the runners get
-# the newest Xcode through DEVELOPER_DIR in their .env, so xcode-select (which
-# Glassly's builds use) is never changed. System settings (pmset, the
-# limit.maxfiles daemon) are only written when missing or different, and sudo
-# is only asked for when one of them needs writing. Re-running is safe: it
-# reconciles the toolchain, the cleanup schedule and each runner's .env, and
-# skips runners that are already registered.
-#
-# Needs Xcode 27.1 or later in /Applications (the iPhone Duo build requires its
-# SDK) and Homebrew. Installs what is missing of: the Homebrew formulas below,
-# bun, rustup (stable, iOS and macOS targets), Maestro and the iOS 27.1+
-# simulator runtime.
-#
-# Env:
-#   GH_RUNNER_TOKEN  registration token, needed when a runner is not registered yet:
-#                    gh api -X POST repos/tetramo-labs/tetramote/actions/runners/registration-token --jq .token
-#   GH_RUNNER_URL    default https://github.com/tetramo-labs/tetramote
-#   RUNNER_BASE_DIR  default ~/tetramote-runner
-#   RUNNER_NAME      base name, default tetramote-<LocalHostName>; runners get -1, -2, ...
-#   RUNNER_LABELS    extra comma-separated labels
-#   RUNNER_VERSION   actions/runner version, default the latest release
-#   XCODE_APP        Xcode to use, default the newest /Applications/Xcode*.app
-#   RUNNER_ASC_PROFILE  asc profile the jobs use (ASC_PROFILE in .env), default tetramote-ci
-#
-# Flags:
-#   --runners N      runners to keep on this host, default the number already
-#                    registered here or 1; 0 skips runner registration.
 
 set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Turns an Apple Silicon Mac into a GitHub Actions runner host for Tetramote:
+
+  GH_RUNNER_TOKEN=<token> scripts/runner/setup-runner.sh --runners 1
+
+Made to share a Mac (and its user) with the Glassly runners: everything lives
+under $RUNNER_BASE_DIR (default ~/tetramote-runner), runners are named
+tetramote-<host>-N, the cleanup jobs are com.tetramote.*, and the runners get
+the newest Xcode through DEVELOPER_DIR in their .env, so xcode-select (which
+Glassly's builds use) is never changed. System settings (pmset, the
+limit.maxfiles daemon) are only written when missing or different, and sudo
+is only asked for when one of them needs writing. Re-running is safe: it
+reconciles the toolchain, the cleanup schedule and each runner's .env, and
+skips runners that are already registered.
+
+Needs Xcode 27.1 or later in /Applications (the iPhone Duo build requires its
+SDK) and Homebrew. Installs what is missing of: the Homebrew formulas below,
+bun, rustup (stable, iOS and macOS targets), Maestro and the iOS 27.1+
+simulator runtime.
+
+Env:
+  GH_RUNNER_TOKEN  registration token, needed when a runner is not registered yet:
+                   gh api -X POST repos/tetramo-labs/tetramote/actions/runners/registration-token --jq .token
+  GH_RUNNER_URL    default https://github.com/tetramo-labs/tetramote
+  RUNNER_BASE_DIR  default ~/tetramote-runner
+  RUNNER_NAME      base name, default tetramote-<LocalHostName>; runners get -1, -2, ...
+  RUNNER_LABELS    extra comma-separated labels
+  RUNNER_VERSION   actions/runner version, default the latest release
+  XCODE_APP        Xcode to use, default the newest /Applications/Xcode*.app
+  RUNNER_ASC_PROFILE  asc profile the jobs use (ASC_PROFILE in .env), default tetramote-ci
+
+Flags:
+  --runners N      runners to keep on this host, default the number already
+                   registered here or 1; 0 skips runner registration.
+EOF
+}
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -104,7 +109,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --runners) RUNNER_COUNT="${2:-}"; shift 2 ;;
     --runners=*) RUNNER_COUNT="${1#*=}"; shift ;;
-    -h|--help) sed -n '3,/^set -euo/p' "$0" | sed 's/^# \{0,1\}//; $d'; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) fail "Unknown argument: $1 (see --help)" ;;
   esac
 done

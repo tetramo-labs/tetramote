@@ -1,6 +1,3 @@
-//! The shared link `https://remote.tetramote.com/#id=…&secret=…&name=…&machine=…`, secret after `#` so no server sees
-//! it. Changing the format breaks every shared link; readers ignore unknown parameters, so `machine` is optional.
-
 pub const ORIGIN: &str = "https://remote.tetramote.com/";
 const HOST: &str = "remote.tetramote.com";
 const DEFAULT_NAME: &str = "Computer";
@@ -55,8 +52,6 @@ fn hex_of_len(s: &str, len: usize) -> Option<String> {
     (s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit())).then(|| s.to_ascii_lowercase())
 }
 
-/// `machine` is the computer's machine id (`sync::machine_id`), which tells a computer that got a new key apart
-/// from a different computer.
 pub fn make(endpoint_id: &str, secret: &str, name: &str, machine: Option<&str>) -> String {
     let machine = machine.map_or(String::new(), |m| format!("&machine={m}"));
     format!(
@@ -65,12 +60,10 @@ pub fn make(endpoint_id: &str, secret: &str, name: &str, machine: Option<&str>) 
     )
 }
 
-/// The link that carries an account key, `https://remote.tetramote.com/#account=XXXX-…`.
 pub fn make_account(key: &str) -> String {
     format!("{ORIGIN}#account={key}")
 }
 
-/// The key in an account link, or `text` itself when it isn't a link. Says nothing about whether it's a valid key.
 pub fn parse_account(text: &str) -> Option<String> {
     let text = text.trim();
     let rest = text
@@ -91,7 +84,6 @@ pub fn parse_account(text: &str) -> Option<String> {
         .filter(|k| !k.is_empty())
 }
 
-/// Accepts the link with or without its scheme or trailing slash; anything else is `None`.
 pub fn parse(text: &str) -> Option<Link> {
     let text = text.trim();
     let rest = text

@@ -8,8 +8,6 @@ pub struct PointerShape {
 }
 
 impl PointerShape {
-    /// `rgba` is straight (not premultiplied) and tightly packed; `None` when
-    /// it doesn't hold `width_px` by `height_px` pixels.
     pub fn from_rgba(
         width_px: u32,
         height_px: u32,

@@ -1,5 +1,5 @@
-//! Hardware MFTs are asynchronous: a frame goes in only after METransformNeedInput and output comes out after
-//! METransformHaveOutput, so the capture loop calls `poll` between frames.
+// external(Windows): hardware MFTs are asynchronous: a frame goes in only after METransformNeedInput and output
+// comes out after METransformHaveOutput, so the capture loop calls `poll` between frames.
 
 use std::mem::ManuallyDrop;
 use std::ops::Range;
@@ -277,8 +277,8 @@ impl HardwareEncoder {
         Ok(())
     }
 
-    /// Encoders differ on where SPS and PPS go: in band, in the output type,
-    /// or in a sample of their own. Keyframes leave here with them in band.
+    // external(Windows): encoders differ on where SPS and PPS go: in band, in the output type, or in a sample of
+    // their own.
     fn access_unit(&mut self, data: Vec<u8>, pts_us: u64) -> Option<EncodedFrame> {
         let (frame, carried) = with_parameter_sets(data, &self.parameter_sets);
         if let Some(sets) = carried {

@@ -1,6 +1,3 @@
-//! Account sync over iroh, shared by the native apps and the browser: one round dials every computer the list
-//! knows plus the ones the account's discovery record names, and merges what each sends back.
-
 use std::collections::BTreeSet;
 use std::str::FromStr;
 
@@ -17,7 +14,6 @@ const RESOLVE_TIMEOUT: Duration = Duration::from_secs(6);
 const EXCHANGE_TIMEOUT: Duration = Duration::from_secs(12);
 const CLOSE_WAIT: Duration = Duration::from_secs(3);
 
-/// `reached` lists the computers that answered as members of the account.
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Round {
@@ -30,7 +26,6 @@ pub fn discovery_id(keys: &AccountKeys) -> EndpointId {
     SecretKey::from_bytes(&keys.discovery).public()
 }
 
-/// The computers the account's discovery record lists; empty when there is none or it can't be read.
 pub async fn discover(endpoint: &Endpoint, keys: &AccountKeys) -> Vec<String> {
     let Ok(lookup) = PkarrResolver::n0_dns().into_address_lookup(endpoint) else {
         return Vec::new();
@@ -76,8 +71,6 @@ async fn exchange(
         .unwrap_or_else(|_| Err(ExchangeError::Failed("timed out".into())))
 }
 
-/// Dials every candidate at once, then once more to any that answered with a list other than the final one, so
-/// two computers that each held a change both end up with both.
 pub async fn round(
     endpoint: &Endpoint,
     keys: &AccountKeys,
@@ -134,7 +127,6 @@ pub async fn round(
     }
 }
 
-/// Answers one dialer on `conn`; returns its list once the exchange finishes.
 pub async fn answer(
     conn: &Connection,
     own_id: &str,

@@ -1,5 +1,5 @@
-//! screencapturekit's Swift bridge links `@rpath/libswift_Concurrency.dylib` and a dependency's build script
-//! can't give rpaths to the binaries that link it, so this adds them for this package's tests and examples.
+// external(screencapturekit): its Swift bridge links `@rpath/libswift_Concurrency.dylib`, and a dependency's build
+// script can't give rpaths to the binaries that link it.
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");

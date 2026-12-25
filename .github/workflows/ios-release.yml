@@ -1,7 +1,7 @@
 name: iOS release
 
-# Started by hand or by mobile-release.yml only: the repo is public, so nothing a pull request controls may reach the
-# self-hosted Mac.
+# external(GitHub Actions): a pull request's code would run on the self-hosted Mac, so only manual and reusable
+# triggers are allowed here.
 on:
   workflow_dispatch:
     inputs:

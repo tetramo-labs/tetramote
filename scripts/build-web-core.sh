@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Builds web/wasm into the committed web/src/core/, since Cloudflare Pages only runs Vite. ring is archived with
-# llvm-ar because Apple's ar drops wasm objects, and rebuilt every run because cc-rs misses a changed archiver.
 set -euo pipefail
 
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
@@ -16,6 +14,7 @@ if [[ "$want" != "$have" ]]; then
   exit 1
 fi
 
+# external(macOS): Apple's ar drops wasm objects, so ring is archived with llvm-ar.
 LLVM_AR="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-ar"
 if [[ ! -x "$LLVM_AR" ]]; then
   echo "llvm-ar is missing: rustup component add llvm-tools" >&2
@@ -24,6 +23,7 @@ fi
 export AR_wasm32_unknown_unknown="$LLVM_AR"
 
 cd "$CRATE"
+# external(cc-rs): it misses a changed archiver, so ring is rebuilt every run.
 cargo clean --release --target wasm32-unknown-unknown -p ring
 cargo build --release --locked --target wasm32-unknown-unknown
 rm -rf "$OUT"

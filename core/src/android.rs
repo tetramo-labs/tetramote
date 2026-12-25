@@ -26,8 +26,8 @@ fn started(env: &mut JNIEnv, result: Result<u64, String>) -> jstring {
     to_jstring(env, json.to_string())
 }
 
-/// iroh reads DNS servers and network interfaces through Android APIs, which
-/// need the app context registered with ndk-context before the first bind.
+// external(iroh): it reads DNS servers and network interfaces through Android APIs, which need the app context
+// registered with ndk-context before the first bind.
 #[no_mangle]
 pub extern "system" fn Java_com_tetramote_remote_TetraNative_init(
     env: JNIEnv,
@@ -137,7 +137,6 @@ pub extern "system" fn Java_com_tetramote_remote_TetraNative_clientSendInput(
     ffi::client_send_input(handle as u64, &bytes)
 }
 
-/// Returns null on timeout; the array's first byte is the event kind.
 #[no_mangle]
 pub extern "system" fn Java_com_tetramote_remote_TetraNative_nextEvent(
     env: JNIEnv,
@@ -183,7 +182,6 @@ pub extern "system" fn Java_com_tetramote_remote_TetraNative_normalizeAccountKey
     }
 }
 
-/// Blocks for one sync round; call it off the main thread.
 #[no_mangle]
 pub extern "system" fn Java_com_tetramote_remote_TetraNative_clientSync(
     mut env: JNIEnv,

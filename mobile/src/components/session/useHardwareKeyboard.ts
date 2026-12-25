@@ -7,7 +7,7 @@ import {flagsFor, REPEAT_AFTER_MS, REPEAT_EVERY_MS, type Modifier} from "@/servi
 import {sendInput} from "@/services/remote"
 import {useSetting} from "@/stores/settings"
 
-/** True once a connected hardware keyboard has sent a key: iOS can report a keyboard that isn't being used. */
+// external(iOS): it can report a keyboard that isn't being used, so one counts as connected once it has sent a key.
 export const useHardwareKeyboardStore = create<{connected: boolean}>()(() => ({connected: false}))
 
 export const useStickyModifiers = create<{
@@ -28,10 +28,8 @@ export const useStickyModifiers = create<{
   },
 }))
 
-/**
- * iOS's GameController keyboard reports only presses and releases, so held keys repeat here; Android repeats on its
- * own.
- */
+// external(iOS): GameController reports only presses and releases, so held keys repeat here; Android repeats on its
+// own.
 export function useHardwareKeyboard() {
   const [mode] = useSetting("hardware_keyboard")
   const modeRef = useRef(mode)

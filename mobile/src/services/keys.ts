@@ -105,7 +105,7 @@ export function shortcutFor(char: string, modifiers: Iterable<Modifier>): InputE
   return keyPress(code, flagsFor(modifiers) | shift)
 }
 
-/** The system app switcher commits the selection on modifier release. */
+// external(macOS): the app switcher commits its selection when the modifier is released.
 function chord(modifier: number, flags: number, key: number): InputEvent[] {
   return [
     {kind: "key", keyCode: modifier, down: true, flags},
@@ -116,7 +116,6 @@ function chord(modifier: number, flags: number, key: number): InputEvent[] {
 
 type WindowShortcut = {key: "allWindows" | "switchApp" | "nextWindow"; events: InputEvent[]}
 
-/** Hosts predating the tools message don't report a platform or send an app list. */
 export function windowShortcuts(
   platform: "macos" | "windows" | "linux" | undefined,
   hasApps: boolean,

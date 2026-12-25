@@ -1,7 +1,7 @@
 name: Release desktop
 
-# Manual only: the repo is public, so nothing a pull request controls may reach the Mac. Linux builds on 24.04,
-# whose headers the pipewire crate needs, so released Linux builds need glibc 2.39+.
+# external(GitHub Actions): a pull request's code would run on the self-hosted Mac, so only manual and reusable
+# triggers are allowed here.
 on:
   workflow_dispatch:
     inputs:
@@ -175,6 +175,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # external(PipeWire): its crate needs the headers of Ubuntu 24.04, so released Linux builds need glibc 2.39
+        # or later.
         platform: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.platform }}
     steps:

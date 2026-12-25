@@ -15,8 +15,8 @@ const ENCODER_OPTION_BITRATE: c_int = 5;
 const ENCODER_OPTION_MAX_BITRATE: c_int = 6;
 const SPATIAL_LAYER_ALL: c_int = 4;
 
-/// openh264's `SBitrateInfo`; the layout and the option ids above must match
-/// codec_app_def.h, which the `openh264` crate doesn't re-export.
+// external(openh264): the layout and the option ids above must match codec_app_def.h, which the crate doesn't
+// re-export.
 #[repr(C)]
 struct BitrateInfo {
     layer: c_int,
@@ -60,7 +60,7 @@ impl SoftwareEncoder {
         })
     }
 
-    /// `None` when openh264 skipped the frame to hold its bitrate.
+    // external(openh264): it skips frames to hold its bitrate; a skipped one is `None`.
     pub fn encode_bgra(
         &mut self,
         bgra: &[u8],
@@ -180,8 +180,6 @@ fn create(bitrate_bps: u32, fps: u32) -> Result<Box<Encoder>> {
         })
 }
 
-/// BGRA to 4:2:0 (I420, or NV12 when `nv12`) in BT.709 limited range, the
-/// colour space every encoder here declares in its SPS.
 pub(crate) fn bgra_to_yuv420(
     bgra: &[u8],
     width: usize,

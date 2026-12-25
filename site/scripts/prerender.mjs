@@ -1,4 +1,3 @@
-/** Renders in Node, so components must render without `window` outside effects. */
 import {readFile, writeFile} from "node:fs/promises"
 
 import {createElement, StrictMode} from "react"

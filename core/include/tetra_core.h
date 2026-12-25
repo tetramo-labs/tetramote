@@ -2,9 +2,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Strings returned by these functions are freed with tetra_string_free and
-// event buffers with tetra_bytes_free. Handles are never 0.
-
 char *tetra_generate_secret_key(void);
 char *tetra_endpoint_id(const char *secret_key_hex);
 char *tetra_ticket_endpoint_id(const char *ticket);

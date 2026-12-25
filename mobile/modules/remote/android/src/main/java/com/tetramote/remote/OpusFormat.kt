@@ -3,10 +3,8 @@ package com.tetramote.remote
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * MediaCodec's Opus decoder needs csd-0..2: an RFC 7845 OpusHead, then pre-skip and seek pre-roll as little-endian
- * nanoseconds.
- */
+// external(Android): MediaCodec's Opus decoder needs csd-0..2: an RFC 7845 OpusHead, then pre-skip and seek
+// pre-roll as little-endian nanoseconds.
 object OpusFormat {
     const val SAMPLE_RATE = 48_000
     const val CHANNELS = 2

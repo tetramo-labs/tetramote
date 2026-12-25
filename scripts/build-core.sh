@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# More parallel rustc jobs than this corrupt freshly built proc-macro dylibs
-# under the macOS 27 linker ("mis-aligned LINKEDIT string pool").
+# external(macOS): more parallel rustc jobs than this corrupt freshly built proc-macro dylibs under the macOS 27
+# linker ("mis-aligned LINKEDIT string pool").
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

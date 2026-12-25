@@ -97,7 +97,6 @@ export interface ConnectRequest {
   stream?: StreamPrefs
 }
 
-/** A hardware keyboard key: a HID usage on iOS, or an Android key code with the character the layout makes of it. */
 export interface HardwareKeyEvent {
   usage?: number
   code?: number
@@ -105,10 +104,6 @@ export interface HardwareKeyEvent {
   down: boolean
 }
 
-/**
- * A hardware mouse or trackpad, summed over at most 8 ms: motion in counts with y down, buttons 0 left, 1 right and
- * 2 middle, and scroll in wheel notches, dy toward the end of the page and dx toward the right.
- */
 export type HardwareMouseEvent =
   | {type: "move"; dx: number; dy: number}
   | {type: "button"; button: 0 | 1 | 2; down: boolean}

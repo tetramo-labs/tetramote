@@ -189,8 +189,7 @@ fn scale_of(display: &DisplayInfo) -> f64 {
     }
 }
 
-/// Positive wire `dy` drags content down, a positive Windows wheel; positive `dx` drags content right, a
-/// negative horizontal wheel.
+// external(Windows): a positive vertical wheel drags content down, but a positive horizontal wheel drags it left.
 #[derive(Default)]
 struct Wheel {
     remainder: (f32, f32),
@@ -205,8 +204,8 @@ impl Wheel {
     }
 }
 
-/// A pixel offset into SendInput's 0..=65535 virtual-desk range, aimed at
-/// the pixel's centre so rounding either way lands on it.
+// external(Windows): SendInput takes absolute positions as 0..=65535 across the virtual desk; aiming at the pixel's
+// centre makes rounding either way land on it.
 fn normalize(offset: i32, extent: i32) -> i32 {
     (((2 * offset as i64 + 1) * 65_536) / (2 * extent.max(1) as i64)).clamp(0, 65_535) as i32
 }

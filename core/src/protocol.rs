@@ -69,8 +69,6 @@ pub fn encode_audio_datagram(seq: u32, pts_us: u64, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Returns the datagram minus its type byte (`seq`, `pts`, payload), the layout
-/// of an `EVENT_AUDIO` event body.
 pub fn audio_event_body(datagram: &[u8]) -> Option<&[u8]> {
     match datagram.split_first() {
         Some((&DATAGRAM_AUDIO, rest)) if rest.len() >= AUDIO_HEADER_LEN => Some(rest),
@@ -91,8 +89,6 @@ pub async fn write_message<W: AsyncWrite + Unpin>(w: &mut W, body: &[u8]) -> std
     w.write_all(&frame).await
 }
 
-/// Reads one length-prefixed control message; `None` when the stream ended
-/// cleanly between messages.
 pub async fn read_message<R: AsyncRead + Unpin>(r: &mut R) -> std::io::Result<Option<Vec<u8>>> {
     let mut len = [0u8; 4];
     match r.read_exact(&mut len).await {
@@ -112,7 +108,6 @@ pub async fn read_message<R: AsyncRead + Unpin>(r: &mut R) -> std::io::Result<Op
     Ok(Some(body))
 }
 
-/// Reads one input record (`type` byte plus payload, without its length).
 pub async fn read_input_record<R: AsyncRead + Unpin>(
     r: &mut R,
 ) -> std::io::Result<Option<Vec<u8>>> {
@@ -148,7 +143,6 @@ pub struct Hello {
     pub stream: Option<serde_json::Value>,
 }
 
-/// `Paired` trusts the device from then on; `Guest` admits it for this connection only, until the link changes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Auth {
     Trusted,
@@ -195,8 +189,6 @@ pub(crate) fn constant_time_eq(a: &str, b: &str) -> bool {
     a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-/// Decides which received frames the decoder may see. H.264 P-frames reference the previous frame, so after any gap
-/// everything up to the next keyframe is dropped and a keyframe is requested, at most once per `retry`.
 #[derive(Debug)]
 pub struct FrameGate {
     expected: Option<u32>,

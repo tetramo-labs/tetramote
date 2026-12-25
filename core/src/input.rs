@@ -1,6 +1,3 @@
-//! Input records as PROTOCOL.md lays them out. Key codes and modifier flags are macOS virtual key codes and
-//! CGEventFlags on the wire whatever the host OS; a host on another OS maps them to its own.
-
 pub const FLAG_SHIFT: u32 = 0x20000;
 pub const FLAG_CONTROL: u32 = 0x40000;
 pub const FLAG_OPTION: u32 = 0x80000;
@@ -47,7 +44,6 @@ pub enum InputRecord {
 }
 
 impl InputRecord {
-    /// One record without its length prefix: type byte, then the payload.
     pub fn parse(record: &[u8]) -> Option<Self> {
         let (&kind, p) = record.split_first()?;
         let f = |at: usize| -> Option<f32> {
@@ -82,7 +78,6 @@ impl InputRecord {
         }
     }
 
-    /// The record with its `u16` length prefix, ready for the input stream.
     pub fn encode(&self) -> Vec<u8> {
         let mut body = Vec::with_capacity(16);
         match self {

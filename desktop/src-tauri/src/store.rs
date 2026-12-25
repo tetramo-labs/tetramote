@@ -37,8 +37,8 @@ struct Secret {
     create: fn() -> String,
 }
 
-/// What the login-window host needs and can't read from the locked login keychain. The app writes it, readable
-/// only by this user and root, while Open at boot is on.
+// external(macOS): the login keychain is locked at the login window, so the host there reads these from a file only
+// this user and root can open.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct LoginWindowSecrets {

@@ -1,5 +1,4 @@
-//! Displays from CoreGraphics, which answers without a Screen Recording grant.
-//! Names come from NSScreen, which AppKit only serves on the main thread.
+// external(macOS): CoreGraphics lists displays without a Screen Recording grant, but only NSScreen has their names.
 
 use std::collections::HashMap;
 use std::sync::mpsc;
@@ -71,8 +70,8 @@ fn info(id: CGDirectDisplayID, names: &HashMap<CGDirectDisplayID, String>) -> Di
     }
 }
 
-/// Waits at most `NAME_WAIT` for the main thread, so a caller that blocks the
-/// main thread gets numbered names instead of a deadlock.
+// external(macOS): AppKit serves NSScreen on the main thread only, so a caller that blocks the main thread gets
+// numbered names after `NAME_WAIT` instead of a deadlock.
 fn screen_names() -> HashMap<CGDirectDisplayID, String> {
     if let Some(mtm) = MainThreadMarker::new() {
         return names_on_main(mtm);

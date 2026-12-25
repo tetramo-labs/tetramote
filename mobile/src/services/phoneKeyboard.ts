@@ -44,7 +44,6 @@ const rows = {
 
 const columns = rows.ABC[0].length
 
-// Six key rows share five gaps. The keyboard background adds half a gap below the space bar.
 export function phoneKeyRows(height: number, spacing: number) {
   const gap = Math.min(spacing, Math.max(0, height / 24))
   const topRow = Math.max(32, (height - 5.5 * gap) / 6)

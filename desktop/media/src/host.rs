@@ -74,8 +74,6 @@ pub fn command_to_control(mac: u16) -> u16 {
     }
 }
 
-/// Wire key records carry their modifiers as CGEventFlags, which no other OS reads, so this presses the
-/// missing modifiers around the key and releases them after it.
 #[derive(Default)]
 pub struct KeyPresser {
     held: Vec<u16>,
@@ -132,8 +130,8 @@ impl KeyPresser {
     }
 }
 
-/// Windows and Linux count double clicks from timing alone, so a wire click count the OS would miss (the
-/// taps crossed the network too far apart) needs extra clicks posted right before the press.
+// external(Windows): it counts double clicks from timing alone, as Linux does, so clicks the network spread too far
+// apart need extra ones posted right before the press.
 pub struct ClickTimer {
     interval: Duration,
     last: Option<(u8, Instant, u8)>,
@@ -162,7 +160,7 @@ impl ClickTimer {
     }
 }
 
-/// A gap in the input restarts the timeline, since Windows loopback goes quiet when nothing plays.
+// external(Windows): loopback capture goes quiet when nothing plays, so a gap in the input restarts the timeline.
 pub struct AudioPacketizer {
     encoder: OpusEncoder,
     rate: u32,

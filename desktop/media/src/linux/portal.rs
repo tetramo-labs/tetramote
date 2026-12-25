@@ -1,5 +1,5 @@
-//! Absolute pointer motion names a screencast stream, so capture and input must share one portal session.
-//! Portal calls run on a private tokio runtime because zbus needs one, whatever the caller runs on.
+// external(Linux): the portal's absolute pointer motion names a screencast stream, so capture and input must share
+// one session.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -35,7 +35,6 @@ static CURRENT: Mutex<Weak<Portal>> = Mutex::new(Weak::new());
 static OPENING: Mutex<()> = Mutex::new(());
 
 impl Portal {
-    /// A new session shows the portal's dialog and blocks until the user answers it.
     pub fn shared() -> Result<Arc<Portal>> {
         let _opening = OPENING.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(portal) = Self::current() {
@@ -163,8 +162,7 @@ pub fn runtime() -> Result<&'static Runtime> {
         })
 }
 
-/// Runs `future` on the portal runtime and waits for it from any thread,
-/// including one that is itself inside a tokio runtime.
+// external(zbus): it needs a tokio runtime, whatever the caller runs on.
 pub fn run<F, T>(future: F) -> Result<T>
 where
     F: Future<Output = T> + Send + 'static,

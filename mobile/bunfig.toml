@@ -1,5 +1,5 @@
 [install]
-# Metro and CocoaPods autolinking expect a hoisted install.
+# external(Metro): it and CocoaPods autolinking expect a hoisted install.
 linker = "hoisted"
 minimumReleaseAge = 604800
 minimumReleaseAgeExcludes = ["@tetramote/remote"]

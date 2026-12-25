@@ -1,6 +1,3 @@
-//! Tetramote's transport: the Mac host and the phone each hold one handle and
-//! drain its events with `tetra_next_event` from a thread of their own.
-
 #[cfg(feature = "native")]
 pub mod client;
 #[cfg(feature = "native")]

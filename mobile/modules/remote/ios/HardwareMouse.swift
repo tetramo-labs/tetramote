@@ -2,8 +2,8 @@ import GameController
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
-/// GameController sees an iPhone's mouse only while AssistiveTouch is on and drops repeated wheel notches, so scroll
-/// comes from UIKit.
+// external(iOS): GameController sees an iPhone's mouse only while AssistiveTouch is on and drops repeated wheel
+// notches, so scroll comes from UIKit.
 final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
   static let shared = HardwareMouse()
 
@@ -79,7 +79,7 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
     wheel = (0, 0)
   }
 
-  /// GameController's y runs up.
+  // external(iOS): GameController's y runs up.
   private func bind(_ mouse: GCMouse?) {
     guard let input = mouse?.mouseInput else { return }
     input.mouseMovedHandler = { [weak self] _, dx, dy in
@@ -97,8 +97,8 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
     }
   }
 
-  /// UIKit moves content up for a scroll toward the end, 3 points a wheel notch (measured on the iOS 27.1 simulator); a
-  /// trackpad's points become lines of 48, the finger travel JS scrolls a line by, so it scrolls one to one.
+  // external(iOS): UIKit moves content up for a scroll toward the end, 3 points a wheel notch (measured on the iOS
+  // 27.1 simulator). A trackpad's points become lines of 48, the finger travel JS scrolls a line by.
   @objc private func scrolled(_ pan: UIPanGestureRecognizer) {
     let travel = pan.translation(in: pan.view)
     let last = pan.state == .began ? .zero : lastTravel[pan] ?? .zero
@@ -110,7 +110,8 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
     queueFlush()
   }
 
-  /// AssistiveTouch makes an iPhone mouse's left click a touch, which GameController then reports late or never.
+  // external(iOS): AssistiveTouch makes an iPhone mouse's left click a touch, which GameController then reports
+  // late or never.
   private func touchClick(_ down: Bool) {
     leftFromTouches = true
     flush()
@@ -152,8 +153,8 @@ final class HardwareMouse: NSObject, UIGestureRecognizerDelegate {
   }
 }
 
-/// AssistiveTouch's clicks are touches with zero majorRadiusTolerance, which a finger never has. Fails once it holds
-/// no click, since React Native's touch handler waits for every window gesture to fail.
+// external(iOS): AssistiveTouch's clicks are touches with zero majorRadiusTolerance, which a finger never has. This
+// fails once it holds no click, since React Native's touch handler waits for every window gesture to fail.
 private final class ClickTouches: UIGestureRecognizer {
   var claims: () -> Bool = { false }
   var press: (Bool) -> Void = { _ in }

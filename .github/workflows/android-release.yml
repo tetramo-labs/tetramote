@@ -1,7 +1,7 @@
 name: Android release
 
-# Started by hand or by mobile-release.yml only: the repo is public, so nothing a pull request controls may reach the
-# self-hosted Mac. The upload key lives in the job's temp folder only while the job runs.
+# external(GitHub Actions): a pull request's code would run on the self-hosted Mac, so only manual and reusable
+# triggers are allowed here.
 on:
   workflow_dispatch:
     inputs:

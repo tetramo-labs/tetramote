@@ -362,7 +362,7 @@ pub fn login_window_get(state: State<AppState>) -> bool {
     }
 }
 
-/// Runs off the main thread, since macOS's password prompt blocks until it's answered.
+// external(macOS): its password prompt blocks until it is answered, so this stays off the main thread.
 #[tauri::command(async)]
 pub fn login_window_set(state: State<AppState>, enabled: bool) -> Result<bool, String> {
     #[cfg(target_os = "macos")]

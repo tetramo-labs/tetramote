@@ -63,8 +63,7 @@ impl OpusDecoder {
         })
     }
 
-    /// Interleaved stereo f32 for one packet; `None` conceals one lost 20 ms
-    /// packet (concealment fills whatever buffer it gets, so it gets one frame).
+    // external(libopus): concealment fills whatever buffer it gets, so a lost packet gets one 20 ms frame.
     pub fn decode(&mut self, packet: Option<&[u8]>) -> Result<Vec<f32>> {
         let capacity = if packet.is_some() { 6 } else { 1 };
         let mut out = vec![0f32; OPUS_FRAME_SAMPLES * OPUS_CHANNELS * capacity];

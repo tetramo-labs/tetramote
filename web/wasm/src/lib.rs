@@ -1,4 +1,4 @@
-//! Browsers have no UDP, so the browser end of a session joins through iroh relays only.
+// external(browsers): they have no UDP, so this end of a session joins through iroh relays only.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -33,7 +33,8 @@ mod keymap;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const KEYFRAME_RETRY: Duration = Duration::from_millis(300);
 
-/// n0's relay URLs end in a dot, and Safari refuses HTTPS and WebSocket connections to such host names.
+// external(Safari): it refuses HTTPS and WebSocket connections to host names that end in a dot, as n0's relay URLs
+// do.
 fn dotless(url: &RelayUrl) -> RelayUrl {
     let mut url = (**url).clone();
     let host = url.host_str().map(|h| h.trim_end_matches('.').to_string());
@@ -85,7 +86,6 @@ impl<B: AddressLookupBuilder> AddressLookupBuilder for DotlessLookupBuilder<B> {
     }
 }
 
-/// The key in an account key or account link, written the standard way; undefined when it's neither.
 #[wasm_bindgen]
 pub fn normalize_account_key(text: &str) -> Option<String> {
     tetra_core::link::parse_account(text)
@@ -135,7 +135,6 @@ pub struct Session {
 
 #[wasm_bindgen]
 impl Session {
-    /// Binds an endpoint with a fresh key for this page; `on_event` receives one `Uint8Array` per event.
     pub async fn start(on_event: js_sys::Function) -> Result<Session, JsError> {
         let relays: Vec<RelayUrl> = iroh::defaults::prod::default_relay_map().urls();
         let endpoint = Endpoint::builder(presets::Minimal)
@@ -156,8 +155,6 @@ impl Session {
         })
     }
 
-    /// Replaces any current session. Progress arrives as `connecting`, `connected`, `path`, `rejected` and
-    /// `disconnected` state events. `stream` is `hello`'s `stream` object as JSON.
     pub fn connect(
         &self,
         endpoint_id: String,
@@ -211,8 +208,6 @@ impl Session {
             .is_some_and(|l| l.input_tx.send(records.to_vec()).is_ok())
     }
 
-    /// One account sync round from `computers` (the synced list as JSON). Resolves to `{computers, reached, tried}`
-    /// as JSON.
     pub fn sync(&self, account_key: String, computers: String) -> js_sys::Promise {
         let endpoint = self.inner.endpoint.clone();
         future_to_promise(async move {
@@ -230,7 +225,6 @@ impl Session {
         })
     }
 
-    /// Ends any session and shuts the endpoint down, closing its relay connections.
     pub fn close(&self) {
         self.disconnect();
         let endpoint = self.inner.endpoint.clone();
@@ -457,13 +451,11 @@ async fn read_audio(conn: Connection, events: Events) {
     }
 }
 
-/// The macOS virtual key code the wire carries for a DOM `KeyboardEvent.code`, from the desktop app's key table.
 #[wasm_bindgen]
 pub fn mac_key_code(dom_code: &str) -> Option<u16> {
     keymap::mac_key_code(dom_code)
 }
 
-/// Sends iroh's logs at `level` (`error` to `trace`) to the browser console, for diagnosing a connection.
 #[wasm_bindgen]
 pub fn enable_logs(level: &str) {
     let level = tracing::Level::from_str(level).unwrap_or(tracing::Level::INFO);

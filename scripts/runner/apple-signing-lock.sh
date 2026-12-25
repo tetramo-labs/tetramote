@@ -1,6 +1,6 @@
 #!/bin/bash
-# Job hook of every self-hosted Mac runner: `apple-signing` jobs share one machine-wide lock, as codesign fails with
-# errSecInternalComponent when two jobs swap keychains at once. Services can't use gh's keychain, hence the token file.
+# external(macOS): codesign fails with errSecInternalComponent when two jobs on one Mac swap keychains at once, so
+# signing jobs share a lock.
 set -uo pipefail
 
 LOCK="$HOME/.ci-locks/apple-signing"
@@ -8,6 +8,7 @@ LABEL="apple-signing"
 MAX_WAIT=$((3 * 3600))
 MAX_AGE=$((6 * 3600))
 GH=/opt/homebrew/bin/gh
+# external(macOS): a runner service can't read gh's login from the keychain.
 TOKEN_FILE="$HOME/.ci/github-token"
 [[ -r "$TOKEN_FILE" ]] && GH_TOKEN="$(tr -d '[:space:]' <"$TOKEN_FILE")" && export GH_TOKEN
 ERRORS="$(mktemp -t apple-signing-lock)"

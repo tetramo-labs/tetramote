@@ -225,7 +225,7 @@ async function duoctl(udid, ...args) {
   return out.stdout
 }
 
-/** duoctl rotate does not always take on the first try, so it repeats until the state reports the orientation. */
+// external(iOS): `duoctl rotate` does not always take on the first try.
 async function setPosture(udid, [hinge, orientation]) {
   await duoctl(udid, hinge)
   await sleep(1000)

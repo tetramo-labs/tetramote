@@ -1,5 +1,4 @@
 #!/usr/bin/env zx
-// Signing comes from asc (`asc doctor`), not an Xcode account: the distribution key must be in a keychain.
 import {existsSync} from "node:fs"
 
 import {$, argv, cd, fs, os, path} from "zx"
@@ -79,7 +78,7 @@ async function installAppStoreProfile() {
   )
 }
 
-/** Manual signing rejects Xcode-managed profiles, so those return null. */
+// external(Xcode): manual signing rejects the profiles Xcode manages, so those return null.
 async function installProfile(id, signingDir) {
   const file = path.join(signingDir, `${id}.mobileprovision`)
   await $`asc profiles download --id ${id} --output ${file}`.quiet()
@@ -94,7 +93,8 @@ async function installProfile(id, signingDir) {
   return name
 }
 
-/** Rubygems lookup for xcodeproj: Homebrew's pod wrapper keeps it in a private GEM_HOME, rbenv's in the active Ruby. */
+// external(Homebrew): its pod wrapper keeps xcodeproj in a private GEM_HOME, while rbenv's pod has it in the active
+// Ruby.
 async function rubyEnv() {
   const pod = (await $({nothrow: true, quiet: true})`command -v pod`).stdout.trim()
   const wrapper = pod ? await fs.readFile(pod, "utf8").catch(() => "") : ""
@@ -102,10 +102,8 @@ async function rubyEnv() {
   return gemHome ? {...process.env, GEM_HOME: gemHome} : process.env
 }
 
-/**
- * Pods targets reject a provisioning profile, so it goes on the app target's Release configuration instead of the
- * xcodebuild command line.
- */
+// external(CocoaPods): Pods targets reject a provisioning profile, so it goes on the app target's Release
+// configuration, not the xcodebuild command line.
 async function withAppTargetSigning(profileName, run) {
   const pristine = await fs.readFile(pbxproj)
   try {

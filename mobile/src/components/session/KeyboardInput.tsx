@@ -38,10 +38,8 @@ function AboveRail({children}: {children: ReactNode}) {
   return Platform.OS === "ios" ? <FullWindowOverlay>{children}</FullWindowOverlay> : children
 }
 
-/**
- * iOS hides the system keyboard the moment the field focuses with a hardware keyboard attached, so only Android
- * blurs the field when its keyboard hides.
- */
+// external(iOS): it hides the system keyboard the moment the field focuses with a hardware keyboard attached, so
+// only Android blurs the field when its keyboard hides.
 export const KeyboardInput = forwardRef<KeyboardHandle, {dockTop?: number | null}>(function KeyboardInput(
   {dockTop},
   ref,

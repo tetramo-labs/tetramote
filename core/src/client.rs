@@ -92,8 +92,6 @@ impl Client {
         Ok(crate::sync_net::round(&self.shared.endpoint, &keys, local, crate::sync::now_ms).await)
     }
 
-    /// Replaces any current session. Progress arrives as `connecting`,
-    /// `connected`, `rejected` and `disconnected` state events.
     pub fn connect(&self, request: ConnectRequest) {
         self.start_session(request, None)
     }
@@ -328,7 +326,6 @@ async fn run_session(
     Ok(())
 }
 
-/// Streams are read in the order the host opened them, which is frame order.
 async fn read_video(conn: Connection, events: Events, control_tx: mpsc::UnboundedSender<Vec<u8>>) {
     let mut gate = FrameGate::new(KEYFRAME_RETRY);
     let request_keyframe = || {

@@ -95,8 +95,8 @@ impl VideoEncoder {
         }
     }
 
-    /// VideoToolbox delivers to the sink later on its own thread; openh264
-    /// delivers before this returns.
+    // external(macOS): VideoToolbox delivers to the sink later, on its own thread; openh264 delivers before this
+    // returns.
     pub fn encode(&mut self, pixels: &CVPixelBuffer, pts_us: u64, keyframe: bool) -> Result<()> {
         match self {
             Self::VideoToolbox(encoder) => encoder.encode(pixels, pts_us, keyframe),
@@ -122,8 +122,6 @@ pub struct VtEncoder {
 unsafe impl Send for VtEncoder {}
 
 impl VtEncoder {
-    /// Sound for `create_session`: its `refcon` points into `output`'s box, which `Self` drops after invalidating
-    /// the session.
     fn new(width: u32, height: u32, bitrate_bps: u32, fps: u32, output: FrameSink) -> Result<Self> {
         let output = Box::new(output);
         let refcon = std::ptr::from_ref::<FrameSink>(&*output)
@@ -137,6 +135,7 @@ impl VtEncoder {
         );
         let mut status = 0;
         for specification in [Some(low_latency.as_opaque()), None] {
+            // SAFETY: `refcon` points into `output`'s box, which `Self` drops after invalidating the session.
             match unsafe { create_session(width, height, specification, refcon) } {
                 Ok(session) => {
                     let encoder = Self {
