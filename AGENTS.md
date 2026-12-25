@@ -49,9 +49,9 @@ Rules for coding agents working in Tetramote. The phone app follows the Glassly 
 - Key codes and modifier flags on the wire are macOS virtual key codes and CGEventFlags whatever the host OS;
   `desktop/media/src/keymap.rs` is the one table that maps them.
 - Video and audio never cross the JS bridge; JS only sees state and control JSON.
-- Comments: none inside function bodies, JSX or nested blocks; none on fields, params, types or values. A
-  comment heads a function, type or module in one or two lines stating a constraint a reader would
-  otherwise break. Never narrate code or explain a fix (that goes in the commit message).
+- Comments are banned. `bun scripts/comments/check.ts` (after `bun install` in `scripts/comments/`) prints the few
+  exceptions, and `--fix` deletes the rest. Rename, extract or type surprising code instead; the reason for a change
+  goes in the commit message.
 - Format TypeScript with the checked-in `.prettierrc` (double quotes, no semicolons, width 120), Swift with
   `swiftformat` (2-space indent), Rust with `cargo fmt`, Kotlin with 4 spaces.
 - iPhone Duo: build iOS with Xcode 27.1 or later (`bun ios` picks the newest; an older SDK puts the app in
