@@ -23,7 +23,7 @@ on:
 
 jobs:
   android:
-    runs-on: [self-hosted, macOS, ARM64, tetramote]
+    runs-on: [self-hosted, macOS, ARM64, tetramote, android]
     timeout-minutes: 60
     env:
       GRADLE_OPTS: -Dorg.gradle.daemon=false

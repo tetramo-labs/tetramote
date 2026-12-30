@@ -38,7 +38,7 @@ Env:
 Flags:
   --runners N      runners to keep on this host, default the number already
                    registered here or 1; 0 skips runner registration.
-  --no-signing     for a Mac that takes checks and Android builds only: no sudo
+  --no-signing     for a Mac that takes checks only: no sudo
                    for Xcode's first launch, no simulator download, no signing
                    lock and no apple-signing label, so iOS and macOS release
                    jobs never land on it.
