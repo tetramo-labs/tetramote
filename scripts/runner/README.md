@@ -66,10 +66,11 @@ it reconciles the toolchain, the cleanup jobs and each runner's `.env` (restarti
 changed) and only needs a token for runners not registered yet. Re-run it after installing a newer Xcode so the
 runners switch to it. `scripts/runner/setup-runner.sh --help` lists the environment overrides.
 
-bob runs `tetramote-bob-1`, set up with `--runners 1 --no-signing`: it takes checks only. Without the
-`apple-signing` label iOS and macOS releases stay on kevin, and so do Android releases, which need the `android` label: one takes
-10 GB or more of bob's small disk. Add that label by hand to a new runner that should build Android:
-`gh api -X POST repos/tetramo-labs/tetramote/actions/runners/<id>/labels -f 'labels[]=android'`. The once-by-hand steps below are only for signing hosts.
+bob runs `tetramote-bob-1`, set up with `--runners 1 --no-signing`: it takes checks only. Without the `apple-signing`
+label iOS and macOS releases stay on kevin, and so do Android releases, which need the `android` label: one takes 10
+GB or more of bob's small disk. Add that label by hand to a new runner that should build Android: `gh api -X POST
+repos/tetramo-labs/tetramote/actions/runners/<id>/labels -f 'labels[]=android'`. The once-by-hand steps below are only
+for signing hosts.
 
 ## After setup
 
