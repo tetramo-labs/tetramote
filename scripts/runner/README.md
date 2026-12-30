@@ -3,8 +3,9 @@
 Tetramote's iOS jobs (the Rust core for iOS, the Expo app built with Xcode 27.1+ for the iPhone Duo, Maestro
 screenshots, App Store Connect uploads) and its Android release (`android-release.yml`, the signed Play bundle) run on
 a self-hosted Apple Silicon Mac. Workflows target it with `runs-on: [self-hosted, macOS, ARM64, tetramote]`. Pushes to
-`main` also run the macOS leg of `desktop.yml` and the `mobile.yml` check there, and `release-desktop.yml` builds and
-signs the macOS desktop app there. Pull requests and the Windows and Linux builds stay on GitHub-hosted runners.
+`main` also run `comments.yml`, the macOS leg of `desktop.yml` and the `mobile.yml` check there, as do
+`mobile-release.yml`, `ota-update.yml` and all of `release-desktop.yml` but its Windows and Linux builds. Pull
+requests and the Windows and Linux builds stay on GitHub-hosted runners.
 
 The runner shares a Mac and its macOS user with the Glassly runners (`bob`, `kevin`). The two setups stay apart:
 
@@ -33,8 +34,9 @@ The guard against that is Settings > Actions > General > "Approval for running f
 contributors" set to **Require approval for all external contributors**. Read a fork's workflow changes before you
 approve its run.
 
-On the self-hosted runner, `desktop.yml` checks out without `git clean`, so `desktop/target` survives between runs,
-and skips `Swatinem/rust-cache`, which would prune the `~/.cargo` this user shares with Glassly.
+On the self-hosted runner, `desktop.yml`, `comments.yml`, `mobile-release.yml` and `release-desktop.yml` check out
+without deleting ignored files, so `desktop/target` survives between them, and `desktop.yml` skips
+`Swatinem/rust-cache`, which would prune the `~/.cargo` this user shares with Glassly.
 
 ## Set up a Mac
 
@@ -63,6 +65,9 @@ GH_RUNNER_TOKEN=<token> scripts/runner/setup-runner.sh --runners 1
 it reconciles the toolchain, the cleanup jobs and each runner's `.env` (restarting idle runners whose `.env`
 changed) and only needs a token for runners not registered yet. Re-run it after installing a newer Xcode so the
 runners switch to it. `scripts/runner/setup-runner.sh --help` lists the environment overrides.
+
+bob runs `tetramote-bob-1`, set up with `--runners 1 --no-signing`: it takes checks and Android builds, and without the
+`apple-signing` label iOS and macOS releases stay on kevin. The once-by-hand steps below are only for signing hosts.
 
 ## After setup
 

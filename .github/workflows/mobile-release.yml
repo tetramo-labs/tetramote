@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   version:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, tetramote]
     outputs:
       bumped: ${{ steps.compare.outputs.bumped }}
       version: ${{ steps.compare.outputs.version }}
@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          clean: false
 
       - name: Compare with the previous push
         id: compare

@@ -23,11 +23,13 @@ env:
 
 jobs:
   draft:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, tetramote]
     outputs:
       release_id: ${{ steps.release.outputs.id }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          clean: false
 
       - name: Check the version
         run: |
@@ -210,7 +212,7 @@ jobs:
 
   publish:
     needs: [draft, macos, others]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, tetramote]
     steps:
       - name: Check latest.json covers every platform
         env:

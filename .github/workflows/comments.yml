@@ -9,9 +9,12 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && fromJSON('["self-hosted", "macOS", "ARM64", "tetramote"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          clean: false
+      - run: git clean -ffd
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4

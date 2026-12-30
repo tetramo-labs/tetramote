@@ -38,6 +38,10 @@ Env:
 Flags:
   --runners N      runners to keep on this host, default the number already
                    registered here or 1; 0 skips runner registration.
+  --no-signing     for a Mac that takes checks and Android builds only: no sudo
+                   for Xcode's first launch, no simulator download, no signing
+                   lock and no apple-signing label, so iOS and macOS release
+                   jobs never land on it.
 EOF
 }
 
@@ -105,10 +109,12 @@ replace_file() {
 }
 
 RUNNER_COUNT=""
+SIGNING=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --runners) RUNNER_COUNT="${2:-}"; shift 2 ;;
     --runners=*) RUNNER_COUNT="${1#*=}"; shift ;;
+    --no-signing) SIGNING=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) fail "Unknown argument: $1 (see --help)" ;;
   esac
@@ -170,7 +176,7 @@ export DEVELOPER_DIR="$XCODE_APP/Contents/Developer"
 if ! xcodebuild -license check >/dev/null 2>&1; then
   as_root env DEVELOPER_DIR="$DEVELOPER_DIR" xcodebuild -license accept
 fi
-if ! xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; then
+if [[ "$SIGNING" -eq 1 ]] && ! xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; then
   as_root env DEVELOPER_DIR="$DEVELOPER_DIR" xcodebuild -runFirstLaunch
 fi
 ok "Xcode $XCODE_VERSION ($XCODE_APP) for the runners; xcode-select stays at $(xcode-select -p)"
@@ -228,7 +234,7 @@ for v in $IOS_RUNTIMES; do
     HAS_RUNTIME=1
   fi
 done
-if [[ "$HAS_RUNTIME" -eq 0 ]]; then
+if [[ "$SIGNING" -eq 1 && "$HAS_RUNTIME" -eq 0 ]]; then
   info "No iOS $MIN_IOS_RUNTIME+ simulator runtime; downloading the one for Xcode $XCODE_VERSION"
   xcodebuild -downloadPlatform iOS
 fi
@@ -348,6 +354,11 @@ for ((i = 1; i <= RUNNER_COUNT; i++)); do
   ok "Runner $name ($LABELS,$name) installed as a LaunchAgent"
 done
 [[ "$RUNNER_COUNT" -gt 0 ]] || info "Runner registration skipped (--runners 0)"
+
+if [[ "$SIGNING" -eq 0 ]]; then
+  ok "Host $HOST_NAME is set up without Apple signing. Cleanup log: $RUNNER_BASE_DIR/runner-cleanup.log"
+  exit 0
+fi
 
 "$SCRIPT_DIR/install-signing-lock.sh"
 
